@@ -587,7 +587,7 @@ var pathDefs = map[string]*ability.Def{
 	},
 	"Ironclad Colossus": {
 		Text: []string{"Whenever this unit deploys or attacks, chosen unit gains 2 armor."},
-		Triggers: deploysOrAttacks(ability.Trigger{
+		Triggers: onHooks(ability.Trigger{
 			Effect: ability.Effect{
 				Targets: []ability.Target{
 					{
@@ -605,7 +605,7 @@ var pathDefs = map[string]*ability.Def{
 					},
 				},
 			},
-		}),
+		}, ability.HookDeploy, ability.HookAttacks),
 	},
 	"Macabre Dancers": {
 		Text: []string{
