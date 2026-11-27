@@ -8,6 +8,39 @@ func init() {
 
 // soullessDefs holds ability definitions for Soulless cards.
 var soullessDefs = map[string]*ability.Def{
+	"Armored Charge": {
+		Text: []string{"Regroup chosen allied Mechanized unit. It heals 5 and gains 2 armor."},
+		Effect: ability.Effect{
+			Targets: []ability.Target{
+				{
+					Filter: ability.Filter{
+						Allegiance: ability.AllegianceAllied,
+						Kinds:      ability.KindUnit,
+						Subtypes:   []string{"Mechanized"},
+					},
+				},
+			},
+			Steps: []ability.Step{
+				{
+					Op:      ability.OpReady,
+					Subject: ability.SubjectTarget,
+					Target:  0,
+				},
+				{
+					Op:      ability.OpHeal,
+					Amount:  ability.Value{N: 5},
+					Subject: ability.SubjectTarget,
+					Target:  0,
+				},
+				{
+					Op:      ability.OpAddArmor,
+					Amount:  ability.Value{N: 2},
+					Subject: ability.SubjectTarget,
+					Target:  0,
+				},
+			},
+		},
+	},
 	"Bring It Down": {
 		Text: []string{"Deal 2 damage to chosen non-Scratch asset."},
 		Effect: ability.Effect{
