@@ -4,7 +4,7 @@ title: "One `onHooks` builds a printed ability that fires on two hooks, in place
 kind: harness
 tier: flash
 wave: B (board directive #194, first in the wave; design note Deliverable 5a)
-status: review
+status: done
 branch: m3/autoloop-wave-b/T-0327-on-hooks
 depends_on: [T-0324]
 claims: [func:cards.onHooks]
@@ -13,13 +13,13 @@ requirements: []
 ---
 
 ## Goal
-"One printed ability, two triggers that differ only in `Hook`" has one helper. Today `deploysOrAttacks` ([cards.go:24-33](../../../pkg/engine/cards/cards.go)) builds it for the deploy-or-attack pair only, and *Fungal Evangelist* ("When this unit deploys or is killed, Scratch 2.") still writes its `Effect` twice, on `HookDeploy` and `HookKilled`. After this task, `onHooks(t ability.Trigger, hooks ...ability.Hook) []ability.Trigger` in `cards.go` returns one copy of `t` per hook, in the order given. The three Colossi and *Fungal Evangelist* call it, `deploysOrAttacks` is gone (ADR 0007: no wrapper, no alias), and the design note no longer names it. The four definitions are unchanged in value, no test changes, and the sims are byte-identical.
+"One printed ability, two triggers that differ only in `Hook`" has one helper. Today `deploysOrAttacks` ([cards.go:24-33](../../../../../pkg/engine/cards/cards.go)) builds it for the deploy-or-attack pair only, and *Fungal Evangelist* ("When this unit deploys or is killed, Scratch 2.") still writes its `Effect` twice, on `HookDeploy` and `HookKilled`. After this task, `onHooks(t ability.Trigger, hooks ...ability.Hook) []ability.Trigger` in `cards.go` returns one copy of `t` per hook, in the order given. The three Colossi and *Fungal Evangelist* call it, `deploysOrAttacks` is gone (ADR 0007: no wrapper, no alias), and the design note no longer names it. The four definitions are unchanged in value, no test changes, and the sims are byte-identical.
 
 ## Inputs
 - Board directive #194 (structural review 17, finding 1), approved by the user 2026-11-27, `open: before the next Deliverables task`; the user put it first in wave B, ahead of #195 and the first wave B shape task (#186). Design note `docs/architecture/m3-full-catalog.md` Deliverable 5a.
 - The code, at `autoloop/m3-wave-b` 1889b6e2:
-  - `deploysOrAttacks`, [cards.go:24-33](../../../pkg/engine/cards/cards.go), and its three callers: *Spoil Forest Colossus* [animus.go:703](../../../pkg/engine/cards/animus.go), *Ironclad Colossus* [path.go:590](../../../pkg/engine/cards/path.go), *Earthshaker Colossus* [soulless.go:161](../../../pkg/engine/cards/soulless.go). Each call closes on the line `		}),` (two tabs), the only such line in the three files.
-  - *Fungal Evangelist*, [animus.go:420-446](../../../pkg/engine/cards/animus.go): two `Trigger` literals, `HookDeploy` then `HookKilled`, each with one `OpScratch` step, `Amount: ability.Value{N: 2}`.
+  - `deploysOrAttacks`, [cards.go:24-33](../../../../../pkg/engine/cards/cards.go), and its three callers: *Spoil Forest Colossus* [animus.go:703](../../../../../pkg/engine/cards/animus.go), *Ironclad Colossus* [path.go:590](../../../../../pkg/engine/cards/path.go), *Earthshaker Colossus* [soulless.go:161](../../../../../pkg/engine/cards/soulless.go). Each call closes on the line `		}),` (two tabs), the only such line in the three files.
+  - *Fungal Evangelist*, [animus.go:420-446](../../../../../pkg/engine/cards/animus.go): two `Trigger` literals, `HookDeploy` then `HookKilled`, each with one `OpScratch` step, `Amount: ability.Value{N: 2}`.
   - The design note names `deploysOrAttacks` twice: line 73 (the #191 bullet) and line 77 (the #194 sentence).
 - Structural review 17's probe found no other `Defs` entry with two triggers equal but for `Hook`.
 - Not a `Hooks []Hook` field on `Trigger`: that changes the shape (directive #191's reason).
@@ -116,3 +116,7 @@ These are checks recorded in the Log, and the reviewer re-runs them. No new test
     - Case 6: `go tool task sim-compare -- autoloop/m3-wave-b` passed (`[PASS] starter and stress sims match autoloop/m3-wave-b byte for byte, exit codes included`).
     - Case 7: `go tool task check` passed cleanly (fmt, vet, tests across all packages, linters: FRD, traceability, card sheets, syntax, fences).
   - Committed as `eb87e01f`. Status `review`.
+- 2026-11-27 lead-architect: Review: **approved**, merged into `autoloop/m3-wave-b` as 36fa256c, status `done`. Directive #194 is `applied`.
+  - Scope: 1c248043 and 51531bf8 change only this file. eb87e01f changes only the five files under Allowed Files, and its blobs are the lead's dry-run blobs (`cards.go` e8051f0, `animus.go` a6a6bb0, `path.go` 0f3bc64, `soulless.go` 42ba8ec, `m3-full-catalog.md` 91c6cba). No test file changes. `onHooks` copies `t` and sets only `Hook`, so it adds no shape, and `deploysOrAttacks` is gone with no alias or wrapper.
+  - Checks, re-run in a scratch worktree of the task branch: `go test -list . ./pkg/engine/...` gives 1726 tests, as on the run branch; case 2's grep exits 1; case 3 finds the six lines; case 4's counts are HookDeploy 5, 5, 4, HookAttacks 3, 3, 3 and HookKilled 7, 1. The four `Defs` entries are equal in value to the old ones (the dry run's JSON and `%#v` dump, same blobs). A lead mutant (`onHooks` returning only its first trigger) fails ten tests, the attack tests of all three Colossi and both *Fungal Evangelist* death tests, among them `TestCard_FungalEvangelist_DeathScratchesTwoOnItsControllersTurn` and `TestCard_EarthshakerColossus_AttackDealsTwoToTheChosenAsset`.
+  - Gates: `go tool task check` exit 0; `go tool task sim` clean (P0 58.5% / P1 39.5% / draws 2.0%, unchanged); `go tool task sim-compare -- autoloop/m3-wave-b` `[PASS]`. `sim-matrix` is not this harness task's gate (D5.5). Next on the board: #195 (`deployPaid` with a zone).
