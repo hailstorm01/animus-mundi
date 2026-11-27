@@ -39,4 +39,4 @@ Active and queued tasks only. When a task reaches `done`, the lead moves its fil
 
 | id | title | status |
 | :--- | :--- | :--- |
-| T-0331 | *Armored Charge* (wave B card, directive #186 (2)) | queued |
+| T-0331 | *Armored Charge* (wave B card, directive #186 (2)) | tests |
