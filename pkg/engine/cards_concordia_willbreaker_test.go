@@ -30,7 +30,7 @@ func wbStructure(name string, cost int) *Card {
 func wbDeploy(s *scene) *Card {
 	s.t.Helper()
 	c := s.card("Will Breaker")
-	s.deployPaid(0, c, 4, 0)
+	s.deployPaid(0, c, ZoneReserves, 4, 0)
 	return c
 }
 
@@ -294,7 +294,7 @@ func TestCard_WillBreaker_SourceGoneStillKills(t *testing.T) {
 			stormKill(s, wb)
 		}
 	})
-	inst := s.deployPaid(0, c, 4, 0)
+	inst := s.deployPaid(0, c, ZoneReserves, 4, 0)
 	if assetOf(s.g, c) != nil {
 		t.Fatalf("setup: Will Breaker should have left before resolution")
 	}

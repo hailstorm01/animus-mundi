@@ -36,17 +36,8 @@ func stormChoose(s *scene, pick func() *Asset) {
 // into zone. It returns the card; find the asset with assetOf.
 func stormDeploy(s *scene, req, tac int, zone Zone) (*Card, *Instance) {
 	s.t.Helper()
-	return stormDeployCard(s, s.card("Stormbolt Ray"), req, tac, zone)
-}
-
-// stormDeployCard is stormDeploy for a card the test already made, so the Ray
-// can be found by that card while a question is being asked.
-func stormDeployCard(s *scene, c *Card, req, tac int, zone Zone) (*Card, *Instance) {
-	s.t.Helper()
-	inst := s.give(0, c)
-	s.setPool(0, req, tac)
-	s.do(Action{Kind: ActDeploy, Player: 0, Card: inst.ID, Zone: zone})
-	return c, inst
+	c := s.card("Stormbolt Ray")
+	return c, s.deployPaid(0, c, zone, req, tac)
 }
 
 // stormRay is a scene with a Readied Ray put in player 0's Main Theater, pool R0 T2.
@@ -151,7 +142,7 @@ func TestCard_StormboltRay_DealsThreeToEachKind(t *testing.T) {
 				}
 				return assetOf(s.g, c)
 			})
-			stormDeployCard(s, c, 3, 0, ZoneMainTheater)
+			s.deployPaid(0, c, ZoneMainTheater, 3, 0)
 			want := tc.pick(s, b, res)
 			if want == nil {
 				want = assetOf(s.g, c)
@@ -298,9 +289,7 @@ func TestCard_StormboltRay_SourceGoneStillDeals(t *testing.T) {
 			stormKill(s, ray)
 		}
 	})
-	inst := s.give(0, c)
-	s.setPool(0, 3, 0)
-	s.do(Action{Kind: ActDeploy, Player: 0, Card: inst.ID, Zone: ZoneMainTheater})
+	s.deployPaid(0, c, ZoneMainTheater, 3, 0)
 	if assetOf(s.g, c) != nil {
 		t.Fatalf("setup: the Ray should have left before resolution")
 	}

@@ -26,9 +26,7 @@ func TestCard_DolusMacrocannon_EntersMainTheaterAsTwoSix(t *testing.T) {
 	// Covers: FR-TRN-003, FR-SET-004
 	s := newScene(t)
 	c := s.card("Dolus Macrocannon")
-	inst := s.give(0, c)
-	s.setPool(0, 4, 0)
-	s.do(Action{Kind: ActDeploy, Player: 0, Card: inst.ID, Zone: ZoneMainTheater})
+	s.deployPaid(0, c, ZoneMainTheater, 4, 0)
 	a := assetOf(s.g, c)
 	if a == nil || a.Zone != ZoneMainTheater || a.Controller != 0 {
 		t.Fatalf("the Macrocannon is on the battlefield in player 0's Main Theater after deploying (FR-TRN-003)")
@@ -246,9 +244,7 @@ func TestCard_DolusMacrocannon_MayActivateTheTurnItDeploys(t *testing.T) {
 	s := newScene(t)
 	foe := s.put(1, ZoneMainTheater, unit("Foe", 1, 5, ability.Keywords{}))
 	c := s.card("Dolus Macrocannon")
-	inst := s.give(0, c)
-	s.setPool(0, 5, 0)
-	s.do(Action{Kind: ActDeploy, Player: 0, Card: inst.ID, Zone: ZoneMainTheater})
+	s.deployPaid(0, c, ZoneMainTheater, 5, 0)
 	m := assetOf(s.g, c)
 	if m == nil {
 		t.Fatalf("the Macrocannon is deployed")

@@ -11,21 +11,11 @@ import (
 // turn." The real card is loaded from data/cards. Player 0 deploys it and is the
 // active player unless a case says otherwise.
 
-// hoDeploy gives player 0 the real Outrigger and the stated pool, deploys it into
-// Reserves and returns the card.
-func hoDeploy(s *scene, req int) *Card {
-	s.t.Helper()
-	c := s.card("Hurricane Outrigger")
-	inst := s.give(0, c)
-	s.setPool(0, req, 0)
-	s.do(Action{Kind: ActDeploy, Player: 0, Card: inst.ID, Zone: ZoneReserves})
-	return c
-}
-
 func TestCard_HurricaneOutrigger_EntersReservesAsTwoOne(t *testing.T) {
 	// Covers: FR-TRN-003, FR-SET-004
 	s := newScene(t)
-	c := hoDeploy(s, 2)
+	c := s.card("Hurricane Outrigger")
+	s.deployPaid(0, c, ZoneReserves, 2, 0)
 	a := assetOf(s.g, c)
 	if a == nil || a.Zone != ZoneReserves || a.Controller != 0 {
 		t.Fatalf("the Outrigger is on the battlefield in player 0's Reserves after deploying (FR-TRN-003)")
@@ -65,7 +55,8 @@ func TestCard_HurricaneOutrigger_HeadquartersGetsOnePower(t *testing.T) {
 	ally := s.put(0, ZoneMainTheater, unit("Ally", 2, 5, ability.Keywords{}))
 	hq0, hq1 := vrHQ(s, 0), vrHQ(s, 1)
 	from := len(s.g.Log)
-	c := hoDeploy(s, 2)
+	c := s.card("Hurricane Outrigger")
+	s.deployPaid(0, c, ZoneReserves, 2, 0)
 	if got := s.g.Power(hq0); got != 4 {
 		t.Errorf("player 0's Headquarters has power 4 (3 + 1): got %d (FR-LAY-001)", got)
 	}
@@ -99,7 +90,7 @@ func TestCard_HurricaneOutrigger_HeadquartersGetsOnePower(t *testing.T) {
 func TestCard_HurricaneOutrigger_ExpiresAtEndOfTurn(t *testing.T) {
 	// Covers: FR-LAY-003, FR-TRN-001
 	s := newScene(t)
-	hoDeploy(s, 2)
+	s.deployPaid(0, s.card("Hurricane Outrigger"), ZoneReserves, 2, 0)
 	hq0 := vrHQ(s, 0)
 	if got := s.g.Power(hq0); got != 4 {
 		t.Fatalf("setup: the Headquarters has power 4 this turn, got %d", got)
@@ -117,7 +108,7 @@ func TestCard_HurricaneOutrigger_ExpiresAtEndOfTurn(t *testing.T) {
 func TestCard_HurricaneOutrigger_HeadquartersAttacksForFour(t *testing.T) {
 	// Covers: FR-CBT-002
 	s := newScene(t)
-	hoDeploy(s, 2)
+	s.deployPaid(0, s.card("Hurricane Outrigger"), ZoneReserves, 2, 0)
 	hq0, hq1 := vrHQ(s, 0), vrHQ(s, 1)
 	s.do(s.attack(hq0, hq1))
 	s.wantDamage(hq1, 4)
@@ -142,9 +133,7 @@ func TestCard_HurricaneOutrigger_OpponentsOutriggerBoostsTheirHeadquarters(t *te
 	s := newScene(t)
 	s.endTurn()
 	c := s.card("Hurricane Outrigger")
-	inst := s.give(1, c)
-	s.setPool(1, 2, 0)
-	s.do(Action{Kind: ActDeploy, Player: 1, Card: inst.ID, Zone: ZoneReserves})
+	s.deployPaid(1, c, ZoneReserves, 2, 0)
 	if got := s.g.Power(vrHQ(s, 1)); got != 4 {
 		t.Errorf("player 1's Headquarters has power 4: got %d (FR-LAY-001)", got)
 	}
@@ -176,9 +165,7 @@ func TestCard_HurricaneOutrigger_SourceGoneStillBoosts(t *testing.T) {
 			s.g.putCard(a.Inst, ZoneDiscard, false)
 		}
 	})
-	inst := s.give(0, c)
-	s.setPool(0, 2, 0)
-	s.do(Action{Kind: ActDeploy, Player: 0, Card: inst.ID, Zone: ZoneReserves})
+	inst := s.deployPaid(0, c, ZoneReserves, 2, 0)
 	if assetOf(s.g, c) != nil {
 		t.Fatalf("setup: the Outrigger should have left before its trigger resolved")
 	}
