@@ -103,12 +103,12 @@ func (s *scene) give(p PlayerID, c *Card) *Instance {
 }
 
 // deployPaid gives p the card c, sets p's pool to req Requisition and tac
-// Tactics, deploys it from hand to Reserves, and returns its hand instance.
-func (s *scene) deployPaid(p PlayerID, c *Card, req, tac int) *Instance {
+// Tactics, deploys it from hand to zone z, and returns its hand instance.
+func (s *scene) deployPaid(p PlayerID, c *Card, z Zone, req, tac int) *Instance {
 	s.t.Helper()
 	inst := s.give(p, c)
 	s.setPool(p, req, tac)
-	s.do(Action{Kind: ActDeploy, Player: p, Card: inst.ID, Zone: ZoneReserves})
+	s.do(Action{Kind: ActDeploy, Player: p, Card: inst.ID, Zone: z})
 	return inst
 }
 

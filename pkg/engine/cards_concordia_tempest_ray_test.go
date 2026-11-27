@@ -45,9 +45,7 @@ func TestCard_TempestCityRay_EntersMainTheaterAsZeroEight(t *testing.T) {
 	// Covers: FR-TRN-003
 	s := newScene(t)
 	c := s.card("Tempest City Ray")
-	inst := s.give(0, c)
-	s.setPool(0, 5, 0)
-	s.do(Action{Kind: ActDeploy, Player: 0, Card: inst.ID, Zone: ZoneMainTheater})
+	s.deployPaid(0, c, ZoneMainTheater, 5, 0)
 	a := assetOf(s.g, c)
 	if a == nil || a.Zone != ZoneMainTheater {
 		t.Fatalf("the Ray is on the battlefield in the Main Theater after deploying (FR-TRN-003)")
@@ -302,9 +300,7 @@ func TestCard_TempestCityRay_MayActivateTheTurnItDeploys(t *testing.T) {
 	s := newScene(t)
 	s.put(1, ZoneMainTheater, unit("Foe", 1, 5, ability.Keywords{}))
 	c := s.card("Tempest City Ray")
-	inst := s.give(0, c)
-	s.setPool(0, 5, 2)
-	s.do(Action{Kind: ActDeploy, Player: 0, Card: inst.ID, Zone: ZoneMainTheater})
+	s.deployPaid(0, c, ZoneMainTheater, 5, 2)
 	ray := assetOf(s.g, c)
 	if ray == nil {
 		t.Fatalf("the Ray is deployed")

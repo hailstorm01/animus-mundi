@@ -33,9 +33,7 @@ func TestCard_MobileArmory_EntersEitherZoneAsOneThree(t *testing.T) {
 	for _, z := range []Zone{ZoneMainTheater, ZoneReserves} {
 		s := newScene(t)
 		c := s.card("Mobile Armory")
-		inst := s.give(0, c)
-		s.setPool(0, 3, 0)
-		s.do(Action{Kind: ActDeploy, Player: 0, Card: inst.ID, Zone: z})
+		s.deployPaid(0, c, z, 3, 0)
 		a := assetOf(s.g, c)
 		if a == nil || a.Zone != z || a.Controller != 0 {
 			t.Fatalf("the Armory is on the battlefield in the chosen zone %v of player 0 (FR-TRN-003)", z)
@@ -140,8 +138,7 @@ func TestCard_MobileArmory_AloneInItsZoneBuffsItselfWithoutAsking(t *testing.T) 
 	if !offersActivate(s.g, m, 0) {
 		t.Fatalf("the Armory is its own legal target, so Activate is offered (SVY-R36)")
 	}
-	chooseAsset(s, m)
-	s.do(activate(m, 0))
+	activateChoosing(s, m, m)
 	for _, d := range s.asked(0) {
 		if d.Kind == DecideTarget {
 			t.Errorf("a single legal target is taken without asking (FR-MOD-001 Single-Option Fast-Path): %+v", d)
@@ -205,9 +202,7 @@ func TestCard_MobileArmory_MayActivateTheTurnItDeploys(t *testing.T) {
 	s := newScene(t)
 	ally := s.put(0, ZoneMainTheater, unit("Ally", 2, 5, ability.Keywords{}))
 	c := s.card("Mobile Armory")
-	inst := s.give(0, c)
-	s.setPool(0, 3, 0)
-	s.do(Action{Kind: ActDeploy, Player: 0, Card: inst.ID, Zone: ZoneMainTheater})
+	s.deployPaid(0, c, ZoneMainTheater, 3, 0)
 	m := assetOf(s.g, c)
 	if m == nil {
 		t.Fatalf("the Armory is deployed")

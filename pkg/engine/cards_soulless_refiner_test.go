@@ -51,9 +51,7 @@ func TestCard_DolusRefiner_EntersMainTheaterAsZeroNine(t *testing.T) {
 	// Covers: FR-TRN-003, FR-SET-004
 	s := newScene(t)
 	c := s.card("Dolus Refiner")
-	inst := s.give(0, c)
-	s.setPool(0, 4, 0)
-	s.do(Action{Kind: ActDeploy, Player: 0, Card: inst.ID, Zone: ZoneMainTheater})
+	s.deployPaid(0, c, ZoneMainTheater, 4, 0)
 	a := assetOf(s.g, c)
 	if a == nil || a.Zone != ZoneMainTheater || a.Controller != 0 {
 		t.Fatalf("the Refiner is on the battlefield in player 0's Main Theater after deploying (FR-TRN-003)")
@@ -291,9 +289,7 @@ func TestCard_DolusRefiner_MayActivateTheTurnItDeploys(t *testing.T) {
 	hand := drfHand(s)
 	deck := s.onTop(0, vanilla("D1", "D2", "D3")...)
 	c := s.card("Dolus Refiner")
-	inst := s.give(0, c)
-	s.setPool(0, 4, 0)
-	s.do(Action{Kind: ActDeploy, Player: 0, Card: inst.ID, Zone: ZoneMainTheater})
+	s.deployPaid(0, c, ZoneMainTheater, 4, 0)
 	a := assetOf(s.g, c)
 	if a == nil {
 		t.Fatalf("the Refiner is deployed")
