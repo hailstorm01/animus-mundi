@@ -4,7 +4,7 @@ title: "One `ready` beside `exhaust` is the one place an Exhausted asset becomes
 kind: harness
 tier: flash
 wave: B (ahead of G4, the first wave B shape, T-0330)
-status: review
+status: done
 branch: m3/autoloop-wave-b/T-0329-one-ready
 depends_on: [T-0328]
 claims: [func:engine.ready]
@@ -13,7 +13,7 @@ requirements: []
 ---
 
 ## Goal
-Readying has one home before a second caller arrives. Today the Ready Phase clears `a.Exhausted` inline ([turn.go:11](../../../pkg/engine/turn.go)), while its opposite, `exhaust` ([state.go:324-333](../../../pkg/engine/state.go)), is already "the one place a Readied asset becomes Exhausted". G4, the Regroup step (`FR-KWD-002n`, T-0330), is the next thing that readies an asset. If it cleared the flag itself, "an asset becomes Readied" would be written twice, and a later rule about readying would need both spots (D2.0). After this task, `(g *Game) ready(a *Asset) bool`, right after `exhaust` in `state.go`, readies an Exhausted asset and reports whether it changed anything. The Ready Phase calls it. Nothing else changes: no test changes and the sims are byte-identical.
+Readying has one home before a second caller arrives. Today the Ready Phase clears `a.Exhausted` inline ([turn.go:11](../../../../../pkg/engine/turn.go)), while its opposite, `exhaust` ([state.go:324-333](../../../../../pkg/engine/state.go)), is already "the one place a Readied asset becomes Exhausted". G4, the Regroup step (`FR-KWD-002n`, T-0330), is the next thing that readies an asset. If it cleared the flag itself, "an asset becomes Readied" would be written twice, and a later rule about readying would need both spots (D2.0). After this task, `(g *Game) ready(a *Asset) bool`, right after `exhaust` in `state.go`, readies an Exhausted asset and reports whether it changed anything. The Ready Phase calls it. Nothing else changes: no test changes and the sims are byte-identical.
 
 ## Inputs
 - FRD 01 (`docs/frd/01_Game_Rules_FRD.md`): `FR-TRN-001` (line 322), its Ready Phase (`:325`); `FR-KWD-002n` Regroup N (`:654`: "Each asset it names changes from Exhausted to Readied. An asset that is already Readied may be chosen and stays Readied (`SVY-R57`)"); `SVY-R57` (`:18`); `FR-ZON-*` Readiness State (`:251`).
@@ -21,8 +21,8 @@ Readying has one home before a second caller arrives. Today the Ready Phase clea
 - Design note: `docs/architecture/m3-full-catalog.md` Deliverable 5 (wave B) and Boundaries (`:27`, "Regroup (`FR-KWD-002n`)").
 - Rulings that apply: `SVY-R57` (readying a Readied asset does nothing), for the doc comment only. No behavior changes.
 - The code, at `autoloop/m3-wave-b` 02ee5801:
-  - `exhaust`, [state.go:324-333](../../../pkg/engine/state.go); the file's last declaration.
-  - The Ready Phase loop, [turn.go:9-13](../../../pkg/engine/turn.go): `a.Exhausted = false` for each asset its controller is the active player.
+  - `exhaust`, [state.go:324-333](../../../../../pkg/engine/state.go); the file's last declaration.
+  - The Ready Phase loop, [turn.go:9-13](../../../../../pkg/engine/turn.go): `a.Exhausted = false` for each asset its controller is the active player.
   - `git grep -n "Exhausted = " -- pkg` (non-test files) finds three lines: `state.go:331` (`exhaust`), `turn.go:11` (this one) and `zones.go:238` (the entry state, `kw.DeploysExhausted`, which is not a ready and stays).
 - **Expected output difference:** none. The Ready Phase ignores `ready`'s result, and readying already-Readied assets changed nothing before either, so `go tool task sim-compare -- autoloop/m3-wave-b` passes.
 - The lead dry-ran these exact edits in a throwaway worktree of the run branch at 02ee5801: `gofmt -l pkg cmd` clean, `go tool task check` exit 0, `go tool task sim-compare -- autoloop/m3-wave-b` `[PASS]`, 1726 tests before and after. A lead mutant (`ready` that never clears the flag) fails 35 tests, among them `TestCard_SpoilForestColossus_HealsAgainEachTimeItAttacks`. Resulting blobs (`git hash-object`): `state.go` 505540a, `turn.go` 21d97ac.
@@ -86,3 +86,7 @@ These are checks recorded in the Log, and the reviewer re-runs them. No new test
     5. `go tool task sim-compare -- autoloop/m3-wave-b`: `[PASS] starter and stress sims match autoloop/m3-wave-b byte for byte, exit codes included`.
     6. `go tool task check`: passed (gofmt, `go vet`, all tests, and `cardtown lint --all` passed cleanly).
   - Status moved to `review`.
+- 2026-11-27 lead-architect: Review: **approved**, merged into `autoloop/m3-wave-b` as ee41c3e9, status `done`.
+  - Scope: c00e229c and 26cc0934 change only this file (status, Done When boxes, Log). 047aa0de changes only `pkg/engine/state.go` and `pkg/engine/turn.go`, and its blobs are the lead's dry-run blobs (`state.go` 505540a, `turn.go` 21d97ac). No test file changes. `ready` sits right after `exhaust`, and no other readiness assignment changed (`zones.go:238`'s entry state stays).
+  - Checks, re-run in a scratch worktree of the task branch: 1726 tests, as on the run branch; case 2's grep finds only `state.go:343`; case 3's finds only `turn.go:11`. The lead's dry-run mutant (`ready` that never clears the flag) failed 35 tests.
+  - Gates: `go tool task check` exit 0; `go tool task sim` clean (P0 58.5% / P1 39.5% / draws 2.0%, unchanged); `go tool task sim-compare -- autoloop/m3-wave-b` `[PASS]`. `sim-matrix` is not this harness task's gate (D5.5). Next on the board: T-0330 (`OpReady`, G4), the first wave B shape task, which applies #186 (1) and (2)'s first test; written in full against the code of the day before it leaves `queued`.

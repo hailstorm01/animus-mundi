@@ -39,3 +39,4 @@ Completed task rows moved from [`../../BOARD.md`](../../BOARD.md). Each task's f
 | T-0326 | Shared test setup: `cardWithTrigger`, `deployPaid` and `activateChoosing` replace twelve per-card helpers (directive #193, wave A.1) | done |
 | T-0327 | One `onHooks` for a printed ability on two hooks, in place of `deploysOrAttacks` (directive #194, wave B) | done |
 | T-0328 | `deployPaid` takes a zone, and replaces `hoDeploy`, `stormDeployCard` and the inline paid deploys (directive #195, wave B) | done |
+| T-0329 | One `ready` beside `exhaust`, which the Ready Phase calls (wave B harness, ahead of G4) | done |
