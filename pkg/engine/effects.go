@@ -115,6 +115,8 @@ func (g *Game) runStep(r *resolution, st ability.Step) int {
 		return g.stepLookTop(r, st)
 	case ability.OpGainControl:
 		return g.stepGainControl(r, st)
+	case ability.OpReady:
+		return g.stepReady(r, st)
 	}
 	return 0
 }
@@ -183,6 +185,22 @@ func (g *Game) stepGainControl(r *resolution, st ability.Step) int {
 		}
 		a.Controller = r.it.Controller
 		g.logEvent(Event{Kind: EventControl, Player: int(r.it.Controller), Target: a.ID}, "player %d gains control of %s", int(r.it.Controller), a)
+		n++
+	}
+	return n
+}
+
+// stepReady readies each Subject asset that is Exhausted (Regroup,
+// FR-KWD-002n) and returns how many it readied. An asset already Readied may
+// be chosen: it stays Readied, logs nothing and doesn't count (SVY-R57), and
+// the rest of the effect still applies to it.
+func (g *Game) stepReady(r *resolution, st ability.Step) int {
+	n := 0
+	for _, a := range g.stepAssets(r, st) {
+		if !g.ready(a) {
+			continue
+		}
+		g.logEvent(Event{Kind: EventReady, Player: -1, Target: a.ID}, "%s readies", a)
 		n++
 	}
 	return n

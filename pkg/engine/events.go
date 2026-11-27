@@ -282,6 +282,7 @@ const (
 	EventFaceDown      = "face-down"  // an effect turned a battlefield unit face down (FR-ENT-103)
 	EventKeyword       = "keyword"    // an effect granted a keyword until end of turn (FR-LAY-001)
 	EventControl       = "control"    // an effect gave a player control of a battlefield unit (FR-ZON-002)
+	EventReady         = "ready"      // an effect readied an Exhausted battlefield asset (FR-KWD-002n)
 	EventCardMove      = "card-move"  // an effect moved a card out of a discard pile to Zone; deck searches and draws stay secret
 	EventResult        = "result"
 	EventMatchEnd      = "match-end"

@@ -40,7 +40,7 @@
 //     FR-ZON-005), from the scope askFor opens, and its match record carries
 //     that card's name (DecisionRecord.Source).
 //   - Steps OpScratch, OpDraw, OpDiscard, OpReturnToHand, OpPutOnDeck,
-//     OpDealDamage, OpHeal, OpAddArmor, OpModifyStat, OpKill (inline destruction), OpMoveZone, OpSearchDeck, OpDeployFree (a free deploy from a discard pile, FR-TRN-003a), OpMorphScratch (a face-down transformation, FR-ENT-103), OpGrantKeyword (the keywords of Step.Keywords granted until end of turn, FR-LAY-001) and OpLookTop (a look at the top cards with free deploys and a bottom order, FR-MOD-001 §4), with "all" steps, source-power values, the
+//     OpDealDamage, OpHeal, OpAddArmor, OpModifyStat, OpKill (inline destruction), OpMoveZone, OpSearchDeck, OpDeployFree (a free deploy from a discard pile, FR-TRN-003a), OpMorphScratch (a face-down transformation, FR-ENT-103), OpGrantKeyword (the keywords of Step.Keywords granted until end of turn, FR-LAY-001), OpLookTop (a look at the top cards with free deploys and a bottom order, FR-MOD-001 §4), OpGainControl (a control change, FR-ZON-002) and OpReady (Regroup, FR-KWD-002n), with "all" steps, source-power values, the
 //     deploy-zone gate, the TurnYours gate, the Cornered gate, SubjectSelf (tracked in discard,
 //     FR-ZON-004) and SubjectOpponents. A later step on a pile slot acts on the asset an earlier
 //     OpDeployFree of the same resolution made of its card. SubjectPick is an untargeted pick made as the
@@ -102,7 +102,7 @@
 //
 // Not built yet:
 //   - Continuous abilities other than auras, a card's own Cornered abilities
-//     and its own hand-active cost reduction, Regroup N, replacement effects
+//     and its own hand-active cost reduction, replacement effects
 //     other than destruction replacement and damage redirection, and match
 //     clocks. Cards whose text needs any of these load with Card.Unsupported
 //     set and cannot be deployed or enacted. cards.NotYetExecutable lists every

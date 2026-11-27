@@ -33,6 +33,7 @@ func TestEventKinds_ValuesAreTheSchema(t *testing.T) {
 		{EventFaceDown, "face-down"},
 		{EventKeyword, "keyword"},
 		{EventControl, "control"},
+		{EventReady, "ready"},
 		{EventCardMove, "card-move"},
 		{EventResult, "result"},
 		{EventMatchEnd, "match-end"},
