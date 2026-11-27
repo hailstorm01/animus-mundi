@@ -4,7 +4,7 @@ title: "OpReady: a step readies each Subject asset that is Exhausted (Regroup, `
 kind: shape
 tier: sonnet
 wave: B
-status: tests
+status: tests-review
 branch: m3/autoloop-wave-b/T-0330-ready-step
 depends_on: [T-0329]
 claims: [shape:OpReady (a step that readies each Subject asset that is Exhausted through ready; a Readied one may be chosen, stays Readied and doesn't count, SVY-R57; works with SubjectTarget, SubjectAll and SubjectSelf), event:EventReady]
@@ -70,3 +70,4 @@ Before the implementation, the new tests fail to compile only on the missing `ab
 ## Log
 - 2026-11-27 lead-architect (wave B run, session 4): Queued with T-0329, split off under the D2 size rule. It is the first wave B shape task, so #186 (`open: before the first wave B shape task`) is applied in it, as its parts say.
 - 2026-11-27 lead-architect (wave B run, session 5): Written in full against `autoloop/m3-wave-b` f26e01f0, which has T-0329's `ready`. Board directives first: #186 is `open: before the first wave B shape task`, this one; it applies (1) and (2)'s first test here, (2)'s card test in T-0331, (3) and (4) in the *All-Out War* and *Tempest Runner* tasks. No waiting trigger has fired (#6, #7: mode `serial`; #15 (2): no draw or end-of-turn hook; #71: no each-player effect; #91 (2), #106, #120, #142, #183 (2): no card or shape of theirs here; #184: no `needsRework` row). No existing equivalent: no step readies (`git grep "Exhausted = false" -- pkg ':!*_test.go'` finds only `ready`). Four non-test files, within the D2 size rule. The ADR 0005 addendum for `ready` is in this commit. FRD 02 `FR-PRM-001`'s op table ("This is the whole set") follows by sync handoff once this merges, which a wave run doesn't dispatch (noted in the run-file row). `main` has no commits the run branch lacks. Status `tests` on `m3/autoloop-wave-b/T-0330-ready-step`, from `autoloop/m3-wave-b`.
+- 2026-11-27 rules-test-author: Wrote pkg/engine/regroup_test.go (TestFR_KWD_002n_RegroupReadiesAnExhaustedAsset, _ReadiedAssetMayBeChosenAndStaysReadied, _RegroupAllReadiesEachExhaustedMatch, _RegroupSelfReadiesTheSource, _RegroupStepCountsForIfDone, _RegroupedUnitMayAttackAgain; TestFR_ZON_005_RegroupReadiesAScratchCompany; TestEffectEvents_ReadyLogsTheChange, _ReadyFaceDownAssetStaysHidden) and the named edit in eventkinds_test.go. Helpers requested: none. Cases left out: none. They fail to compile only on ability.OpReady and EventReady. Test 2 picks the Readied unit through a local chooser that selects the option whose Ref is its ID (not by index); the SubjectAll tests assume the filter Kinds: KindUnit matches a face-down Scratch Company. cardtown lint rules passes.
