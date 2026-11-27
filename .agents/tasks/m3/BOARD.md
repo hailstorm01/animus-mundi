@@ -39,5 +39,5 @@ Active and queued tasks only. When a task reaches `done`, the lead moves its fil
 
 | id | title | status |
 | :--- | :--- | :--- |
-| T-0330 | `OpReady`: a step readies each Subject asset that is Exhausted, with a ready event (wave B shape G4, directive #186 (1), (2)) | queued |
+| T-0330 | `OpReady`: a step readies each Subject asset that is Exhausted, with a ready event (wave B shape G4, directive #186 (1), (2)) | tests |
 | T-0331 | *Armored Charge* (wave B card, directive #186 (2)) | queued |
