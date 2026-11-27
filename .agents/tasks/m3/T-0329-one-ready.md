@@ -4,7 +4,7 @@ title: "One `ready` beside `exhaust` is the one place an Exhausted asset becomes
 kind: harness
 tier: flash
 wave: B (ahead of G4, the first wave B shape, T-0330)
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-b/T-0329-one-ready
 depends_on: [T-0328]
 claims: [func:engine.ready]
