@@ -4,7 +4,7 @@ title: "OpReady: a step readies each Subject asset that is Exhausted (Regroup, `
 kind: shape
 tier: sonnet
 wave: B
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-b/T-0330-ready-step
 depends_on: [T-0329]
 claims: [shape:OpReady (a step that readies each Subject asset that is Exhausted through ready; a Readied one may be chosen, stays Readied and doesn't count, SVY-R57; works with SubjectTarget, SubjectAll and SubjectSelf), event:EventReady]
