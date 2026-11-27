@@ -41,7 +41,6 @@ func onHooks(t ability.Trigger, hooks ...ability.Hook) []ability.Trigger {
 // from it; M3 is done when it is empty.
 var NotYetExecutable = []string{
 	"All-Out War",
-	"Armored Charge",
 	"Awaken Nightmare",
 	"Cathedral of Self",
 	"Command Barge",

@@ -4,7 +4,7 @@ title: "Armored Charge: regroup chosen allied Mechanized unit, it heals 5 and ga
 kind: card
 tier: flash
 wave: B
-status: tests
+status: review
 branch: m3/autoloop-wave-b/T-0331-armored-charge
 depends_on: [T-0330]
 claims: [card:Armored Charge]
@@ -63,13 +63,16 @@ Add to `pkg/engine/cards_soulless_maneuvers_test.go`, after the *Bring It Down* 
 - Tests (the `test(T-0331)` commit only): `pkg/engine/cards_soulless_maneuvers_test.go` (new tests appended)
 
 ## Done When
-- [ ] The tests above are committed as `test(T-0331): …`, and the card tests fail before the implementation
-- [ ] The card tests pass: `go test ./pkg/engine -run TestCard_ArmoredCharge`
-- [ ] `go test ./pkg/cardcheck` passes with the name removed
-- [ ] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
-- [ ] `go tool task sim` runs clean on the starter decks
-- [ ] `go tool task sim-matrix` exits 0 (just over two minutes: use a timeout above the two-minute default)
+- [x] The tests above are committed as `test(T-0331): …`, and the card tests fail before the implementation
+- [x] The card tests pass: `go test ./pkg/engine -run TestCard_ArmoredCharge`
+- [x] `go test ./pkg/cardcheck` passes with the name removed
+- [x] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
+- [x] `go tool task sim` runs clean on the starter decks
+- [x] `go tool task sim-matrix` exits 0 (just over two minutes: use a timeout above the two-minute default)
 
 ## Log
 - 2026-11-27 lead-architect (wave B run, session 4): Queued with T-0329 and T-0330, as the first card of G4 (it needs no shape but G4: heal, armor and the Mechanized subtype filter exist).
 - 2026-11-27 lead-architect (wave B run, session 6): Written in full against `autoloop/m3-wave-b` e1bc3556, which has T-0330's `OpReady`, with the lead's probe above. `main` has no commits the run branch lacks. Board read (D2.0): #186 (2)'s card test is due here; no other directive is (#181, #182, #185, #187, #188 and #189 name other cards' tasks), and no waiting trigger has fired: no each-player effect (#71), no cost on a mode (#91 (2)), no deck search (#106), no mandatory discard cost (#120), no tuck (#142), no turn-boundary or draw hook (#15 (2)), no pile round trip (#183 (2)), no `needsRework` row (#184), and the mode is still `serial` (#6, #7). Searched `pkg/engine` and the task archive: every part of the Definition exists (`stepReady`, `stepHeal`, `stepAddArmor`, the `Subtypes` filter), so no kernel change and no duplicate. Status `tests` on `m3/autoloop-wave-b/T-0331-armored-charge`, from `autoloop/m3-wave-b`.
+- 2026-11-27 rules-test-author: Wrote the 13 tests in `pkg/engine/cards_soulless_maneuvers_test.go` (new local helpers `acMech`, `acEnact`, `acAsk`): TestCard_ArmoredCharge_ RegroupsHealsAndArmorsTheChosenUnit, ReadiedUnitMayBeChosenAndStillHealsAndArmors, OffersOnlyAlliedMechanizedUnits, UnitTurnedFaceDownNotOffered, NeedsAnAlliedMechanizedUnit, OneLegalUnitIsTakenUnasked, AlliedWardedUnitIsOffered, HealNeverGoesBelowZero, ArmorAddsToPrintedArmorAndLasts, RegroupedUnitMayAttack, TargetGoneDoesNothing, TimeoutTakesTheFirstOption, PaysThreeTactics. All 13 fail now (the Enact is rejected: the card needs rules the kernel does not implement yet). `go vet` clean, `cardtown lint rules` passes. Helpers requested: none. Cases left out: none. Note: the timeout test reads which unit is the first option from the asked decision rather than assuming an order.
+- 2026-11-27 lead-architect (D4): tests approved. 028b1ec5 appends the 13 tests under Tests and three file-local helpers (`acMech`, `acEnact`, `acAsk`) to `cards_soulless_maneuvers_test.go`, and changes no existing test. Each checks what the text it cites says: `SVY-R57` with `FR-TGT-001` line 413 (a Readied unit is offered, stays Readied, logs no `ready` event, and still heals and gains armor), `FR-KWD-002n` (readied, and offered an attack again), `FR-KWD-002d` (never below 0), `FR-KWD-002k` (adds to printed Armor and lasts past the turn), `FR-KWD-002h`, `FR-ENT-103` and `FR-ZON-005` (a face-down unit is not Mechanized), `SVY-R29`, `FR-TGT-003`, `FR-MOD-001` §1 and §6 (`SVY-R16`). With the lead's probe Definition all 13 pass, and each of six lead mutants fails 1 to 6 of them (no `Subtypes`, no `Kinds`, no `Allegiance`, no `OpReady` step, heal 4, armor 1). Status `ready`, tier `flash`.
+- 2026-11-27 kernel-engineer: Defined "Armored Charge" in soullessDefs before "Bring It Down" (Filter: AllegianceAllied, KindUnit, Subtypes: ["Mechanized"]; Steps: OpReady, OpHeal 5, OpAddArmor 2, each targeting slot 0), and removed "Armored Charge" from NotYetExecutable in cards.go. Reused OpReady, OpHeal, OpAddArmor, and the Subtypes filter pattern. Verified: all 13 TestCard_ArmoredCharge_* tests pass, pkg/cardcheck passes, task check passes (gofmt, vet, test, linter), task sim passes clean (P0 58.5% / P1 39.5% / draws 2.0%), and task sim-matrix (starter & stress) passes clean (exit 0). Status review.

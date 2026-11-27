@@ -213,3 +213,315 @@ func TestCard_BringItDown_PaysOneTactics(t *testing.T) {
 		t.Errorf("the pool is empty after it resolves: R%d T%d (FR-MNV-001)", p.Req, p.Tac)
 	}
 }
+
+// --- Armored Charge (T-0331) ---
+//
+// Armored Charge: "Regroup chosen allied Mechanized unit. It heals 5 and gains 2
+// armor." Cost 3 Tactics. Loaded from data/cards. Player 0 enacts.
+
+// acMech is a synthetic Mechanized unit: health 8, with the Mechanized subtype.
+func acMech(name string) *Card {
+	c := unit(name, 2, 8, ability.Keywords{})
+	c.Subtypes = []string{"Mechanized"}
+	return c
+}
+
+// acEnact gives player 0 Armored Charge with exactly R0 T3.
+func acEnact(s *scene) *Instance {
+	s.t.Helper()
+	inst := s.give(0, s.card("Armored Charge"))
+	s.setPool(0, 0, 3)
+	return inst
+}
+
+// acAsk enacts Armored Charge, picking the first option, and returns the one
+// target question put to seat 0.
+func acAsk(t *testing.T, s *scene, inst *Instance) Decision {
+	t.Helper()
+	s.script(0, Answer{Picks: []int{0}})
+	s.do(enactAction(inst))
+	return targetAsk(t, s)
+}
+
+func TestCard_ArmoredCharge_RegroupsHealsAndArmorsTheChosenUnit(t *testing.T) {
+	// Covers: FR-KWD-002n, FR-KWD-002d, FR-KWD-002k, FR-MNV-001
+	s := newScene(t)
+	chosen := s.put(0, ZoneMainTheater, acMech("Chosen"))
+	other := s.put(0, ZoneMainTheater, acMech("Other"))
+	chosen.Exhausted, chosen.Damage = true, 6
+	other.Exhausted, other.Damage = true, 3
+	inst := acEnact(s)
+	chooseAsset(s, chosen)
+	from := len(s.g.Log)
+	s.do(enactAction(inst))
+	if chosen.Exhausted {
+		t.Errorf("the chosen unit is Exhausted, want Readied (FR-KWD-002n)")
+	}
+	s.wantDamage(chosen, 1)
+	if chosen.Armor != 2 {
+		t.Errorf("chosen Armor %d, want 2 (FR-KWD-002k)", chosen.Armor)
+	}
+	if !other.Exhausted || other.Damage != 3 || other.Armor != 0 {
+		t.Errorf("the other unit changed: Exhausted %v, damage %d, Armor %d; want Exhausted, 3, 0", other.Exhausted, other.Damage, other.Armor)
+	}
+	evs := effectEvents(s.g, from, EventReady)
+	if len(evs) != 1 || evs[0].Target != chosen.ID {
+		t.Errorf("ready events %+v, want exactly one, naming the chosen unit (FR-KWD-002n)", evs)
+	}
+	if p := s.g.Players[0]; p.Req != 0 || p.Tac != 0 {
+		t.Errorf("the 3 Tactics is paid: pool R%d T%d, want R0 T0 (FR-MNV-001)", p.Req, p.Tac)
+	}
+	if !inDiscardPile(s.g.Players[0], inst) {
+		t.Errorf("Armored Charge ends in its owner's discard pile (FR-MNV-001)")
+	}
+}
+
+func TestCard_ArmoredCharge_ReadiedUnitMayBeChosenAndStillHealsAndArmors(t *testing.T) {
+	// Covers: SVY-R57, FR-TGT-001, FR-KWD-002n
+	s := newScene(t)
+	ready := s.put(0, ZoneMainTheater, acMech("Fresh"))
+	tired := s.put(0, ZoneMainTheater, acMech("Tired"))
+	ready.Damage = 3
+	tired.Exhausted = true
+	inst := acEnact(s)
+	chooseAsset(s, ready)
+	from := len(s.g.Log)
+	s.do(enactAction(inst))
+	wantOptions(t, targetAsk(t, s), "a Readied unit is a legal choice (SVY-R57)", ready, tired)
+	if ready.Exhausted {
+		t.Errorf("the Readied unit is Exhausted, want it to stay Readied (SVY-R57)")
+	}
+	s.wantDamage(ready, 0)
+	if ready.Armor != 2 {
+		t.Errorf("Armor %d, want 2 (FR-TGT-001: the rest of the effect still applies)", ready.Armor)
+	}
+	if n := len(effectEvents(s.g, from, EventReady)); n != 0 {
+		t.Errorf("%d ready events, want 0 (nothing changed)", n)
+	}
+	if !tired.Exhausted {
+		t.Errorf("the unchosen Exhausted unit was readied")
+	}
+}
+
+func TestCard_ArmoredCharge_OffersOnlyAlliedMechanizedUnits(t *testing.T) {
+	// Covers: FR-TGT-001, FR-ZON-005
+	s := newScene(t)
+	mRes := s.put(0, ZoneReserves, acMech("MechRes"))
+	mMain := s.put(0, ZoneMainTheater, acMech("MechMain"))
+	s.put(0, ZoneMainTheater, unit("Plain", 2, 8, ability.Keywords{}))
+	wall := structure("MechWall", 0, 8, ability.Keywords{})
+	wall.Subtypes = []string{"Mechanized"}
+	s.put(0, ZoneMainTheater, wall)
+	s.put(1, ZoneMainTheater, acMech("FoeMech"))
+	s.putScratch(0)
+	s.putScratch(1)
+	d := acAsk(t, s, acEnact(s))
+	wantOptions(t, d, "only the two allied Mechanized units", mRes, mMain)
+}
+
+func TestCard_ArmoredCharge_UnitTurnedFaceDownNotOffered(t *testing.T) {
+	// Covers: FR-ENT-103, FR-TGT-001
+	s := newScene(t)
+	victim := s.put(0, ZoneMainTheater, acMech("Victim"))
+	up1 := s.put(0, ZoneMainTheater, acMech("Up1"))
+	up2 := s.put(0, ZoneReserves, acMech("Up2"))
+	morph := maneuver("Mutate Ally", 0, 0, ability.Effect{
+		Targets: []ability.Target{{Filter: ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit}}},
+		Steps:   []ability.Step{{Op: ability.OpMorphScratch, Subject: ability.SubjectTarget}},
+	})
+	chooseAsset(s, victim)
+	s.do(enactAction(s.give(0, morph)))
+	if a := s.g.Asset(victim.ID); a == nil || !a.FaceDown {
+		t.Fatalf("setup: the allied unit should be face down (FR-ENT-103)")
+	}
+	d := acAsk(t, s, acEnact(s))
+	wantOptions(t, d, "a face-down unit is a Scratch Company, not Mechanized; the two face-up units are offered", up1, up2)
+}
+
+func TestCard_ArmoredCharge_NeedsAnAlliedMechanizedUnit(t *testing.T) {
+	// Covers: SVY-R29, FR-MNV-001
+	s := newScene(t)
+	s.put(0, ZoneMainTheater, unit("Plain", 2, 8, ability.Keywords{}))
+	s.put(1, ZoneMainTheater, acMech("FoeMech"))
+	s.putScratch(0)
+	inst := acEnact(s)
+	if offersEnact(s.g, inst) {
+		t.Fatalf("with no allied Mechanized unit the Enact is not offered (SVY-R29)")
+	}
+	s.put(0, ZoneReserves, acMech("Mech"))
+	if !offersEnact(s.g, inst) {
+		t.Errorf("with an allied Mechanized unit the Enact is offered (SVY-R29)")
+	}
+}
+
+func TestCard_ArmoredCharge_OneLegalUnitIsTakenUnasked(t *testing.T) {
+	// Covers: FR-MOD-001
+	s := newScene(t)
+	u := s.put(0, ZoneMainTheater, acMech("Only"))
+	u.Exhausted, u.Damage = true, 2
+	inst := acEnact(s)
+	s.script(0)
+	s.do(enactAction(inst))
+	if n := len(targetAsks(s.asked(0))); n != 0 {
+		t.Errorf("%d target questions asked, want 0 (FR-MOD-001 section 1: a single legal option is taken)", n)
+	}
+	if u.Exhausted || u.Damage != 0 || u.Armor != 2 {
+		t.Errorf("unit Exhausted %v, damage %d, Armor %d; want Readied, 0, 2", u.Exhausted, u.Damage, u.Armor)
+	}
+}
+
+func TestCard_ArmoredCharge_AlliedWardedUnitIsOffered(t *testing.T) {
+	// Covers: FR-KWD-002h
+	s := newScene(t)
+	wc := acMech("Warded")
+	wc.Keywords.Ward = true
+	warded := s.put(0, ZoneMainTheater, wc)
+	plain := s.put(0, ZoneMainTheater, acMech("Plain"))
+	d := acAsk(t, s, acEnact(s))
+	wantOptions(t, d, "Ward stops only opponents, so an allied Warded unit is offered", warded, plain)
+}
+
+func TestCard_ArmoredCharge_HealNeverGoesBelowZero(t *testing.T) {
+	// Covers: FR-KWD-002d
+	s := newScene(t)
+	hurt := s.put(0, ZoneMainTheater, acMech("Hurt"))
+	whole := s.put(0, ZoneMainTheater, acMech("Whole"))
+	hurt.Damage = 2
+	chooseAsset(s, hurt)
+	s.do(enactAction(acEnact(s)))
+	s.wantDamage(hurt, 0)
+
+	chooseAsset(s, whole)
+	s.do(enactAction(acEnact(s)))
+	s.wantDamage(whole, 0)
+	if whole.Armor != 2 {
+		t.Errorf("an undamaged unit still gains Armor 2: got %d (FR-KWD-002d)", whole.Armor)
+	}
+}
+
+func TestCard_ArmoredCharge_ArmorAddsToPrintedArmorAndLasts(t *testing.T) {
+	// Covers: FR-KWD-002k, FR-LAY-002
+	s := newScene(t)
+	core := s.put(0, ZoneReserves, s.card("Sentinel Warsuit Core"))
+	s.put(0, ZoneMainTheater, acMech("Other"))
+	chooseAsset(s, core)
+	s.do(enactAction(acEnact(s)))
+	if core.Armor != 4 {
+		t.Fatalf("printed Armor 2 plus 2 is Armor 4, got %d (FR-KWD-002k)", core.Armor)
+	}
+	s.endTurn()
+	if core.Armor != 4 {
+		t.Errorf("Armor never expires at end of turn: got %d, want 4 (FR-KWD-002k)", core.Armor)
+	}
+}
+
+func TestCard_ArmoredCharge_RegroupedUnitMayAttack(t *testing.T) {
+	// Covers: FR-KWD-002n
+	s := newScene(t)
+	u := s.put(0, ZoneMainTheater, acMech("Attacker"))
+	u.Exhausted = true
+	canAttack := func() bool {
+		for _, a := range s.g.LegalActions() {
+			if a.Kind == ActAttack && a.Asset == u.ID {
+				return true
+			}
+		}
+		return false
+	}
+	if canAttack() {
+		t.Fatalf("precondition: an Exhausted unit is offered an attack")
+	}
+	inst := acEnact(s)
+	s.script(0)
+	s.do(enactAction(inst))
+	if !canAttack() {
+		t.Errorf("the regrouped unit is not offered an attack (FR-KWD-002n: it may act again)")
+	}
+}
+
+func TestCard_ArmoredCharge_TargetGoneDoesNothing(t *testing.T) {
+	// Covers: FR-TGT-003
+	s := newScene(t)
+	gone := s.put(0, ZoneMainTheater, acMech("Fleeting"))
+	other := s.put(0, ZoneMainTheater, acMech("Other"))
+	other.Exhausted, other.Damage = true, 2
+	inst := acEnact(s)
+	chooseAsset(s, gone)
+	r := &recorder{}
+	r.onEvent = func(e Event) {
+		if e.Kind == "place" && e.Card == "Armored Charge" && s.alive(gone) {
+			stormKill(s, gone)
+		}
+	}
+	s.g.obs = r
+	s.do(enactAction(inst))
+	if s.alive(gone) {
+		t.Fatalf("setup: the chosen unit should have left before resolution")
+	}
+	if !other.Exhausted || other.Damage != 2 || other.Armor != 0 {
+		t.Errorf("the other unit changed: Exhausted %v, damage %d, Armor %d; want Exhausted, 2, 0 (FR-TGT-003)", other.Exhausted, other.Damage, other.Armor)
+	}
+	placed := -1
+	for i, e := range s.g.Log {
+		if e.Kind == "place" && e.Card == "Armored Charge" {
+			placed = i
+		}
+	}
+	if placed < 0 {
+		t.Fatalf("setup: no place event for Armored Charge")
+	}
+	for _, k := range []string{EventReady, EventHeal, EventArmor} {
+		if n := len(effectEvents(s.g, placed, k)); n != 0 {
+			t.Errorf("%d %s events after the placement, want 0 (FR-TGT-003)", n, k)
+		}
+	}
+	if !inDiscardPile(s.g.Players[0], inst) {
+		t.Errorf("Armored Charge still ends in its owner's discard pile (FR-TGT-003)")
+	}
+}
+
+func TestCard_ArmoredCharge_TimeoutTakesTheFirstOption(t *testing.T) {
+	// Covers: FR-MOD-001, SVY-R16
+	s := newScene(t)
+	a := s.put(0, ZoneMainTheater, acMech("A"))
+	b := s.put(0, ZoneMainTheater, acMech("B"))
+	a.Damage, b.Damage = 2, 2
+	inst := acEnact(s)
+	s.script(0, Answer{Timeout: true})
+	s.do(enactAction(inst))
+	d := targetAsk(t, s)
+	first := d.Options[0].Ref
+	for _, u := range []*Asset{a, b} {
+		if u.ID == first {
+			s.wantDamage(u, 0)
+			if u.Armor != 2 {
+				t.Errorf("the first option has Armor %d, want 2 (SVY-R16: a timeout takes the first option)", u.Armor)
+			}
+		} else {
+			s.wantDamage(u, 2)
+			if u.Armor != 0 {
+				t.Errorf("the other unit has Armor %d, want 0 (SVY-R16)", u.Armor)
+			}
+		}
+	}
+}
+
+func TestCard_ArmoredCharge_PaysThreeTactics(t *testing.T) {
+	// Covers: FR-MNV-001
+	s := newScene(t)
+	s.put(0, ZoneMainTheater, acMech("A"))
+	inst := s.give(0, s.card("Armored Charge"))
+	s.setPool(0, 5, 2)
+	if offersEnact(s.g, inst) {
+		t.Errorf("with R5 T2 the Enact is not offered: Requisition does not pay a Tactics cost (FR-MNV-001)")
+	}
+	s.setPool(0, 0, 3)
+	if !offersEnact(s.g, inst) {
+		t.Fatalf("with R0 T3 the Enact is offered (FR-MNV-001)")
+	}
+	s.script(0)
+	s.do(enactAction(inst))
+	if p := s.g.Players[0]; p.Req != 0 || p.Tac != 0 {
+		t.Errorf("the pool is empty after it resolves: R%d T%d (FR-MNV-001)", p.Req, p.Tac)
+	}
+}
