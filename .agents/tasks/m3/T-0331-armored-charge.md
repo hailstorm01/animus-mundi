@@ -4,7 +4,7 @@ title: "Armored Charge: regroup chosen allied Mechanized unit, it heals 5 and ga
 kind: card
 tier: flash
 wave: B
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-b/T-0331-armored-charge
 depends_on: [T-0330]
 claims: [card:Armored Charge]
