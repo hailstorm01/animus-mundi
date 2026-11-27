@@ -4,7 +4,7 @@ title: "One `ready` beside `exhaust` is the one place an Exhausted asset becomes
 kind: harness
 tier: flash
 wave: B (ahead of G4, the first wave B shape, T-0330)
-status: ready
+status: review
 branch: m3/autoloop-wave-b/T-0329-one-ready
 depends_on: [T-0328]
 claims: [func:engine.ready]
@@ -67,10 +67,22 @@ These are checks recorded in the Log, and the reviewer re-runs them. No new test
 - No test file.
 
 ## Done When
-- [ ] Edits 1 and 2 are committed as `refactor(engine): … (T-0329)`
-- [ ] Cases 1-5 hold, with their commands and results in the Log
-- [ ] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
-- [ ] `go tool task sim-compare -- autoloop/m3-wave-b` passes (starter and stress sims byte-identical to the run branch)
+- [x] Edits 1 and 2 are committed as `refactor(engine): … (T-0329)`
+- [x] Cases 1-5 hold, with their commands and results in the Log
+- [x] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
+- [x] `go tool task sim-compare -- autoloop/m3-wave-b` passes (starter and stress sims byte-identical to the run branch)
 
 ## Log
 - 2026-11-27 lead-architect (wave B run, session 4): Wrote the task. Board directives first: #194 and #195 are applied (T-0327, T-0328); #186 is `open: before the first wave B shape task`, which is T-0330 (G4, Regroup), queued in this commit. This harness task goes ahead of it so that T-0330 doesn't write readying a second time: `exhaust` already has one home, and the Ready Phase is today the only code that readies. Split from the shape under the D2 size rule: shape and helper together would touch six non-test files (`ability.go`, `effects.go`, `events.go`, `doc.go`, `state.go`, `turn.go`). Harness, tier flash: a pure move with no shape change. The lead dry-ran the edits (Inputs). T-0330 (the `OpReady` step, `EventReady`, #186 (1) and the first test of (2)) and T-0331 (*Armored Charge*, the rest of #186 (2)) are queued in this commit. No waiting trigger has fired (#6, #7: mode `serial`; #15 (2): no draw or end-of-turn hook; #71: no each-player effect; #91 (2), #106, #120, #142, #183 (2): no card or shape of theirs here; #184: no `needsRework` row). `main` has no commits the run branch lacks. Status `ready` on `m3/autoloop-wave-b/T-0329-one-ready`, from `autoloop/m3-wave-b`.
+- 2026-11-27 kernel-engineer: Implemented T-0329.
+  - Search for reuse: verified no existing `ready` helper existed in `pkg/engine`. Checked all occurrences of `Exhausted = false`: in non-test engine code, only `turn.go:11` cleared it directly.
+  - Changes: in `pkg/engine/state.go`, added `(g *Game) ready(a *Asset) bool` right after `exhaust`. In `pkg/engine/turn.go`, replaced inline `a.Exhausted = false` with `g.ready(a)`. Resulting blob hashes: `state.go` 505540a, `turn.go` 21d97ac (matching task Inputs).
+  - Committed as `refactor(engine): one ready beside exhaust, which the Ready Phase calls (T-0329)` (commit `047aa0de`).
+  - Acceptance Cases:
+    1. `go test -list . ./pkg/engine/...`: 1726 tests before and after edits. `go test ./pkg/engine/...` passed.
+    2. `git grep -n "Exhausted = false" -- pkg/engine/state.go pkg/engine/turn.go pkg/engine/zones.go`: found exactly one line, in `pkg/engine/state.go:343` inside `ready`.
+    3. `git grep -n "g.ready(" -- pkg`: found exactly one line, in `pkg/engine/turn.go:11`.
+    4. `git diff --stat autoloop/m3-wave-b HEAD`: only `pkg/engine/state.go`, `pkg/engine/turn.go`, and `.agents/tasks/m3/T-0329-one-ready.md`.
+    5. `go tool task sim-compare -- autoloop/m3-wave-b`: `[PASS] starter and stress sims match autoloop/m3-wave-b byte for byte, exit codes included`.
+    6. `go tool task check`: passed (gofmt, `go vet`, all tests, and `cardtown lint --all` passed cleanly).
+  - Status moved to `review`.

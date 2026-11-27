@@ -8,7 +8,7 @@ func (g *Game) beginTurn() {
 	g.emitTurnStart()
 	for _, a := range g.Assets() {
 		if a.Controller == g.Active {
-			a.Exhausted = false
+			g.ready(a)
 		}
 	}
 	// No passive income (FR-RES-001).
