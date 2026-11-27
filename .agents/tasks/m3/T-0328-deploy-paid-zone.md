@@ -4,7 +4,7 @@ title: "`deployPaid` takes a zone, and replaces `hoDeploy`, `stormDeployCard` an
 kind: harness
 tier: flash
 wave: B (board directive #195, after #194; design note Deliverable 5a)
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-b/T-0328-deploy-paid-zone
 depends_on: [T-0327]
 claims: [func:scene.deployPaid]
