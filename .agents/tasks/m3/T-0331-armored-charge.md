@@ -4,7 +4,7 @@ title: "Armored Charge: regroup chosen allied Mechanized unit, it heals 5 and ga
 kind: card
 tier: flash
 wave: B
-status: tests
+status: tests-review
 branch: m3/autoloop-wave-b/T-0331-armored-charge
 depends_on: [T-0330]
 claims: [card:Armored Charge]
@@ -73,3 +73,4 @@ Add to `pkg/engine/cards_soulless_maneuvers_test.go`, after the *Bring It Down* 
 ## Log
 - 2026-11-27 lead-architect (wave B run, session 4): Queued with T-0329 and T-0330, as the first card of G4 (it needs no shape but G4: heal, armor and the Mechanized subtype filter exist).
 - 2026-11-27 lead-architect (wave B run, session 6): Written in full against `autoloop/m3-wave-b` e1bc3556, which has T-0330's `OpReady`, with the lead's probe above. `main` has no commits the run branch lacks. Board read (D2.0): #186 (2)'s card test is due here; no other directive is (#181, #182, #185, #187, #188 and #189 name other cards' tasks), and no waiting trigger has fired: no each-player effect (#71), no cost on a mode (#91 (2)), no deck search (#106), no mandatory discard cost (#120), no tuck (#142), no turn-boundary or draw hook (#15 (2)), no pile round trip (#183 (2)), no `needsRework` row (#184), and the mode is still `serial` (#6, #7). Searched `pkg/engine` and the task archive: every part of the Definition exists (`stepReady`, `stepHeal`, `stepAddArmor`, the `Subtypes` filter), so no kernel change and no duplicate. Status `tests` on `m3/autoloop-wave-b/T-0331-armored-charge`, from `autoloop/m3-wave-b`.
+- 2026-11-27 rules-test-author: Wrote the 13 tests in `pkg/engine/cards_soulless_maneuvers_test.go` (new local helpers `acMech`, `acEnact`, `acAsk`): TestCard_ArmoredCharge_ RegroupsHealsAndArmorsTheChosenUnit, ReadiedUnitMayBeChosenAndStillHealsAndArmors, OffersOnlyAlliedMechanizedUnits, UnitTurnedFaceDownNotOffered, NeedsAnAlliedMechanizedUnit, OneLegalUnitIsTakenUnasked, AlliedWardedUnitIsOffered, HealNeverGoesBelowZero, ArmorAddsToPrintedArmorAndLasts, RegroupedUnitMayAttack, TargetGoneDoesNothing, TimeoutTakesTheFirstOption, PaysThreeTactics. All 13 fail now (the Enact is rejected: the card needs rules the kernel does not implement yet). `go vet` clean, `cardtown lint rules` passes. Helpers requested: none. Cases left out: none. Note: the timeout test reads which unit is the first option from the asked decision rather than assuming an order.
