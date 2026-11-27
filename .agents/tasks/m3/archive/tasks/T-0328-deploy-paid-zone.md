@@ -4,7 +4,7 @@ title: "`deployPaid` takes a zone, and replaces `hoDeploy`, `stormDeployCard` an
 kind: harness
 tier: flash
 wave: B (board directive #195, after #194; design note Deliverable 5a)
-status: review
+status: done
 branch: m3/autoloop-wave-b/T-0328-deploy-paid-zone
 depends_on: [T-0327]
 claims: [func:scene.deployPaid]
@@ -132,3 +132,7 @@ Edit with the file tool, file by file. Then run `go -C <worktree> tool task fmt`
     - Case 6: `go tool task sim-compare -- autoloop/m3-wave-b` -> `[PASS]` starter and stress sims match autoloop/m3-wave-b byte for byte.
     - Gate: `go tool task check` -> exit 0 (gofmt, go vet, all package tests, cardtown lint --all passed cleanly).
   Status moved to `review`.
+- 2026-11-27 lead-architect: Review: **approved**, merged into `autoloop/m3-wave-b` as 1fd23006, status `done`. Directive #195 is `applied`.
+  - Scope: 78ec95cc and 1bc68f89 change only this file. d71c3f9d (`test(T-0328)`, the only code commit, as Commits asks) changes only the 15 test files under Allowed Files, and all 15 blobs are the lead's dry-run blobs. No non-test file changes. `hoDeploy` and `stormDeployCard` are gone with no alias or wrapper: case 1's grep exits 1 with no output.
+  - Checks, re-run in a scratch worktree of the task branch: `go test -list . ./pkg/engine/...` gives 1726 tests, as on the run branch. The dry run's lead mutant (`deployPaid` ignoring `z`) fails 19 tests on the same blobs.
+  - Gates: `go tool task check` exit 0; `go tool task sim` clean (P0 58.5% / P1 39.5% / draws 2.0%, unchanged); `go tool task sim-compare -- autoloop/m3-wave-b` `[PASS]`.
