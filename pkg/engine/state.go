@@ -331,3 +331,15 @@ func (g *Game) exhaust(a *Asset) {
 	a.Exhausted = true
 	g.fireExhausted(a)
 }
+
+// ready is the one place an Exhausted asset becomes Readied, for any reason
+// (FR-TRN-001, FR-KWD-002n). Entering the battlefield Readied is not a ready.
+// Readying an asset that is already Readied changes nothing (SVY-R57). It
+// reports whether a changed.
+func (g *Game) ready(a *Asset) bool {
+	if !a.Exhausted {
+		return false
+	}
+	a.Exhausted = false
+	return true
+}
