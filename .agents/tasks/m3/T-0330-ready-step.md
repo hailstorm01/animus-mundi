@@ -4,7 +4,7 @@ title: "OpReady: a step readies each Subject asset that is Exhausted (Regroup, `
 kind: shape
 tier: sonnet
 wave: B
-status: in-progress
+status: review
 branch: m3/autoloop-wave-b/T-0330-ready-step
 depends_on: [T-0329]
 claims: [shape:OpReady (a step that readies each Subject asset that is Exhausted through ready; a Readied one may be chosen, stays Readied and doesn't count, SVY-R57; works with SubjectTarget, SubjectAll and SubjectSelf), event:EventReady]
@@ -61,14 +61,15 @@ Before the implementation, the new tests fail to compile only on the missing `ab
 
 ## Done When
 - [x] The tests above are committed as `test(T-0330): …` and fail before the implementation
-- [ ] The implementation is committed as `feat(engine): … (T-0330)`, and every test passes
-- [ ] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
-- [ ] `go tool task sim` passes
-- [ ] `go tool task sim-compare -- autoloop/m3-wave-b` passes (no card uses `OpReady`, so every log is byte-identical)
-- [ ] `go tool task sim-matrix` passes (takes over two minutes; run it with a longer timeout)
+- [x] The implementation is committed as `feat(engine): … (T-0330)`, and every test passes
+- [x] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
+- [x] `go tool task sim` passes
+- [x] `go tool task sim-compare -- autoloop/m3-wave-b` passes (no card uses `OpReady`, so every log is byte-identical)
+- [x] `go tool task sim-matrix` passes (takes over two minutes; run it with a longer timeout)
 
 ## Log
 - 2026-11-27 lead-architect (wave B run, session 4): Queued with T-0329, split off under the D2 size rule. It is the first wave B shape task, so #186 (`open: before the first wave B shape task`) is applied in it, as its parts say.
 - 2026-11-27 lead-architect (wave B run, session 5): Written in full against `autoloop/m3-wave-b` f26e01f0, which has T-0329's `ready`. Board directives first: #186 is `open: before the first wave B shape task`, this one; it applies (1) and (2)'s first test here, (2)'s card test in T-0331, (3) and (4) in the *All-Out War* and *Tempest Runner* tasks. No waiting trigger has fired (#6, #7: mode `serial`; #15 (2): no draw or end-of-turn hook; #71: no each-player effect; #91 (2), #106, #120, #142, #183 (2): no card or shape of theirs here; #184: no `needsRework` row). No existing equivalent: no step readies (`git grep "Exhausted = false" -- pkg ':!*_test.go'` finds only `ready`). Four non-test files, within the D2 size rule. The ADR 0005 addendum for `ready` is in this commit. FRD 02 `FR-PRM-001`'s op table ("This is the whole set") follows by sync handoff once this merges, which a wave run doesn't dispatch (noted in the run-file row). `main` has no commits the run branch lacks. Status `tests` on `m3/autoloop-wave-b/T-0330-ready-step`, from `autoloop/m3-wave-b`.
 - 2026-11-27 rules-test-author: Wrote pkg/engine/regroup_test.go (TestFR_KWD_002n_RegroupReadiesAnExhaustedAsset, _ReadiedAssetMayBeChosenAndStaysReadied, _RegroupAllReadiesEachExhaustedMatch, _RegroupSelfReadiesTheSource, _RegroupStepCountsForIfDone, _RegroupedUnitMayAttackAgain; TestFR_ZON_005_RegroupReadiesAScratchCompany; TestEffectEvents_ReadyLogsTheChange, _ReadyFaceDownAssetStaysHidden) and the named edit in eventkinds_test.go. Helpers requested: none. Cases left out: none. They fail to compile only on ability.OpReady and EventReady. Test 2 picks the Readied unit through a local chooser that selects the option whose Ref is its ID (not by index); the SubjectAll tests assume the filter Kinds: KindUnit matches a face-down Scratch Company. cardtown lint rules passes.
 - 2026-11-27 lead-architect (D4): tests approved. Each of the nine tests checks what FRD 01 says: `FR-KWD-002n` (Exhausted to Readied, state kept, an attack offered again), `SVY-R57` with `FR-TGT-001` line 413 (a Readied unit is offered, stays Readied, logs nothing, and the heal still applies), `FR-ZON-005` (a Scratch Company readies), and the event schema in ADR 0005's T-0330 addendum. The named edit in `eventkinds_test.go` is the only change to an existing test. The helpers they use exist (`wantOptions`, `refs`, `filler`, `onTop`, `putScratch`, whose card is `Filler`). Both assumptions hold: picking by `Ref` is what a player does, and a face-down Scratch Company is a unit (`KindUnit`, `FR-ZON-005`). Status `ready`, tier `sonnet`.
+- 2026-11-27 kernel-engineer: Implemented OpReady (ability.go), stepReady after stepGainControl (effects.go, dispatched in runStep; calls `ready`, skips false, logs EventReady with "%s readies", counts), EventReady after EventControl (events.go), and the doc.go ops list and "Not built yet" edits. Reuse: `ready` (T-0329), `stepAssets`, `stepGainControl`'s skip-and-count form; no `Exhausted` write added. Ran in the worktree: `go tool task check` (exit 0, all nine new tests pass), `go tool task sim` (pass), `go tool task sim-compare -- autoloop/m3-wave-b` (byte-identical), `go tool task sim-matrix` (exit 0). Nothing special for the reviewer beyond the doc.go sentence, where I turned "and OpLookTop" into a plain list item so "and" precedes the new last item.
