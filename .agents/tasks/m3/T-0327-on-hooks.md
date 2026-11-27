@@ -4,7 +4,7 @@ title: "One `onHooks` builds a printed ability that fires on two hooks, in place
 kind: harness
 tier: flash
 wave: B (board directive #194, first in the wave; design note Deliverable 5a)
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-b/T-0327-on-hooks
 depends_on: [T-0324]
 claims: [func:cards.onHooks]
