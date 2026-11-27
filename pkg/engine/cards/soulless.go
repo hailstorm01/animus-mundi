@@ -158,7 +158,7 @@ var soullessDefs = map[string]*ability.Def{
 	},
 	"Earthshaker Colossus": {
 		Text: []string{"Whenever this unit deploys or attacks, deal 2 damage to chosen non-Scratch asset."},
-		Triggers: deploysOrAttacks(ability.Trigger{
+		Triggers: onHooks(ability.Trigger{
 			Effect: ability.Effect{
 				Targets: []ability.Target{
 					{
@@ -176,7 +176,7 @@ var soullessDefs = map[string]*ability.Def{
 					},
 				},
 			},
-		}),
+		}, ability.HookDeploy, ability.HookAttacks),
 	},
 	"Fire for Effect": {
 		Text: []string{

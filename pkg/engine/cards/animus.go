@@ -419,30 +419,16 @@ var animusDefs = map[string]*ability.Def{
 	},
 	"Fungal Evangelist": {
 		Text: []string{"When this unit deploys or is killed, Scratch 2."},
-		Triggers: []ability.Trigger{
-			{
-				Hook: ability.HookDeploy,
-				Effect: ability.Effect{
-					Steps: []ability.Step{
-						{
-							Op:     ability.OpScratch,
-							Amount: ability.Value{N: 2},
-						},
+		Triggers: onHooks(ability.Trigger{
+			Effect: ability.Effect{
+				Steps: []ability.Step{
+					{
+						Op:     ability.OpScratch,
+						Amount: ability.Value{N: 2},
 					},
 				},
 			},
-			{
-				Hook: ability.HookKilled,
-				Effect: ability.Effect{
-					Steps: []ability.Step{
-						{
-							Op:     ability.OpScratch,
-							Amount: ability.Value{N: 2},
-						},
-					},
-				},
-			},
-		},
+		}, ability.HookDeploy, ability.HookKilled),
 	},
 	"Hulking Incongruity": {
 		Text: []string{"Allied Horror units in the same zone have Resistant 1."},
@@ -700,7 +686,7 @@ var animusDefs = map[string]*ability.Def{
 	},
 	"Spoil Forest Colossus": {
 		Text: []string{"Whenever this unit deploys or attacks, chosen asset heals 2."},
-		Triggers: deploysOrAttacks(ability.Trigger{
+		Triggers: onHooks(ability.Trigger{
 			Effect: ability.Effect{
 				Targets: []ability.Target{
 					{
@@ -716,7 +702,7 @@ var animusDefs = map[string]*ability.Def{
 					},
 				},
 			},
-		}),
+		}, ability.HookDeploy, ability.HookAttacks),
 	},
 	"Spoil Forest Creeper": {
 		Text: []string{"When this unit deploys, Scratch 1."},

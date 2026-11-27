@@ -4,7 +4,7 @@ title: "One `onHooks` builds a printed ability that fires on two hooks, in place
 kind: harness
 tier: flash
 wave: B (board directive #194, first in the wave; design note Deliverable 5a)
-status: ready
+status: review
 branch: m3/autoloop-wave-b/T-0327-on-hooks
 depends_on: [T-0324]
 claims: [func:cards.onHooks]
@@ -94,10 +94,25 @@ These are checks recorded in the Log, and the reviewer re-runs them. No new test
 - No test file.
 
 ## Done When
-- [ ] Edits 1-4 are committed as `refactor(engine): … (T-0327)`
-- [ ] Cases 1-6 hold, with their commands and results in the Log
-- [ ] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
-- [ ] `go tool task sim-compare -- autoloop/m3-wave-b` passes (starter and stress sims byte-identical to the run branch)
+- [x] Edits 1-4 are committed as `refactor(engine): … (T-0327)`
+- [x] Cases 1-6 hold, with their commands and results in the Log
+- [x] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
+- [x] `go tool task sim-compare -- autoloop/m3-wave-b` passes (starter and stress sims byte-identical to the run branch)
 
 ## Log
 - 2026-11-27 lead-architect: Wrote the task from board directive #194, the first of wave B's work (the user put #194, then #195, ahead of the first wave B shape task). Harness, tier flash: a pure move inside `pkg/engine/cards`, one helper widened and renamed, four definitions, and the design note's two mentions, with no shape change. The lead dry-ran the edits (Inputs). Status `ready` on `m3/autoloop-wave-b/T-0327-on-hooks`, from `autoloop/m3-wave-b`. #195 follows, as its own task.
+- 2026-11-27 kernel-engineer: Implemented directive #194 per Edits 1-4.
+  - Replaced `deploysOrAttacks` in `pkg/engine/cards/cards.go` with `onHooks(t ability.Trigger, hooks ...ability.Hook) []ability.Trigger`.
+  - Updated *Spoil Forest Colossus* (`animus.go`), *Ironclad Colossus* (`path.go`), and *Earthshaker Colossus* (`soulless.go`) to call `onHooks` with `HookDeploy, HookAttacks`.
+  - Replaced duplicate trigger literals in *Fungal Evangelist* (`animus.go`) with `onHooks(..., HookDeploy, HookKilled)`.
+  - Updated mentions in `docs/architecture/m3-full-catalog.md` (lines 73 and 77).
+  - All blob hashes match the lead dry-run blobs (`cards.go` e8051f0, `animus.go` a6a6bb0, `path.go` 0f3bc64, `soulless.go` 42ba8ec, `m3-full-catalog.md` 91c6cba).
+  - Verification & Acceptance Cases:
+    - Case 1: `go test ./pkg/engine/...` passed (1726 tests).
+    - Case 2: `git grep -n deploysOrAttacks -- pkg docs/architecture` returned exit code 1 (nothing found).
+    - Case 3: `git grep -n onHooks -- pkg` returned exactly 6 lines (2 in `cards.go`, 2 in `animus.go`, 1 in `path.go`, 1 in `soulless.go`).
+    - Case 4: Hook counts: `HookDeploy` 5, 5, 4 (one more each); `HookAttacks` 3, 3, 3 (one more each); `HookKilled` 7, 1 (unchanged).
+    - Case 5: `git diff --stat autoloop/m3-wave-b HEAD` lists only the 5 allowed files and the task file.
+    - Case 6: `go tool task sim-compare -- autoloop/m3-wave-b` passed (`[PASS] starter and stress sims match autoloop/m3-wave-b byte for byte, exit codes included`).
+    - Case 7: `go tool task check` passed cleanly (fmt, vet, tests across all packages, linters: FRD, traceability, card sheets, syntax, fences).
+  - Committed as `eb87e01f`. Status `review`.
