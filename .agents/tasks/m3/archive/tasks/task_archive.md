@@ -41,3 +41,4 @@ Completed task rows moved from [`../../BOARD.md`](../../BOARD.md). Each task's f
 | T-0328 | `deployPaid` takes a zone, and replaces `hoDeploy`, `stormDeployCard` and the inline paid deploys (directive #195, wave B) | done |
 | T-0329 | One `ready` beside `exhaust`, which the Ready Phase calls (wave B harness, ahead of G4) | done |
 | T-0330 | `OpReady`: a step readies each Subject asset that is Exhausted, with a ready event (wave B shape G4, directive #186 (1), (2)) | done |
+| T-0331 | *Armored Charge*: regroup chosen allied Mechanized unit, it heals 5 and gains 2 armor (wave B card, directive #186 (2)) | done |
