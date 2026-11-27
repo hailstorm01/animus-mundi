@@ -3,9 +3,7 @@ package cards
 import "animus-mundi/pkg/engine/ability"
 
 func init() {
-	for name, def := range animusDefs {
-		Defs[name] = def
-	}
+	register(animusDefs)
 }
 
 // animusDefs holds ability definitions for Animus cards.
@@ -702,44 +700,23 @@ var animusDefs = map[string]*ability.Def{
 	},
 	"Spoil Forest Colossus": {
 		Text: []string{"Whenever this unit deploys or attacks, chosen asset heals 2."},
-		Triggers: []ability.Trigger{
-			{
-				Hook: ability.HookDeploy,
-				Effect: ability.Effect{
-					Targets: []ability.Target{
-						{
-							Filter: ability.Filter{},
-						},
+		Triggers: deploysOrAttacks(ability.Trigger{
+			Effect: ability.Effect{
+				Targets: []ability.Target{
+					{
+						Filter: ability.Filter{},
 					},
-					Steps: []ability.Step{
-						{
-							Op:      ability.OpHeal,
-							Amount:  ability.Value{N: 2},
-							Subject: ability.SubjectTarget,
-							Target:  0,
-						},
+				},
+				Steps: []ability.Step{
+					{
+						Op:      ability.OpHeal,
+						Amount:  ability.Value{N: 2},
+						Subject: ability.SubjectTarget,
+						Target:  0,
 					},
 				},
 			},
-			{
-				Hook: ability.HookAttacks,
-				Effect: ability.Effect{
-					Targets: []ability.Target{
-						{
-							Filter: ability.Filter{},
-						},
-					},
-					Steps: []ability.Step{
-						{
-							Op:      ability.OpHeal,
-							Amount:  ability.Value{N: 2},
-							Subject: ability.SubjectTarget,
-							Target:  0,
-						},
-					},
-				},
-			},
-		},
+		}),
 	},
 	"Spoil Forest Creeper": {
 		Text: []string{"When this unit deploys, Scratch 1."},
