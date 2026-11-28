@@ -351,6 +351,7 @@ type Filter struct {
 	ZoneRef    ZoneRef        // ZoneRefNone (zero) means no source-relative zone criterion; else only assets in the zone the stack item locked (an aura: its source's current zone)
 	Stat       Stat           // StatNone (zero) means no stat criterion; else the entity's value of that stat must be AtMost or less
 	AtMost     int            // the bound of Stat ("power 3 or less" is StatPower, 3); means nothing while Stat is StatNone
+	Readiness  Readiness      // ReadinessAny (zero) means any; else only battlefield assets in that state ("chosen exhausted unit", FR-TGT-001); a card in a pile or a deck has no readiness, so it is never read for one
 }
 
 // Stat is a stat of the one vocabulary that a filter bound (Filter.Stat, FR-TGT-001
@@ -429,6 +430,15 @@ const (
 	KindStructure
 	KindHeadquarters
 	KindManeuver // only a pile filter can meet it: no asset is a Maneuver
+)
+
+// Readiness is a filter's readiness criterion: the state a battlefield asset must be in (FR-TGT-001). Only printed text sets it: Regroup takes none (SVY-R57), and an exhaust cost needs a Readied asset whatever its filter says.
+type Readiness int
+
+const (
+	ReadinessAny       Readiness = iota // the zero value: Readied or Exhausted
+	ReadinessReadied                    // only Readied assets ("readied")
+	ReadinessExhausted                  // only Exhausted assets ("exhausted")
 )
 
 // ScratchCompany is a filter's Scratch Company criterion: whether a unit with
