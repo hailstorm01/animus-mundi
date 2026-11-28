@@ -39,5 +39,4 @@ Active and queued tasks only. When a task reaches `done`, the lead moves its fil
 
 | id | title | status |
 | :--- | :--- | :--- |
-| T-0333 | `Filter.Readiness`: a filter's readiness criterion, Readied or Exhausted (wave B shape G5) | tests |
 | T-0334 | *Visionary's Insight*: regroup up to one chosen exhausted allied asset (wave B card) | queued |
