@@ -4,7 +4,7 @@ title: "Visionary's Insight: regroup up to one chosen exhausted allied asset (wa
 kind: card
 tier: flash
 wave: B
-status: tests
+status: tests-review
 branch: m3/autoloop-wave-b/T-0334-visionarys-insight
 depends_on: [T-0330, T-0333]
 claims: [card:Visionary's Insight]
@@ -73,3 +73,4 @@ Append to `pkg/engine/cards_soulless_maneuvers_test.go`, after the *Armored Char
 - 2026-11-28 lead-architect (D4): tests returned, status `tests`. With the lead's probe Definition, nine of the ten pass and one fails; mutants (no `Readiness`, no `Allegiance`, `UpTo` 0, `Kinds: KindUnit`, `OpHeal` in place of `OpReady`) are each caught by tests other than the failing one, except `UpTo` 2. Notes:
   1. `TestCard_VisionarysInsight_PaysOneRequisitionAndOneTactics` fails against a correct Definition: `s.script(0)` scripts no answer, but unit "A" is an Exhausted allied unit, so the "up to 1" target question is asked (an "up to" decision is always asked, `SVY-R11`), and the scripted chooser reports "asked past the end of its script". Script an answer for it (for example `Answer{}` to choose none, or `chooseAsset(s, a)`), or leave the unit out, so the test checks only the cost. This is an edit of your own uncommitted-to-`done` test, inside this task's `test(T-0334)` work: amend it in a new `test(T-0334): …` commit.
   2. No test tells "up to one" from "up to two": with `UpTo: 2` only the failing test above fails. In `TestCard_VisionarysInsight_OffersOnlyExhaustedAlliedAssets` (five options), also assert `d.Min == 0` and `d.Max == 1` (the text's "up to one", `FR-TGT-002`, `SVY-R11`).
+- 2026-11-28 rules-test-author: Fixed both D4 notes. (1) PaysOneRequisitionAndOneTactics now scripts Answer{} for the up-to target question. (2) OffersOnlyExhaustedAlliedAssets also asserts Min 0, Max 1. go vet clean; tests still fail only because the card is not yet executable. No helpers requested. Status tests-review.
