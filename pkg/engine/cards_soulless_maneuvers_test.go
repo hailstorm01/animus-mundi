@@ -590,6 +590,9 @@ func TestCard_VisionarysInsight_OffersOnlyExhaustedAlliedAssets(t *testing.T) {
 	exhausted(s.g.Players[1].HQ)
 	d := viAsk(t, s, viEnact(s))
 	wantOptions(t, d, "exactly player 0's five Exhausted assets (SVY-R57)", res, main, wall, scratch, hq)
+	if d.Min != 0 || d.Max != 1 {
+		t.Errorf("Min %d, Max %d, want Min 0, Max 1: \"up to one\" (FR-TGT-002, SVY-R11)", d.Min, d.Max)
+	}
 }
 
 func TestCard_VisionarysInsight_ReadiesAnExhaustedStructureOrHeadquarters(t *testing.T) {
@@ -777,7 +780,7 @@ func TestCard_VisionarysInsight_PaysOneRequisitionAndOneTactics(t *testing.T) {
 	if !offersEnact(s.g, inst) {
 		t.Fatalf("with R1 T1 the Enact is offered (FR-MNV-001)")
 	}
-	s.script(0)
+	s.script(0, Answer{})
 	s.do(enactAction(inst))
 	if p := s.g.Players[0]; p.Req != 0 || p.Tac != 0 {
 		t.Errorf("the pool is empty after it resolves: R%d T%d (FR-MNV-001)", p.Req, p.Tac)
