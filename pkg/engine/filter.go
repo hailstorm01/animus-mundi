@@ -31,7 +31,7 @@ func (g *Game) matchesCard(ctl PlayerID, src *Instance, f ability.Filter, inst *
 // cardMeets reports whether card inst, wherever it is, meets every card-level
 // criterion of f: Other (not src), Stat by its printed value, then allegiance
 // by the card's owner, Kinds, Subtypes and Scratch by its printed
-// characteristics. It reads no zone criterion. The look at the top cards
+// characteristics. It reads no zone or readiness criterion. The look at the top cards
 // (T-0222) checks a deck card with it.
 func (g *Game) cardMeets(ctl PlayerID, src *Instance, f ability.Filter, inst *Instance) bool {
 	if f.Other && inst == src {
@@ -146,7 +146,7 @@ func (g *Game) matchesFromSource(src *Asset, f ability.Filter, a *Asset) bool {
 
 // matchesFilterAt reports whether battlefield asset a meets every criterion of f
 // (allegiance relative to ctl, kinds, subtypes, Scratch, Other: not the source asset
-// src, Stat: its effective value, Zone: currently in that battlefield zone, ZoneRef: in lock's zone, never the source's current one). Targeting adds Ward on top (legalTarget); an untargeted "all" step uses
+// src, Stat: its effective value, Zone: currently in that battlefield zone, Readiness: its current state, ZoneRef: in lock's zone, never the source's current one). Targeting adds Ward on top (legalTarget); an untargeted "all" step uses
 // this alone. Costs and watching triggers have no stack item and pass a nil
 // lock; a continuous ability reads its filter through matchesFromSource.
 func (g *Game) matchesFilterAt(ctl PlayerID, src int, lock *LockedZone, f ability.Filter, a *Asset) bool {
@@ -159,8 +159,23 @@ func (g *Game) matchesFilterAt(ctl PlayerID, src int, lock *LockedZone, f abilit
 	if f.InPile() || !zoneMatches(a.Zone, f.Zone) {
 		return false
 	}
+	if !readinessMatches(f.Readiness, a) {
+		return false
+	}
 	if !withinStat(f, g.assetStat(f.Stat, a)) {
 		return false
 	}
 	return matchesPrinted(ctl, f, a.Controller, a.Printed())
+}
+
+// readinessMatches reports whether asset a is in the state r requires: any
+// state for ReadinessAny.
+func readinessMatches(r ability.Readiness, a *Asset) bool {
+	switch r {
+	case ability.ReadinessReadied:
+		return !a.Exhausted
+	case ability.ReadinessExhausted:
+		return a.Exhausted
+	}
+	return true
 }
