@@ -129,7 +129,9 @@ func (g *Game) chooseCostCount(pl placement, counts []int) int {
 // discards, before the modes and targets are chosen, so the number discarded is
 // known when the targets are (FR-TRN-003a, SVY-R4). It moves nothing: payCosts
 // discards them after the push. Without a discard cost it asks nothing and
-// returns nil. A placement has at most one discard cost.
+// returns nil. A placement has at most one discard cost. With Cost.UpTo 0 the
+// cost discards exactly one card, which can't be declined; with UpTo N > 0 up to
+// N, possibly none.
 func (g *Game) chooseCostDiscards(pl placement) []*Instance {
 	var picked []*Instance
 	found := false
@@ -141,7 +143,11 @@ func (g *Game) chooseCostDiscards(pl placement) []*Instance {
 			panic("engine: a placement has two discard costs")
 		}
 		found = true
-		picked = g.chooseHandCards(pl.controller, pl.controller, c.UpTo, true)
+		if c.UpTo == 0 {
+			picked = g.chooseHandCards(pl.controller, pl.controller, 1, false)
+		} else {
+			picked = g.chooseHandCards(pl.controller, pl.controller, c.UpTo, true)
+		}
 	}
 	return picked
 }
@@ -218,15 +224,21 @@ func (g *Game) PlayCost(inst *Instance) (req, tac int, ok bool) {
 // otherCostsPayable reports whether every cost of pl except its resources can be
 // paid now: exhausting the source needs it Readied (CostExhaustSelf), and a kill
 // or exhaust cost needs at least one option, a counted kill cost one payable
-// count (SVY-R29, SVY-R53). A discard cost is always payable, because
-// discarding none pays it, and so is killing the source (CostKillSelf).
+// count (SVY-R29, SVY-R53). An up-to discard cost is always payable,
+// because discarding none pays it; a one-card discard cost needs a card in hand
+// besides the declared card. Killing the source (CostKillSelf) is always payable.
 func (g *Game) otherCostsPayable(pl placement) bool {
 	for _, c := range pl.costs {
 		switch c.Kind {
 		case ability.CostResources:
 			continue // not this check's to judge
-		case ability.CostDiscard, ability.CostKillSelf:
-			continue // discarding none pays it; killing the source always can
+		case ability.CostDiscard:
+			if c.UpTo == 0 && handCardsBesides(g.Players[pl.controller], pl.inst) == 0 {
+				return false
+			}
+			continue // an up-to discard pays with none
+		case ability.CostKillSelf:
+			continue // killing the source always can
 		case ability.CostExhaustSelf:
 			if a := g.Asset(pl.source); a == nil || a.Exhausted {
 				return false
@@ -289,4 +301,16 @@ func (g *Game) payCosts(pl placement) {
 			panic(fmt.Sprintf("engine: unknown cost kind %d", c.Kind))
 		}
 	}
+}
+
+// handCardsBesides counts the cards in p's hand other than inst, the declared
+// card, which is on the stack by the time its costs are paid (FR-TRN-003).
+func handCardsBesides(p *Player, inst *Instance) int {
+	n := 0
+	for _, h := range p.Hand {
+		if h != inst {
+			n++
+		}
+	}
+	return n
 }

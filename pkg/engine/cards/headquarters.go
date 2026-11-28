@@ -25,6 +25,16 @@ var headquartersDefs = map[string]*ability.Def{
 			},
 		},
 	},
+	"Enclave": {
+		Text: []string{"Discard a card, exhaust: Regroup up to 2 chosen allied units."},
+		Activated: []ability.Activated{{
+			Costs: []ability.Cost{{Kind: ability.CostDiscard}, {Kind: ability.CostExhaustSelf}},
+			Effect: ability.Effect{
+				Targets: []ability.Target{{Filter: ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit}, UpTo: 2}},
+				Steps:   []ability.Step{{Op: ability.OpReady, Subject: ability.SubjectTarget, Target: 0}},
+			},
+		}},
+	},
 	"Eternal Watchman": {
 		Text: []string{"Whenever this Headquarters attacks and kills an opposing unit or structure, return chosen unit card from your discard pile to your hand."},
 		Triggers: []ability.Trigger{
