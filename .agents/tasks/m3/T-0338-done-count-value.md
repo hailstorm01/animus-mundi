@@ -4,7 +4,7 @@ title: "ValueSourceDone and ValueSourceHandSize: a value that reads what an earl
 kind: shape
 tier: sonnet
 wave: B
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-b/T-0338-done-count-value
 depends_on: []
 claims: [shape:ValueSourceDone (a Value reading resolution.done of the step Value.Back steps before the reading step, in the same step list; LoadCards rejects a Back that reaches outside the list, and Back with any other source), shape:ValueSourceHandSize (a Value reading the number of cards in the ability controller's hand as the step resolves, so "Discard your hand" is an OpDiscard of that many; LoadCards rejects it on a SubjectOpponents step), signature:Game.value takes the resolution]
