@@ -228,6 +228,44 @@ func TestMonitor_Case1_EntryState(t *testing.T) {
 	wantCounts(t, "Plated", f.m, "entry-state", "FR-KWD-002k")
 }
 
+// T-0339: an effect that readies an asset after its entry event, before the
+// state settles (FR-KWD-002n), voids only the entry check's readiness part.
+func TestMonitor_EntryStateReadiedBeforeItSettles(t *testing.T) {
+	// entryFeed sends entry, then later, then a settled snapshot holding a.
+	entryFeed := func(entry engine.Event, later []engine.Event, a engine.AssetSnap) (*feed, int) {
+		f := newFeed()
+		f.settle(baseSnap(0, 0))
+		seq := f.event(entry)
+		for _, e := range later {
+			f.event(e)
+		}
+		f.settle(baseSnap(0, 0, a))
+		return f, seq
+	}
+	scratch := engine.Event{Kind: "scratch", Player: 0, Source: 30}
+	readied := snapAsset(30, "Vanilla", 0, zRes)
+	readied.FaceDown = true
+	faceUp := snapAsset(30, "Vanilla", 0, zRes)
+	ready30 := engine.Event{Kind: "ready", Player: -1, Target: 30}
+
+	f, _ := entryFeed(scratch, []engine.Event{ready30}, readied)
+	wantClean(t, "Scratch Company readied by an effect", f.m)
+	wantCounts(t, "Scratch Company readied by an effect", f.m, "entry-state", "FR-ZON-005")
+
+	f, seq := entryFeed(scratch, nil, readied)
+	wantViolation(t, "Scratch Company readied with no ready event", f.m, "entry-state", entryRules, seq)
+	f, seq = entryFeed(scratch, []engine.Event{{Kind: "heal", Player: -1, Target: 30}}, readied)
+	wantViolation(t, "Scratch Company readied after a heal event", f.m, "entry-state", entryRules, seq)
+	f, seq = entryFeed(scratch, []engine.Event{{Kind: "ready", Player: -1, Target: 31}}, readied)
+	wantViolation(t, "Scratch Company readied after another asset's ready event", f.m, "entry-state", entryRules, seq)
+	f, seq = entryFeed(scratch, []engine.Event{ready30}, faceUp)
+	wantViolation(t, "face-up Scratch Company readied by an effect", f.m, "entry-state", entryRules, seq)
+
+	slowpoke := snapAsset(30, "Slowpoke", 0, zMT)
+	f, _ = entryFeed(engine.Event{Kind: "deploy", Player: 0, Card: "Slowpoke", Source: 30, Zone: zMT}, []engine.Event{ready30}, slowpoke)
+	wantClean(t, "Deploys Exhausted unit readied by an effect", f.m)
+}
+
 func TestMonitor_Case1_Resources(t *testing.T) {
 	// generate: a Readied asset before, the given pools and the Exhausted asset after.
 	generate := func(card, zone, resource string, afterReq, afterTac int) (*feed, int) {
