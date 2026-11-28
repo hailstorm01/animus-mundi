@@ -46,3 +46,4 @@ Completed task rows moved from [`../../BOARD.md`](../../BOARD.md). Each task's f
 | T-0333 | `Filter.Readiness`: a filter's readiness criterion, Readied or Exhausted (wave B shape G5) | done |
 | T-0334 | *Visionary's Insight*: regroup up to one chosen exhausted allied asset (wave B card) | done |
 | T-0335 | A mandatory discard cost (`CostDiscard` with `UpTo` 0) and *Enclave* (wave B shape G6, #120) | done |
+| T-0336 | `Step.IfKilled`: a step that runs only if the damage step before it made an asset lethal (wave B shape G7) | done |

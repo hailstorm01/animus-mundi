@@ -38,5 +38,4 @@ Active and queued tasks only. When a task reaches `done`, the lead moves its fil
 
 | id | title | status |
 | :--- | :--- | :--- |
-| T-0336 | `Step.IfKilled`: a step that runs only if the damage step before it made an asset lethal (wave B shape G7) | tests |
 | T-0337 | *Frostfire Breath*: 2 damage to a chosen exhausted non-Scratch unit; if killed this way, draw a card (wave B card) | queued |
