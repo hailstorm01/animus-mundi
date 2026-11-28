@@ -38,4 +38,4 @@ Active and queued tasks only. When a task reaches `done`, the lead moves its fil
 
 | id | title | status |
 | :--- | :--- | :--- |
-| [T-0340](T-0340-all-out-war.md) | All-Out War: discard your hand, then a chosen allied asset gets +X power, Scratch X, and Regroup every allied Scratch Company in Reserves (wave B card, flash) | queued |
+| [T-0340](T-0340-all-out-war.md) | All-Out War: discard your hand, then a chosen allied asset gets +X power, Scratch X, and Regroup every allied Scratch Company in Reserves (wave B card, flash) | tests |
