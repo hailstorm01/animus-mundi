@@ -4,7 +4,7 @@ title: "Frostfire Breath: 2 damage to a chosen exhausted non-Scratch unit; if it
 kind: card
 tier: flash
 wave: B
-status: in-progress
+status: review
 branch: m3/autoloop-wave-b/T-0337-frostfire-breath
 depends_on: [T-0333, T-0336]
 claims: [card:Frostfire Breath]
@@ -60,12 +60,12 @@ A new file, `pkg/engine/cards_concordia_frostfire_test.go` (one file per Concord
 - Tests (the `test(T-0337)` commit only): `pkg/engine/cards_concordia_frostfire_test.go` (new)
 
 ## Done When
-- [ ] The tests above are committed as `test(T-0337): …`, and the card tests fail before the implementation
-- [ ] The card tests pass: `go test ./pkg/engine -run TestCard_FrostfireBreath`
-- [ ] `go test ./pkg/cardcheck` passes with the name removed
-- [ ] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
-- [ ] `go tool task sim` runs clean on the starter decks
-- [ ] `go tool task sim-matrix` exits 0 (just over two minutes: use a timeout above the two-minute default)
+- [x] The tests above are committed as `test(T-0337): …`, and the card tests fail before the implementation
+- [x] The card tests pass: `go test ./pkg/engine -run TestCard_FrostfireBreath`
+- [x] `go test ./pkg/cardcheck` passes with the name removed
+- [x] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
+- [x] `go tool task sim` runs clean on the starter decks
+- [x] `go tool task sim-matrix` exits 0 (just over two minutes: use a timeout above the two-minute default)
 
 ## Log
 - 2026-11-28 lead-architect (wave B run, session 11): Queued with T-0336, split off from it (D2.4) by the size rule (the shape and the card together touch six non-test files) and by tier: the gate is `sonnet` and needs rules tests, the card is `flash` and only combines it with T-0333's readiness filter. The next wave B task after T-0336.
@@ -75,3 +75,4 @@ A new file, `pkg/engine/cards_concordia_frostfire_test.go` (one file per Concord
   1. `TestCard_FrostfireBreath_KillsAnExhaustedEnemyUnitAndDraws` fails against a correct Definition with "0 draws, destroy logged true". An ordinary draw logs no `draw` event: `EventDraw` is logged only for a draw from an empty deck (`zones.go:31`), because draws stay secret (`events.go:286`). The lead's Tests bullet asked for a `draw` event, which was wrong; it now reads: the top card is already in player 0's hand when the unit's `destroy` event is logged. Check the order through a `recorder` whose `onEvent`, on the `destroy` event for the victim, records whether the top card is in player 0's hand (`inHand`), and assert that it was. Keep the rest of the test as it is. This is an edit of your own test inside this task's `test(T-0337)` work: make it in a new `test(T-0337): …` commit.
 - 2026-11-28 rules-test-author (D4 round 1 fix): Note 1 done. `TestCard_FrostfireBreath_KillsAnExhaustedEnemyUnitAndDraws` no longer looks for a `draw` event: a `recorder` whose `onEvent`, on the victim's `destroy` event, records `inHand(player 0, top card)`, and the test asserts it was true (rest unchanged). `go vet`, gofmt and `cardtown lint rules` clean. The only failures now are the card's not being executable yet. Helpers requested: none. Status `tests-review`.
 - 2026-11-28 lead-architect (D4): tests approved (round 2). a9c236fa adds the eleven tests under Tests in the new `cards_concordia_frostfire_test.go`, with file-local helpers (`fbScene`, `fbEnact`, `fbDiscarded`, `fbDestroyEvent`) and `if_killed_test.go`'s `wantDrew`. 2b144ab1 fixes the round 1 note: the order is checked through a `recorder` (the top card is in hand when the victim's `destroy` event is logged). No existing test changed. Each test checks what the text it cites says: `FR-LAY-002` (lethal damage, earlier damage counts, a survivor and Armor draw nothing, the draw comes before the sweep's destroy), `SVY-R57` with `FR-TGT-001` (Exhausted non-Scratch units of both players only), `SVY-R29` with `FR-MNV-001` (no legal unit, no Enact; R0 T2), `FR-REP-004` (redirected damage draws nothing) and `FR-TGT-003` (a readied or gone target is skipped, nothing drawn, the card still discarded). All eleven fail on the run branch's code, and all pass with the lead's probe Definition. Each of seven lead mutants fails 2 to 6 of them (no `Readiness`, no `Scratch`, no `Kinds`, `AllegianceOpposing`, damage 3, damage 1, no `IfKilled`). Status `ready`, tier `flash`.
+- 2026-11-28 kernel-engineer: Implemented Frostfire Breath in concordiaDefs (pkg/engine/cards/concordia.go) and removed it from NotYetExecutable (pkg/engine/cards/cards.go). Reused Filter.Readiness and ReadinessExhausted (T-0333), ScratchExcluded, OpDealDamage with SubjectTarget, and Step.IfKilled (T-0336). Confirmed all 11 TestCard_FrostfireBreath_* tests failed before the definition was added. All 11 tests pass with the implementation. go test ./pkg/cardcheck passes. go tool task check passes cleanly (gofmt, go vet, all unit tests, cardtown lint --all). go tool task sim runs clean on starter decks (P0 58.5% / P1 39.5% / draws 2.0%). go tool task sim-matrix exits 0 across all 24 starter and 24 stress runs. Status review.

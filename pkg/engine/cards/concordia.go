@@ -40,6 +40,33 @@ var concordiaDefs = map[string]*ability.Def{
 			},
 		},
 	},
+	"Frostfire Breath": {
+		Text: []string{"Deal 2 damage to chosen exhausted non-Scratch unit. If the chosen unit is killed this way, draw a card."},
+		Effect: ability.Effect{
+			Targets: []ability.Target{
+				{
+					Filter: ability.Filter{
+						Kinds:     ability.KindUnit,
+						Scratch:   ability.ScratchExcluded,
+						Readiness: ability.ReadinessExhausted,
+					},
+				},
+			},
+			Steps: []ability.Step{
+				{
+					Op:      ability.OpDealDamage,
+					Amount:  ability.Value{N: 2},
+					Subject: ability.SubjectTarget,
+					Target:  0,
+				},
+				{
+					Op:       ability.OpDraw,
+					Amount:   ability.Value{N: 1},
+					IfKilled: true,
+				},
+			},
+		},
+	},
 	"Growing Legion": {
 		Text: []string{"Scratch 1."},
 		Effect: ability.Effect{
