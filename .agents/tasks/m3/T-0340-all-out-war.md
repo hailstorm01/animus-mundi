@@ -4,7 +4,7 @@ title: "All-Out War: discard your hand, then a chosen allied asset gets +X power
 kind: card
 tier: flash
 wave: B
-status: tests
+status: review
 branch: m3/autoloop-wave-b/T-0340-all-out-war
 depends_on: [T-0338, T-0339]
 claims: [card:All-Out War]
@@ -60,13 +60,16 @@ A new file, `pkg/engine/cards_soulless_all_out_war_test.go` (one file per card, 
 - Tests (the `test(T-0340)` commit only): `pkg/engine/cards_soulless_all_out_war_test.go` (new)
 
 ## Done When
-- [ ] The tests above are committed as `test(T-0340): …`, and the card tests fail before the implementation
-- [ ] The card tests pass: `go test ./pkg/engine -run TestCard_AllOutWar`
-- [ ] `go test ./pkg/cardcheck` passes with the name removed
-- [ ] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
-- [ ] `go tool task sim` runs clean on the starter decks
-- [ ] `go tool task sim-matrix` exits 0 (just over two minutes: use a timeout above the two-minute default)
+- [x] The tests above are committed as `test(T-0340): …`, and the card tests fail before the implementation
+- [x] The card tests pass: `go test ./pkg/engine -run TestCard_AllOutWar`
+- [x] `go test ./pkg/cardcheck` passes with the name removed
+- [x] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
+- [x] `go tool task sim` runs clean on the starter decks
+- [x] `go tool task sim-matrix` exits 0 (just over two minutes: use a timeout above the two-minute default)
 
 ## Log
 - 2026-11-28 lead-architect (wave B run, session 13): Queued with T-0338 (D2.4). Written in full after T-0338 and T-0339 are `done`.
 - 2026-11-28 lead-architect (wave B run, row 15's session): Written in full against `autoloop/m3-wave-b` b7feab5c, which has T-0338's `ValueSourceDone` and `ValueSourceHandSize` and T-0339's entry-state monitor fix; both `depends_on` are `done`. `main` has no commits the run branch lacks. Board read (D2.0, and again before this commit): #186 (3) is applied here; no other directive is due, and no waiting trigger has fired (listed under Inputs). Searched `pkg/engine` and the task archive: every part of the Definition exists, so no kernel change and no duplicate. Lead probe of the Definition, since reverted: `go test ./pkg/cardcheck ./pkg/engine/cards`, `go tool task check`, `go tool task sim` (P0 58.5% / P1 39.5% / draws 2.0%, unchanged; it plays Animus and Path) and `go tool task sim-matrix` (which plays the Soulless starter deck, with this card) all exit 0. Left out on purpose: a Scratch X larger than the deck (the scratch step's rule, `FR-ZON-005`, not this card's) and enter-discard triggers on the discarded cards (the discard step's). Status `tests` on `m3/autoloop-wave-b/T-0340-all-out-war`, from `autoloop/m3-wave-b`.
+- 2026-11-28 rules-test-author: Wrote pkg/engine/cards_soulless_all_out_war_test.go: TestCard_AllOutWar_{DiscardsTheHandAndAddsThatMuchPower, ScratchesXAndRegroupsThem, RegroupsOnlyAlliedScratchCompaniesInReserves, EmptyHandAddsNothingAndScratchesNothing, OffersEveryAlliedAssetAndAHeadquartersMayBeChosen, TargetGoneSkipsOnlyThePowerClause, PaysThreeRequisitionAndThreeTactics}. Helpers requested: none (file-local aow* helpers). go vet clean; all seven fail now as the card is in NotYetExecutable. Left out: nothing beyond the task's own exclusions. Status tests-review.
+- 2026-11-28 lead-architect (D4): tests approved. ced3f786 adds the seven tests under Tests in the new `cards_soulless_all_out_war_test.go`, with file-local `aow*` helpers. No existing test changed. Each checks what the text it cites says: `SVY-R58` with `FR-LAY-001` and `FR-LAY-003` (X is added to power, the Maneuver on the stack isn't counted, it expires in Sub-Phase 4c), `FR-MOD-001` §1 (the whole hand is discarded unasked), `FR-KWD-002m` with `FR-ZON-005` (Scratch X from the top of the deck), `FR-KWD-002n` with `SVY-R57` and `SVY-R3` (every allied Scratch Company in Reserves, the new ones included, is Readied; a Readied one logs nothing; the Main Theater, a face-up unit and the opponent's are left alone), `FR-TGT-001` (any allied asset, a Headquarters included), `FR-TGT-003` (a gone target skips only the power clause) and `FR-MNV-001` (R3 T3, enactable with an empty hand). All seven fail on the run branch's code and pass with the lead's probe Definition. Each of eight lead mutants fails 1 to 4 of them (Scratch reading `Back` 1; the Regroup filter without `Zone`, without `Scratch`, without `Allegiance`; the slot narrowed to units; the power read from the hand size after the discard; a fixed +3; the Regroup step replaced by a power step). Status `ready`, tier `flash`.
+- 2026-11-28 kernel-engineer: Implemented All-Out War. Added definition to soullessDefs in pkg/engine/cards/soulless.go (one allied target slot; 4 steps: OpDiscard with ValueSourceHandSize, OpModifyStat with ValueSourceDone Back 1 on target 0, OpScratch with ValueSourceDone Back 2, and OpReady SubjectAll with allied unit ScratchOnly ZoneReserves filter). Removed "All-Out War" from NotYetExecutable in pkg/engine/cards/cards.go. Reused existing shapes (ValueSourceHandSize, ValueSourceDone, OpModifyStat, OpScratch, OpReady). Verified: go test ./pkg/engine -run TestCard_AllOutWar (pass), go test ./pkg/cardcheck (pass), go tool task check (pass: gofmt, go vet, all unit & linter tests, cardtown lint --all), go tool task sim (pass: starter decks 200 matches), go tool task sim-matrix (pass: all 24 starter and 24 stress runs 0 exits with all invariants holding). Status review.
