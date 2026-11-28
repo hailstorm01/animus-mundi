@@ -77,7 +77,6 @@ var NotYetExecutable = []string{
 	"Sandstorm Lightbringer",
 	"Screaming Palisade",
 	"Stardust Colossus",
-	"Tempest Runner",
 	"Tempest Surge",
 	"Tidal Leviathan",
 	"Visionary's Insight",
