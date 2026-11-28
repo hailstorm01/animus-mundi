@@ -14,12 +14,16 @@ import (
 // for each target slot, the chosen entities still legal after the second
 // verification stage, in pick order (board directive #51): chosen holds an
 // asset slot's assets, cards a pile slot's cards (the other is empty). Then how many things
-// each step did so far, one entry per step (IfDone, SVY-R14).
+// each step did so far, one entry per step (IfDone, SVY-R14), and in lethal how many
+// assets each step made lethal (IfKilled, FR-LAY-002).
 type resolution struct {
 	it     *StackItem
 	chosen [][]*Asset
 	cards  [][]*Instance
 	done   []int
+	// lethal is how many assets each step made lethal so far, one entry per
+	// step (IfKilled, FR-LAY-002); only a damage step counts any.
+	lethal []int
 	// replaced is the asset whose event a replacement replaces: SubjectReplaced (replace.go).
 	replaced *Asset
 	// became is, per pile slot, the assets that cards deployed by an earlier
@@ -59,6 +63,7 @@ func (g *Game) runSteps(r *resolution) {
 	defer g.askFor(g.SourceCard(r.it))()
 	for i, st := range r.it.Effect.Steps {
 		n := 0
+		r.lethal = append(r.lethal, 0)
 		if g.stepRuns(r, i, st) {
 			n = g.runStep(r, st)
 		}
@@ -75,6 +80,10 @@ func (g *Game) stepRuns(r *resolution, i int, st ability.Step) bool {
 	}
 	// "If you have no cards in hand": the controller's hand, never an opponent's.
 	if st.IfHandEmpty && len(g.Players[r.it.Controller].Hand) != 0 {
+		return false
+	}
+	// "If the chosen unit is killed this way": the damage step just before it must have made an asset lethal.
+	if st.IfKilled && (i == 0 || r.lethal[i-1] == 0) {
 		return false
 	}
 	return true
@@ -218,6 +227,8 @@ func stepPlayers(it *StackItem, st ability.Step) []PlayerID {
 // stepDealDamage deals one instance per asset, all before the item's death
 // sweep, so the deaths they cause are simultaneous (FR-REP-004, FR-LAY-002).
 // Like every step it returns how many things it did: here, the assets it hit.
+// It also counts the assets its damage made lethal (IfKilled, FR-LAY-002), read
+// on the asset the step acts on, not the one the damage was redirected to.
 // With a chosen dealer (Step.Dealer) that asset deals the damage, at its current
 // power; with none left the step deals nothing and logs no event (SVY-R27).
 func (g *Game) stepDealDamage(r *resolution, st ability.Step) int {
@@ -233,7 +244,11 @@ func (g *Game) stepDealDamage(r *resolution, st ability.Step) int {
 	n := g.value(r.it.Source, st.Amount, dealer)
 	as := g.stepAssets(r, st)
 	for _, a := range as {
+		was := g.IsLethal(a)
 		g.dealDamage(src, a, n, false)
+		if !was && g.IsLethal(a) {
+			r.lethal[len(r.lethal)-1]++
+		}
 	}
 	return len(as)
 }

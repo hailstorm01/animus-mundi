@@ -507,6 +507,7 @@ type Step struct {
 	Stat              Stat     // OpModifyStat only: the stat the step changes. StatNone (zero) and StatPower are Combat Power; StatMaxHealth is Maximum Health; no other stat is valid
 	Until             Duration // OpModifyStat, OpGrantKeyword: how long the modifier lasts; the zero value is until end of turn
 	IfHandEmpty       bool     // runs only if the ability's controller has no cards in hand when the step resolves ("if you have no cards in hand")
+	IfKilled          bool     // runs only if the step just before it, an OpDealDamage step, made at least one asset it acted on lethal: its damage reduced that asset's Current Health to 0 or below, whether or not the death sweep then destroys it ("if the chosen unit is killed this way", FR-LAY-002). LoadCards rejects it anywhere else
 }
 
 // DealerSlot returns the Effect.Targets index of the step's chosen dealer, and

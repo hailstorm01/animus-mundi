@@ -62,7 +62,8 @@ func loadCards(dir string, defs map[string]*ability.Def) (map[string]*Card, erro
 // wrong thing. The rules mirror the readers: Trigger.Watches only for
 // HookAttacks (fireHook), Step.Split only for an OpAddArmor SubjectPick over
 // assets with UpTo 0 (stepAddArmor), Step.ControllerChooses only for OpDiscard
-// (stepDiscard), and an aura's Filter.Stat stays StatNone (Game.Power would
+// (stepDiscard), Step.IfKilled only right after an OpDealDamage step
+// (stepDealDamage), and an aura's Filter.Stat stays StatNone (Game.Power would
 // recurse through auras). A shape task that adds a new reader of one of these
 // fields widens the matching rule in the same task.
 func checkShapeReads(d *ability.Def) error {
@@ -106,7 +107,10 @@ func checkEffectReads(e ability.Effect) error {
 }
 
 func checkStepReads(steps []ability.Step) error {
-	for _, s := range steps {
+	for i, s := range steps {
+		if s.IfKilled && (i == 0 || steps[i-1].Op != ability.OpDealDamage) {
+			return fmt.Errorf("Step.IfKilled is read only on a step right after an OpDealDamage step")
+		}
 		if s.Split && (s.Op != ability.OpAddArmor || s.Subject != ability.SubjectPick || s.UpTo != 0 || s.Filter.InPile()) {
 			return fmt.Errorf("Step.Split is read only for OpAddArmor over SubjectPick assets with UpTo 0")
 		}
