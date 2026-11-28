@@ -4,7 +4,7 @@ title: "Frostfire Breath: 2 damage to a chosen exhausted non-Scratch unit; if it
 kind: card
 tier: flash
 wave: B
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-b/T-0337-frostfire-breath
 depends_on: [T-0333, T-0336]
 claims: [card:Frostfire Breath]
