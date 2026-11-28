@@ -56,6 +56,15 @@ func TestCard_FrostfireBreath_KillsAnExhaustedEnemyUnitAndDraws(t *testing.T) {
 	victim := exhausted(s.put(1, ZoneMainTheater, unit("Victim", 1, 2, ability.Keywords{})))
 	other := exhausted(s.put(1, ZoneReserves, unit("Bystander", 1, 5, ability.Keywords{})))
 	chooseAsset(s, victim)
+	var seen, topInHandAtDestroy bool
+	r := &recorder{}
+	r.onEvent = func(e Event) {
+		if e.Kind == EventDestroy && (e.Source == victim.ID || e.Target == victim.ID || e.Card == victim.Inst.Card.Name) {
+			seen = true
+			topInHandAtDestroy = inHand(s.g.Players[0], top)
+		}
+	}
+	s.g.obs = r
 	hand, deck, from := fbEnact(s, m)
 	if len(targetAsks(s.asked(0))) != 1 {
 		t.Errorf("two legal units, so the target is asked once (FR-MOD-001)")
@@ -69,13 +78,11 @@ func TestCard_FrostfireBreath_KillsAnExhaustedEnemyUnitAndDraws(t *testing.T) {
 		t.Errorf("the Maneuver costs R0 T2, leaving an empty pool: R%d T%d (FR-MNV-001)", p.Req, p.Tac)
 	}
 	fbDiscarded(t, s, m)
-	draws := effectEvents(s.g, from, EventDraw)
-	d, ok := fbDestroyEvent(s, from, victim)
-	if len(draws) != 1 || !ok {
-		t.Fatalf("one draw event and one destroy event are logged: %d draws, destroy logged %v", len(draws), ok)
+	if _, ok := fbDestroyEvent(s, from, victim); !ok || !seen {
+		t.Fatalf("the unit's destroy event is logged: log %v, observed %v", ok, seen)
 	}
-	if draws[0].Seq > d.Seq {
-		t.Errorf("the clause reads lethality before the post-resolution death sweep, so the draw is logged before the unit's destroy (FR-LAY-002)")
+	if !topInHandAtDestroy {
+		t.Errorf("the clause reads lethality before the post-resolution death sweep, so the top card is already in hand when the unit's destroy is logged (FR-LAY-002)")
 	}
 }
 
