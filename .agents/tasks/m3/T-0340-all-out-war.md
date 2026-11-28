@@ -4,7 +4,7 @@ title: "All-Out War: discard your hand, then a chosen allied asset gets +X power
 kind: card
 tier: flash
 wave: B
-status: tests
+status: tests-review
 branch: m3/autoloop-wave-b/T-0340-all-out-war
 depends_on: [T-0338, T-0339]
 claims: [card:All-Out War]
@@ -70,3 +70,4 @@ A new file, `pkg/engine/cards_soulless_all_out_war_test.go` (one file per card, 
 ## Log
 - 2026-11-28 lead-architect (wave B run, session 13): Queued with T-0338 (D2.4). Written in full after T-0338 and T-0339 are `done`.
 - 2026-11-28 lead-architect (wave B run, row 15's session): Written in full against `autoloop/m3-wave-b` b7feab5c, which has T-0338's `ValueSourceDone` and `ValueSourceHandSize` and T-0339's entry-state monitor fix; both `depends_on` are `done`. `main` has no commits the run branch lacks. Board read (D2.0, and again before this commit): #186 (3) is applied here; no other directive is due, and no waiting trigger has fired (listed under Inputs). Searched `pkg/engine` and the task archive: every part of the Definition exists, so no kernel change and no duplicate. Lead probe of the Definition, since reverted: `go test ./pkg/cardcheck ./pkg/engine/cards`, `go tool task check`, `go tool task sim` (P0 58.5% / P1 39.5% / draws 2.0%, unchanged; it plays Animus and Path) and `go tool task sim-matrix` (which plays the Soulless starter deck, with this card) all exit 0. Left out on purpose: a Scratch X larger than the deck (the scratch step's rule, `FR-ZON-005`, not this card's) and enter-discard triggers on the discarded cards (the discard step's). Status `tests` on `m3/autoloop-wave-b/T-0340-all-out-war`, from `autoloop/m3-wave-b`.
+- 2026-11-28 rules-test-author: Wrote pkg/engine/cards_soulless_all_out_war_test.go: TestCard_AllOutWar_{DiscardsTheHandAndAddsThatMuchPower, ScratchesXAndRegroupsThem, RegroupsOnlyAlliedScratchCompaniesInReserves, EmptyHandAddsNothingAndScratchesNothing, OffersEveryAlliedAssetAndAHeadquartersMayBeChosen, TargetGoneSkipsOnlyThePowerClause, PaysThreeRequisitionAndThreeTactics}. Helpers requested: none (file-local aow* helpers). go vet clean; all seven fail now as the card is in NotYetExecutable. Left out: nothing beyond the task's own exclusions. Status tests-review.
