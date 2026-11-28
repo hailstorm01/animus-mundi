@@ -314,10 +314,37 @@ func TestLoadCards_ShapeReadsWhereReadLoad(t *testing.T) {
 		Effect: ability.Effect{Steps: []ability.Step{
 			{Op: ability.OpAddArmor, Subject: ability.SubjectPick, Split: true},
 			{Op: ability.OpDiscard, Subject: ability.SubjectController, ControllerChooses: true},
+			{Op: ability.OpDealDamage, Amount: ability.Value{N: 1}, Subject: ability.SubjectAll},
+			{Op: ability.OpDraw, Amount: ability.Value{N: 1}, IfKilled: true},
 		}},
 		Statics: []ability.Static{{Kind: ability.StaticAura, Power: 1}},
 	})
 	if got := mustLoad(t, defs)["Test Unit"].Ability; got != defs["Test Unit"] {
 		t.Fatalf("Ability = %p, want the def pointer %p", got, defs["Test Unit"])
+	}
+}
+
+func TestLoadCards_IfKilledOnTheFirstStepRejected(t *testing.T) {
+	wantLoadError(t, shapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{
+		{Op: ability.OpDraw, Amount: ability.Value{N: 1}, IfKilled: true},
+	}}}), "Test Unit", "Step.IfKilled")
+}
+
+func TestLoadCards_IfKilledAfterANonDamageStepRejected(t *testing.T) {
+	steps := []ability.Step{
+		{Op: ability.OpHeal, Amount: ability.Value{N: 1}, Subject: ability.SubjectAll},
+		{Op: ability.OpDraw, Amount: ability.Value{N: 1}, IfKilled: true},
+	}
+	rows := []struct {
+		name string
+		def  ability.Def
+	}{
+		{"effect", ability.Def{Effect: ability.Effect{Steps: steps}}},
+		{"replacement", ability.Def{Replacements: []ability.Replacement{{Steps: steps}}}},
+	}
+	for _, r := range rows {
+		t.Run(r.name, func(t *testing.T) {
+			wantLoadError(t, shapeDef(r.def), "Test Unit", "Step.IfKilled")
+		})
 	}
 }
