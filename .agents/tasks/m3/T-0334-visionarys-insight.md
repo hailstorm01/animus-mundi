@@ -4,7 +4,7 @@ title: "Visionary's Insight: regroup up to one chosen exhausted allied asset (wa
 kind: card
 tier: flash
 wave: B
-status: in-progress
+status: review
 branch: m3/autoloop-wave-b/T-0334-visionarys-insight
 depends_on: [T-0330, T-0333]
 claims: [card:Visionary's Insight]
@@ -59,12 +59,12 @@ Append to `pkg/engine/cards_soulless_maneuvers_test.go`, after the *Armored Char
 - Tests (the `test(T-0334)` commit only): `pkg/engine/cards_soulless_maneuvers_test.go` (new tests appended)
 
 ## Done When
-- [ ] The tests above are committed as `test(T-0334): …`, and the card tests fail before the implementation
-- [ ] The card tests pass: `go test ./pkg/engine -run TestCard_VisionarysInsight`
-- [ ] `go test ./pkg/cardcheck` passes with the name removed
-- [ ] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
-- [ ] `go tool task sim` runs clean on the starter decks
-- [ ] `go tool task sim-matrix` exits 0 (just over two minutes: use a timeout above the two-minute default)
+- [x] The tests above are committed as `test(T-0334): …`, and the card tests fail before the implementation
+- [x] The card tests pass: `go test ./pkg/engine -run TestCard_VisionarysInsight`
+- [x] `go test ./pkg/cardcheck` passes with the name removed
+- [x] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
+- [x] `go tool task sim` runs clean on the starter decks
+- [x] `go tool task sim-matrix` exits 0 (just over two minutes: use a timeout above the two-minute default)
 
 ## Log
 - 2026-11-28 lead-architect (wave B run, session 8): Queued with T-0333, split off from it (D2.4) by tier and test author: the shape is `sonnet` and needs the rules tests of a new criterion, the card is `flash` and only combines it with `OpReady`, as T-0330 and T-0331 were split. The next wave B task after T-0333.
@@ -75,3 +75,4 @@ Append to `pkg/engine/cards_soulless_maneuvers_test.go`, after the *Armored Char
   2. No test tells "up to one" from "up to two": with `UpTo: 2` only the failing test above fails. In `TestCard_VisionarysInsight_OffersOnlyExhaustedAlliedAssets` (five options), also assert `d.Min == 0` and `d.Max == 1` (the text's "up to one", `FR-TGT-002`, `SVY-R11`).
 - 2026-11-28 rules-test-author: Fixed both D4 notes. (1) PaysOneRequisitionAndOneTactics now scripts Answer{} for the up-to target question. (2) OffersOnlyExhaustedAlliedAssets also asserts Min 0, Max 1. go vet clean; tests still fail only because the card is not yet executable. No helpers requested. Status tests-review.
 - 2026-11-28 lead-architect (D4): tests approved (round 2). e5005b5f appends the ten tests under Tests and two file-local helpers (`viEnact`, `viAsk`) to `cards_soulless_maneuvers_test.go`, and 658cb92b fixes both round 1 notes (the pay test scripts an answer to the "up to" question; the offers test asserts Min 0, Max 1). No existing test changed. Each checks what the text it cites says: `SVY-R57` with `FR-TGT-001` (only Exhausted allied assets, Headquarters, structures and a Scratch Company included), `FR-KWD-002n` (readied, and offered an attack again), `FR-TGT-002` and `SVY-R11` (none may be chosen; one option is still asked; a timeout picks none, `FR-MOD-001` §6), `SVY-R29` (an "up to" slot never stops the enact), `FR-TGT-003` and `FR-MNV-001`. With the lead's probe Definition all ten pass, and each of six lead mutants fails 1 to 5 of them (no `Readiness`, no `Allegiance`, `UpTo` 0, `UpTo` 2, `Kinds: KindUnit`, `OpHeal` in place of `OpReady`). Status `ready`, tier `flash`.
+- 2026-11-28 kernel-engineer: Implemented Visionary's Insight definition in soullessDefs (pkg/engine/cards/soulless.go) with UpTo: 1, Filter with AllegianceAllied and ReadinessExhausted, and OpReady targeting slot 0. Removed card name from NotYetExecutable (pkg/engine/cards/cards.go). Reused OpReady (T-0330) and Filter.Readiness (T-0333) with UpTo slots (SVY-R11). Confirmed tests failed prior to implementation. All ten card tests pass: go test ./pkg/engine -run TestCard_VisionarysInsight. Verified go test ./pkg/cardcheck, go tool task check, go tool task sim (P0 58.5% / P1 39.5% / draws 2.0%), and go tool task sim-matrix (24 runs each for starter and stress decks passed cleanly). Status review.
