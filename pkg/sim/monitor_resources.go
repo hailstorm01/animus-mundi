@@ -73,7 +73,7 @@ func (m *Monitors) checkGenerate(e engine.Event) {
 	}
 	p, id, name := e.Player, a.ID, a.Card
 	beforeRes, beforeOther := pool(*b, p, res), pool(*b, p, other)
-	m.pending = append(m.pending, pendingCheck{seq: e.Seq, run: func(after engine.Snapshot, _ bool) {
+	m.pending = append(m.pending, pendingCheck{seq: e.Seq, run: func(after engine.Snapshot, _, _ bool) {
 		if n := find(after, id); n == nil || !n.Exhausted {
 			m.fail(mon, e.Seq, "%s#%d is not Exhausted after it generated", name, id)
 		}
@@ -99,7 +99,7 @@ func (m *Monitors) checkConvert(e engine.Event) {
 	if req < 2 {
 		m.fail(mon, e.Seq, "player %d converted with %d Requisition, want at least 2", p, req)
 	}
-	m.pending = append(m.pending, pendingCheck{seq: e.Seq, run: func(after engine.Snapshot, _ bool) {
+	m.pending = append(m.pending, pendingCheck{seq: e.Seq, run: func(after engine.Snapshot, _, _ bool) {
 		if after.Players[p].Req != req-2 || after.Players[p].Tac != tac+1 {
 			m.fail(mon, e.Seq, "Convert took player %d from R%d T%d to R%d T%d, want R%d T%d",
 				p, req, tac, after.Players[p].Req, after.Players[p].Tac, req-2, tac+1)

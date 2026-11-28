@@ -73,9 +73,10 @@ func ReplayCommand(simArgs []string, v *Violation) string {
 // pendingCheck waits for the next settled snapshot after the event at seq.
 type pendingCheck struct {
 	seq      int
-	asset    int  // the asset whose Target events void the check's armor part
+	asset    int  // the asset whose Target events set targeted and readied
 	targeted bool // an event after seq had asset as its Target
-	run      func(after engine.Snapshot, targeted bool)
+	readied  bool // an EventReady after seq had asset as its Target
+	run      func(after engine.Snapshot, targeted, readied bool)
 }
 
 // Monitors is one game's set of rule monitors, as one engine.Observer.
@@ -140,6 +141,7 @@ func (m *Monitors) Event(e engine.Event) {
 	for i := range m.pending {
 		if p := &m.pending[i]; e.Seq > p.seq && e.Target == p.asset {
 			p.targeted = true
+			p.readied = p.readied || e.Kind == engine.EventReady
 		}
 	}
 	if e.Kind != engine.EventDecision {
@@ -181,7 +183,7 @@ func (m *Monitors) Settled(s engine.Snapshot) {
 	pend := m.pending
 	m.pending = nil
 	for _, p := range pend {
-		p.run(s, p.targeted)
+		p.run(s, p.targeted, p.readied)
 	}
 	m.last = &s
 	clear(m.absorbed)
