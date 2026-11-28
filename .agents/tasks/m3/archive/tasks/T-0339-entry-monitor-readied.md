@@ -4,7 +4,7 @@ title: "Entry-state monitor: a unit readied before the state settles still enter
 kind: harness
 tier: flash
 wave: B (ahead of T-0340, All-Out War)
-status: review
+status: done
 branch: m3/autoloop-wave-b/T-0339-entry-monitor-readied
 depends_on: []
 claims: [harness:pkg/sim entry-state monitor readiness check (skipped when an EventReady on the entered asset follows its entry before the next settled snapshot)]
@@ -199,3 +199,4 @@ Case 1 is the test in Edit 1. The rest are checks recorded in the Log, and the r
     - Case 5: `go tool task check` passed (fmt-check, vet, test, build, lint --all).
   - Also verified `go tool task sim` and `go tool task sim-matrix` pass exit 0 with all invariants holding across 24 starter and 24 stress runs.
   - Status set to `review`.
+- 2026-11-28 lead-architect (wave B run, session 14): Reviewed `git diff autoloop/m3-wave-b...m3/autoloop-wave-b/T-0339-entry-monitor-readied` in a scratch worktree. Scope: only the four `pkg/sim` files of the Edits and this task file; the `test(T-0339)` commit (5c734b44) holds only Edit 1, and `monitor_test.go` doesn't change after it. All four blobs match the lead's dry run (2d5090ab, 469db0c7, 5c9e1d3e, bd790305). With the three non-test files reset to the run branch, `go test ./pkg/sim -run TestMonitor_EntryStateReadiedBeforeItSettles` fails; with the fix it passes. Fences: no card name, no engine change. Re-ran the gates: `go tool task check` exit 0, `go tool task sim` exit 0 (P0 58.5% / P1 39.5% / draws 2.0%, unchanged), `go tool task sim-compare -- autoloop/m3-wave-b` `[PASS]`, `go tool task sim-matrix` exit 0. Approved and merged into `autoloop/m3-wave-b` (a0eb7e7e). `agy` conversation `a090413f-536f-458c-a4c0-5e68616f5b9e`, no `denied_actions`, no resume. Next: T-0340 (*All-Out War*), queued, to be written in full against the code of the day.
