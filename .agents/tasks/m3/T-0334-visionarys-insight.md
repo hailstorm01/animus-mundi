@@ -4,7 +4,7 @@ title: "Visionary's Insight: regroup up to one chosen exhausted allied asset (wa
 kind: card
 tier: flash
 wave: B
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-b/T-0334-visionarys-insight
 depends_on: [T-0330, T-0333]
 claims: [card:Visionary's Insight]
