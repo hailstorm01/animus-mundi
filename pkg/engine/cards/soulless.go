@@ -8,6 +8,49 @@ func init() {
 
 // soullessDefs holds ability definitions for Soulless cards.
 var soullessDefs = map[string]*ability.Def{
+	"All-Out War": {
+		Text: []string{
+			"Discard your hand. Then:",
+			"- Chosen allied asset gets +X power until end of turn, where X is the number of cards discarded this way.",
+			"- Scratch X.",
+			"- Regroup all Scratch Company units in your Reserves.",
+		},
+		Effect: ability.Effect{
+			Targets: []ability.Target{
+				{
+					Filter: ability.Filter{
+						Allegiance: ability.AllegianceAllied,
+					},
+				},
+			},
+			Steps: []ability.Step{
+				{
+					Op:     ability.OpDiscard,
+					Amount: ability.Value{From: ability.ValueSourceHandSize},
+				},
+				{
+					Op:      ability.OpModifyStat,
+					Amount:  ability.Value{From: ability.ValueSourceDone, Back: 1},
+					Subject: ability.SubjectTarget,
+					Target:  0,
+				},
+				{
+					Op:     ability.OpScratch,
+					Amount: ability.Value{From: ability.ValueSourceDone, Back: 2},
+				},
+				{
+					Op:      ability.OpReady,
+					Subject: ability.SubjectAll,
+					Filter: ability.Filter{
+						Allegiance: ability.AllegianceAllied,
+						Kinds:      ability.KindUnit,
+						Scratch:    ability.ScratchOnly,
+						Zone:       ability.ZoneReserves,
+					},
+				},
+			},
+		},
+	},
 	"Armored Charge": {
 		Text: []string{"Regroup chosen allied Mechanized unit. It heals 5 and gains 2 armor."},
 		Effect: ability.Effect{

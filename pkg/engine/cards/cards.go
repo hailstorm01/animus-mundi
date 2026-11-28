@@ -40,7 +40,6 @@ func onHooks(t ability.Trigger, hooks ...ability.Hook) []ability.Trigger {
 // execute yet (pkg/cardcheck's TestCards_Executable). Card tasks remove names
 // from it; M3 is done when it is empty.
 var NotYetExecutable = []string{
-	"All-Out War",
 	"Awaken Nightmare",
 	"Cathedral of Self",
 	"Command Barge",
