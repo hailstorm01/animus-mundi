@@ -5,7 +5,7 @@
 - **Design note:** [`docs/architecture/m3-full-catalog.md`](../../../docs/architecture/m3-full-catalog.md) (written 2026-11-23), on top of the [M2 design note](../../../docs/architecture/m2-ability-model.md). Tasks follow its Deliverables order.
 - **Scope:** every card in `data/cards/` without a `needsRework` flag: the 67 cards outside the Animus and Path set that don't execute yet, including the *Rift* and *Encampment* Headquarters, deck cards first (Concordia and Soulless starter decks in `data/decks/`).
 - **Last directive:** `#195` (applied directives live in [`archive/directives/directive_archive.md`](archive/directives/directive_archive.md); numbers continue from M2. Number new rows with `go tool task next-directive`)
-- **Last task:** `T-0335` (done tasks and their files live in [`archive/tasks/`](archive/tasks/task_archive.md); ids continue from M2)
+- **Last task:** `T-0337` (done tasks and their files live in [`archive/tasks/`](archive/tasks/task_archive.md); ids continue from M2)
 
 Task files are the source of truth. This board is an index of active and waiting work.
 
@@ -38,3 +38,5 @@ Active and queued tasks only. When a task reaches `done`, the lead moves its fil
 
 | id | title | status |
 | :--- | :--- | :--- |
+| T-0336 | `Step.IfKilled`: a step that runs only if the damage step before it made an asset lethal (wave B shape G7) | tests |
+| T-0337 | *Frostfire Breath*: 2 damage to a chosen exhausted non-Scratch unit; if killed this way, draw a card (wave B card) | queued |
