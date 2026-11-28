@@ -4,7 +4,7 @@ title: "Visionary's Insight: regroup up to one chosen exhausted allied asset (wa
 kind: card
 tier: flash
 wave: B
-status: tests-review
+status: ready
 branch: m3/autoloop-wave-b/T-0334-visionarys-insight
 depends_on: [T-0330, T-0333]
 claims: [card:Visionary's Insight]
@@ -74,3 +74,4 @@ Append to `pkg/engine/cards_soulless_maneuvers_test.go`, after the *Armored Char
   1. `TestCard_VisionarysInsight_PaysOneRequisitionAndOneTactics` fails against a correct Definition: `s.script(0)` scripts no answer, but unit "A" is an Exhausted allied unit, so the "up to 1" target question is asked (an "up to" decision is always asked, `SVY-R11`), and the scripted chooser reports "asked past the end of its script". Script an answer for it (for example `Answer{}` to choose none, or `chooseAsset(s, a)`), or leave the unit out, so the test checks only the cost. This is an edit of your own uncommitted-to-`done` test, inside this task's `test(T-0334)` work: amend it in a new `test(T-0334): …` commit.
   2. No test tells "up to one" from "up to two": with `UpTo: 2` only the failing test above fails. In `TestCard_VisionarysInsight_OffersOnlyExhaustedAlliedAssets` (five options), also assert `d.Min == 0` and `d.Max == 1` (the text's "up to one", `FR-TGT-002`, `SVY-R11`).
 - 2026-11-28 rules-test-author: Fixed both D4 notes. (1) PaysOneRequisitionAndOneTactics now scripts Answer{} for the up-to target question. (2) OffersOnlyExhaustedAlliedAssets also asserts Min 0, Max 1. go vet clean; tests still fail only because the card is not yet executable. No helpers requested. Status tests-review.
+- 2026-11-28 lead-architect (D4): tests approved (round 2). e5005b5f appends the ten tests under Tests and two file-local helpers (`viEnact`, `viAsk`) to `cards_soulless_maneuvers_test.go`, and 658cb92b fixes both round 1 notes (the pay test scripts an answer to the "up to" question; the offers test asserts Min 0, Max 1). No existing test changed. Each checks what the text it cites says: `SVY-R57` with `FR-TGT-001` (only Exhausted allied assets, Headquarters, structures and a Scratch Company included), `FR-KWD-002n` (readied, and offered an attack again), `FR-TGT-002` and `SVY-R11` (none may be chosen; one option is still asked; a timeout picks none, `FR-MOD-001` §6), `SVY-R29` (an "up to" slot never stops the enact), `FR-TGT-003` and `FR-MNV-001`. With the lead's probe Definition all ten pass, and each of six lead mutants fails 1 to 5 of them (no `Readiness`, no `Allegiance`, `UpTo` 0, `UpTo` 2, `Kinds: KindUnit`, `OpHeal` in place of `OpReady`). Status `ready`, tier `flash`.
