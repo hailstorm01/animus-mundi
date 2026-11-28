@@ -4,7 +4,7 @@ title: "Filter.Readiness: a filter's readiness criterion, Readied or Exhausted (
 kind: shape
 tier: sonnet
 wave: B
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-b/T-0333-filter-readiness
 depends_on: [T-0330]
 claims: [shape:Filter.Readiness (ability.Readiness with ReadinessAny, the zero value, ReadinessReadied and ReadinessExhausted; read for battlefield assets by matchesFilterAt, so by targets, untargeted steps, costs, auras, replacements and watchers alike)]
