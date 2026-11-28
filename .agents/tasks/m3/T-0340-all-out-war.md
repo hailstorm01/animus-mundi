@@ -4,7 +4,7 @@ title: "All-Out War: discard your hand, then a chosen allied asset gets +X power
 kind: card
 tier: flash
 wave: B
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-b/T-0340-all-out-war
 depends_on: [T-0338, T-0339]
 claims: [card:All-Out War]
