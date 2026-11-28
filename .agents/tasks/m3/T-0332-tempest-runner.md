@@ -4,7 +4,7 @@ title: "Tempest Runner: exhaust to regroup another chosen allied unit in the sam
 kind: card
 tier: flash
 wave: B
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-b/T-0332-tempest-runner
 depends_on: [T-0330]
 claims: [card:Tempest Runner]
