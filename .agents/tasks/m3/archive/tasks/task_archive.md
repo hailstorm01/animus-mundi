@@ -47,3 +47,4 @@ Completed task rows moved from [`../../BOARD.md`](../../BOARD.md). Each task's f
 | T-0334 | *Visionary's Insight*: regroup up to one chosen exhausted allied asset (wave B card) | done |
 | T-0335 | A mandatory discard cost (`CostDiscard` with `UpTo` 0) and *Enclave* (wave B shape G6, #120) | done |
 | T-0336 | `Step.IfKilled`: a step that runs only if the damage step before it made an asset lethal (wave B shape G7) | done |
+| T-0337 | *Frostfire Breath*: 2 damage to a chosen exhausted non-Scratch unit; if killed this way, draw a card (wave B card) | done |
