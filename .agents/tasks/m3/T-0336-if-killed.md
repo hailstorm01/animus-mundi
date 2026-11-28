@@ -4,7 +4,7 @@ title: "Step.IfKilled: a step that runs only if the damage step before it made a
 kind: shape
 tier: sonnet
 wave: B
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-b/T-0336-if-killed
 depends_on: []
 claims: [shape:Step.IfKilled (a step gate: runs only if the OpDealDamage step just before it made at least one asset it acted on lethal; resolution.lethal counts it per step beside done; LoadCards rejects it anywhere else)]
