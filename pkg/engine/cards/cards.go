@@ -79,6 +79,5 @@ var NotYetExecutable = []string{
 	"Stardust Colossus",
 	"Tempest Surge",
 	"Tidal Leviathan",
-	"Visionary's Insight",
 	"World Soul Messenger",
 }

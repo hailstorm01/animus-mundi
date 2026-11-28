@@ -356,4 +356,25 @@ var soullessDefs = map[string]*ability.Def{
 			},
 		},
 	},
+	"Visionary's Insight": {
+		Text: []string{"Regroup up to one chosen exhausted allied asset."},
+		Effect: ability.Effect{
+			Targets: []ability.Target{
+				{
+					Filter: ability.Filter{
+						Allegiance: ability.AllegianceAllied,
+						Readiness:  ability.ReadinessExhausted,
+					},
+					UpTo: 1,
+				},
+			},
+			Steps: []ability.Step{
+				{
+					Op:      ability.OpReady,
+					Subject: ability.SubjectTarget,
+					Target:  0,
+				},
+			},
+		},
+	},
 }
