@@ -525,3 +525,261 @@ func TestCard_ArmoredCharge_PaysThreeTactics(t *testing.T) {
 		t.Errorf("the pool is empty after it resolves: R%d T%d (FR-MNV-001)", p.Req, p.Tac)
 	}
 }
+
+// --- Visionary's Insight (T-0334) ---
+//
+// Visionary's Insight: "Regroup up to one chosen exhausted allied asset." Cost 1
+// Requisition, 1 Tactics. Loaded from data/cards. Player 0 enacts.
+
+// viEnact gives player 0 Visionary's Insight with exactly R1 T1.
+func viEnact(s *scene) *Instance {
+	s.t.Helper()
+	inst := s.give(0, s.card("Visionary's Insight"))
+	s.setPool(0, 1, 1)
+	return inst
+}
+
+// viAsk enacts Visionary's Insight, choosing none, and returns the one target
+// question put to seat 0.
+func viAsk(t *testing.T, s *scene, inst *Instance) Decision {
+	t.Helper()
+	s.script(0, Answer{})
+	s.do(enactAction(inst))
+	return targetAsk(t, s)
+}
+
+func TestCard_VisionarysInsight_ReadiesTheChosenExhaustedAsset(t *testing.T) {
+	// Covers: FR-KWD-002n, FR-MNV-001
+	s := newScene(t)
+	chosen := exhausted(s.put(0, ZoneMainTheater, unit("Chosen", 2, 5, ability.Keywords{})))
+	other := exhausted(s.put(0, ZoneMainTheater, unit("Other", 2, 5, ability.Keywords{})))
+	inst := viEnact(s)
+	chooseAsset(s, chosen)
+	from := len(s.g.Log)
+	s.do(enactAction(inst))
+	if chosen.Exhausted {
+		t.Errorf("the chosen unit is Exhausted, want Readied (FR-KWD-002n)")
+	}
+	if !other.Exhausted {
+		t.Errorf("the other unit was Readied, want it still Exhausted (FR-KWD-002n)")
+	}
+	evs := effectEvents(s.g, from, EventReady)
+	if len(evs) != 1 || evs[0].Target != chosen.ID {
+		t.Errorf("ready events %+v, want exactly one, naming the chosen unit (FR-KWD-002n)", evs)
+	}
+	if p := s.g.Players[0]; p.Req != 0 || p.Tac != 0 {
+		t.Errorf("the R1 T1 is paid: pool R%d T%d, want R0 T0 (FR-MNV-001)", p.Req, p.Tac)
+	}
+	if !inDiscardPile(s.g.Players[0], inst) {
+		t.Errorf("Visionary's Insight ends in its owner's discard pile (FR-MNV-001)")
+	}
+}
+
+func TestCard_VisionarysInsight_OffersOnlyExhaustedAlliedAssets(t *testing.T) {
+	// Covers: SVY-R57, FR-TGT-001, FR-ZON-003
+	s := newScene(t)
+	res := exhausted(s.put(0, ZoneReserves, unit("AllyRes", 2, 5, ability.Keywords{})))
+	main := exhausted(s.put(0, ZoneMainTheater, unit("AllyMain", 2, 5, ability.Keywords{})))
+	wall := exhausted(s.put(0, ZoneMainTheater, structure("AllyWall", 0, 5, ability.Keywords{})))
+	scratch := exhausted(s.putScratch(0))
+	hq := exhausted(s.g.Players[0].HQ)
+	s.put(0, ZoneMainTheater, unit("FreshUnit", 2, 5, ability.Keywords{}))
+	s.put(0, ZoneMainTheater, structure("FreshWall", 0, 5, ability.Keywords{}))
+	exhausted(s.put(1, ZoneMainTheater, unit("FoeUnit", 2, 5, ability.Keywords{})))
+	exhausted(s.put(1, ZoneMainTheater, structure("FoeWall", 0, 5, ability.Keywords{})))
+	exhausted(s.g.Players[1].HQ)
+	d := viAsk(t, s, viEnact(s))
+	wantOptions(t, d, "exactly player 0's five Exhausted assets (SVY-R57)", res, main, wall, scratch, hq)
+}
+
+func TestCard_VisionarysInsight_ReadiesAnExhaustedStructureOrHeadquarters(t *testing.T) {
+	// Covers: FR-KWD-002n, FR-TGT-001
+	s := newScene(t)
+	wall := exhausted(s.put(0, ZoneMainTheater, structure("AllyWall", 0, 5, ability.Keywords{})))
+	hq := exhausted(s.g.Players[0].HQ)
+	inst := viEnact(s)
+	chooseAsset(s, wall)
+	s.do(enactAction(inst))
+	if wall.Exhausted {
+		t.Errorf("the chosen structure is Exhausted, want Readied (FR-KWD-002n)")
+	}
+	if !hq.Exhausted {
+		t.Errorf("the unchosen Headquarters was Readied")
+	}
+	inst2 := viEnact(s)
+	chooseAsset(s, hq)
+	s.do(enactAction(inst2))
+	if hq.Exhausted {
+		t.Errorf("the chosen Headquarters is Exhausted, want Readied (FR-KWD-002n, FR-TGT-001)")
+	}
+}
+
+func TestCard_VisionarysInsight_OneOptionIsStillAsked(t *testing.T) {
+	// Covers: FR-MOD-001, SVY-R11
+	s := newScene(t)
+	only := exhausted(s.put(0, ZoneMainTheater, unit("Only", 2, 5, ability.Keywords{})))
+	s.put(0, ZoneMainTheater, unit("Fresh", 2, 5, ability.Keywords{}))
+	inst := viEnact(s)
+	s.script(0, Answer{Picks: []int{0}})
+	s.do(enactAction(inst))
+	d := targetAsk(t, s)
+	wantOptions(t, d, "only the one Exhausted allied unit", only)
+	if d.Min != 0 || d.Max != 1 {
+		t.Errorf("Min %d, Max %d, want Min 0, Max 1: an up-to decision never takes the single-option fast path (FR-MOD-001 section 1, SVY-R11)", d.Min, d.Max)
+	}
+	if only.Exhausted {
+		t.Errorf("the chosen unit is Exhausted, want Readied (FR-KWD-002n)")
+	}
+}
+
+func TestCard_VisionarysInsight_ChoosingNoneReadiesNothing(t *testing.T) {
+	// Covers: FR-TGT-002, SVY-R11
+	s := newScene(t)
+	a := exhausted(s.put(0, ZoneMainTheater, unit("A", 2, 5, ability.Keywords{})))
+	b := exhausted(s.put(0, ZoneMainTheater, unit("B", 2, 5, ability.Keywords{})))
+	inst := viEnact(s)
+	s.script(0, Answer{})
+	from := len(s.g.Log)
+	s.do(enactAction(inst))
+	if !a.Exhausted || !b.Exhausted {
+		t.Errorf("choosing none Readied a unit: A Exhausted %v, B Exhausted %v; want both Exhausted (SVY-R11)", a.Exhausted, b.Exhausted)
+	}
+	if n := len(effectEvents(s.g, from, EventReady)); n != 0 {
+		t.Errorf("%d ready events, want 0 (FR-TGT-002: up to one may pick none)", n)
+	}
+	if n := len(effectEvents(s.g, from, EventInvalidAnswer)); n != 0 {
+		t.Errorf("%d invalid-answer events, want 0: choosing none is a valid answer (SVY-R11)", n)
+	}
+	if p := s.g.Players[0]; p.Req != 0 || p.Tac != 0 {
+		t.Errorf("the R1 T1 is paid: pool R%d T%d, want R0 T0 (FR-MNV-001)", p.Req, p.Tac)
+	}
+	if !inDiscardPile(s.g.Players[0], inst) {
+		t.Errorf("Visionary's Insight ends in its owner's discard pile (FR-MNV-001)")
+	}
+}
+
+func TestCard_VisionarysInsight_EnactableWithNoExhaustedAllyAndAsksNothing(t *testing.T) {
+	// Covers: SVY-R29, FR-MNV-001
+	s := newScene(t)
+	s.put(0, ZoneMainTheater, unit("Fresh", 2, 5, ability.Keywords{}))
+	s.put(0, ZoneMainTheater, structure("FreshWall", 0, 5, ability.Keywords{}))
+	s.g.Players[0].HQ.Exhausted = false
+	foe := exhausted(s.put(1, ZoneMainTheater, unit("FoeUnit", 2, 5, ability.Keywords{})))
+	inst := viEnact(s)
+	if !offersEnact(s.g, inst) {
+		t.Fatalf("an up-to slot never stops the Enact, even with no Exhausted allied asset (SVY-R29)")
+	}
+	s.script(0)
+	s.do(enactAction(inst))
+	if n := len(targetAsks(s.asked(0))); n != 0 {
+		t.Errorf("%d target questions asked, want 0 when no option is legal (SVY-R11)", n)
+	}
+	if !foe.Exhausted {
+		t.Errorf("the opposing unit was Readied, want it still Exhausted (FR-TGT-001)")
+	}
+	if !inDiscardPile(s.g.Players[0], inst) {
+		t.Errorf("Visionary's Insight ends in its owner's discard pile (FR-MNV-001)")
+	}
+}
+
+func TestCard_VisionarysInsight_TimeoutPicksNone(t *testing.T) {
+	// Covers: FR-MOD-001, SVY-R11
+	s := newScene(t)
+	a := exhausted(s.put(0, ZoneMainTheater, unit("A", 2, 5, ability.Keywords{})))
+	b := exhausted(s.put(0, ZoneMainTheater, unit("B", 2, 5, ability.Keywords{})))
+	inst := viEnact(s)
+	s.script(0, Answer{Timeout: true})
+	s.do(enactAction(inst))
+	targetAsk(t, s)
+	if !a.Exhausted || !b.Exhausted {
+		t.Errorf("a timeout Readied a unit: A Exhausted %v, B Exhausted %v; want both Exhausted (FR-MOD-001 section 6: an up-to timeout picks none)", a.Exhausted, b.Exhausted)
+	}
+	if !inDiscardPile(s.g.Players[0], inst) {
+		t.Errorf("Visionary's Insight ends in its owner's discard pile (FR-MNV-001)")
+	}
+}
+
+func TestCard_VisionarysInsight_TargetGoneDoesNothing(t *testing.T) {
+	// Covers: FR-TGT-003
+	s := newScene(t)
+	gone := exhausted(s.put(0, ZoneMainTheater, unit("Fleeting", 2, 5, ability.Keywords{})))
+	other := exhausted(s.put(0, ZoneMainTheater, unit("Other", 2, 5, ability.Keywords{})))
+	inst := viEnact(s)
+	chooseAsset(s, gone)
+	r := &recorder{}
+	r.onEvent = func(e Event) {
+		if e.Kind == "place" && e.Card == "Visionary's Insight" && s.alive(gone) {
+			stormKill(s, gone)
+		}
+	}
+	s.g.obs = r
+	s.do(enactAction(inst))
+	if s.alive(gone) {
+		t.Fatalf("setup: the chosen unit should have left before resolution")
+	}
+	if !other.Exhausted {
+		t.Errorf("the other unit was Readied, want it still Exhausted (FR-TGT-003)")
+	}
+	placed := -1
+	for i, e := range s.g.Log {
+		if e.Kind == "place" && e.Card == "Visionary's Insight" {
+			placed = i
+		}
+	}
+	if placed < 0 {
+		t.Fatalf("setup: no place event for Visionary's Insight")
+	}
+	if n := len(effectEvents(s.g, placed, EventReady)); n != 0 {
+		t.Errorf("%d ready events after the placement, want 0 (FR-TGT-003)", n)
+	}
+	if !inDiscardPile(s.g.Players[0], inst) {
+		t.Errorf("Visionary's Insight still ends in its owner's discard pile (FR-TGT-003)")
+	}
+}
+
+func TestCard_VisionarysInsight_RegroupedUnitMayAttack(t *testing.T) {
+	// Covers: FR-KWD-002n
+	s := newScene(t)
+	u := exhausted(s.put(0, ZoneMainTheater, unit("Attacker", 2, 5, ability.Keywords{})))
+	canAttack := func() bool {
+		for _, a := range s.g.LegalActions() {
+			if a.Kind == ActAttack && a.Asset == u.ID {
+				return true
+			}
+		}
+		return false
+	}
+	if canAttack() {
+		t.Fatalf("precondition: an Exhausted unit is offered an attack")
+	}
+	inst := viEnact(s)
+	chooseAsset(s, u)
+	s.do(enactAction(inst))
+	if !canAttack() {
+		t.Errorf("the regrouped unit is not offered an attack (FR-KWD-002n: it may act again)")
+	}
+}
+
+func TestCard_VisionarysInsight_PaysOneRequisitionAndOneTactics(t *testing.T) {
+	// Covers: FR-MNV-001
+	s := newScene(t)
+	exhausted(s.put(0, ZoneMainTheater, unit("A", 2, 5, ability.Keywords{})))
+	inst := s.give(0, s.card("Visionary's Insight"))
+	s.setPool(0, 0, 5)
+	if offersEnact(s.g, inst) {
+		t.Errorf("with R0 T5 the Enact is not offered: Tactics does not pay a Requisition cost (FR-MNV-001)")
+	}
+	s.setPool(0, 5, 0)
+	if offersEnact(s.g, inst) {
+		t.Errorf("with R5 T0 the Enact is not offered: Requisition does not pay a Tactics cost (FR-MNV-001)")
+	}
+	s.setPool(0, 1, 1)
+	if !offersEnact(s.g, inst) {
+		t.Fatalf("with R1 T1 the Enact is offered (FR-MNV-001)")
+	}
+	s.script(0)
+	s.do(enactAction(inst))
+	if p := s.g.Players[0]; p.Req != 0 || p.Tac != 0 {
+		t.Errorf("the pool is empty after it resolves: R%d T%d (FR-MNV-001)", p.Req, p.Tac)
+	}
+}
