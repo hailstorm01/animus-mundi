@@ -316,6 +316,8 @@ func TestLoadCards_ShapeReadsWhereReadLoad(t *testing.T) {
 			{Op: ability.OpDiscard, Subject: ability.SubjectController, ControllerChooses: true},
 			{Op: ability.OpDealDamage, Amount: ability.Value{N: 1}, Subject: ability.SubjectAll},
 			{Op: ability.OpDraw, Amount: ability.Value{N: 1}, IfKilled: true},
+			{Op: ability.OpDiscard, Amount: ability.Value{From: ability.ValueSourceHandSize}},
+			{Op: ability.OpScratch, Amount: ability.Value{From: ability.ValueSourceDone, Back: 1}},
 		}},
 		Statics: []ability.Static{{Kind: ability.StaticAura, Power: 1}},
 	})
@@ -347,4 +349,45 @@ func TestLoadCards_IfKilledAfterANonDamageStepRejected(t *testing.T) {
 			wantLoadError(t, shapeDef(r.def), "Test Unit", "Step.IfKilled")
 		})
 	}
+}
+
+func TestLoadCards_DoneValueOnTheFirstStepRejected(t *testing.T) {
+	wantLoadError(t, shapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{
+		{Op: ability.OpDraw, Amount: ability.Value{From: ability.ValueSourceDone, Back: 1}},
+	}}}), "Test Unit", "Value.Back")
+}
+
+func TestLoadCards_DoneValueOutsideItsStepListRejected(t *testing.T) {
+	tooFar := []ability.Step{drawN(1), {Op: ability.OpScratch, Amount: ability.Value{From: ability.ValueSourceDone, Back: 2}}}
+	zero := []ability.Step{drawN(1), {Op: ability.OpScratch, Amount: ability.Value{From: ability.ValueSourceDone}}}
+	rows := []struct {
+		name string
+		def  ability.Def
+	}{
+		{"back past the first step", ability.Def{Effect: ability.Effect{Steps: tooFar}}},
+		{"back zero", ability.Def{Effect: ability.Effect{Steps: zero}}},
+		{"replacement", ability.Def{Replacements: []ability.Replacement{{Steps: tooFar}}}},
+		{"before its own mode", ability.Def{Effect: ability.Effect{ChooseN: 2, Modes: []ability.Effect{
+			{Steps: []ability.Step{drawN(1)}},
+			{Steps: []ability.Step{{Op: ability.OpScratch, Amount: ability.Value{From: ability.ValueSourceDone, Back: 1}}}},
+		}}}},
+	}
+	for _, r := range rows {
+		t.Run(r.name, func(t *testing.T) {
+			wantLoadError(t, shapeDef(r.def), "Test Unit", "Value.Back")
+		})
+	}
+}
+
+func TestLoadCards_BackWithAnotherSourceRejected(t *testing.T) {
+	wantLoadError(t, shapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{
+		drawN(1),
+		{Op: ability.OpDraw, Amount: ability.Value{N: 1, Back: 1}},
+	}}}), "Test Unit", "Value.Back")
+}
+
+func TestLoadCards_HandSizeOnAnOpponentsStepRejected(t *testing.T) {
+	wantLoadError(t, shapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{
+		{Op: ability.OpDiscard, Subject: ability.SubjectOpponents, Amount: ability.Value{From: ability.ValueSourceHandSize}},
+	}}}), "Test Unit", "ValueSourceHandSize")
 }

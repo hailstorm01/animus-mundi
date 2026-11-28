@@ -241,7 +241,7 @@ func (g *Game) stepDealDamage(r *resolution, st ability.Step) int {
 		dealer = ds[0]
 		src = dealer
 	}
-	n := g.value(r.it.Source, st.Amount, dealer)
+	n := g.value(r, st.Amount, dealer)
 	as := g.stepAssets(r, st)
 	for _, a := range as {
 		was := g.IsLethal(a)
@@ -256,7 +256,7 @@ func (g *Game) stepDealDamage(r *resolution, st ability.Step) int {
 // stepHeal removes damage from each asset the step acts on. Its event's Amount is
 // the damage actually removed.
 func (g *Game) stepHeal(r *resolution, st ability.Step) int {
-	n := g.value(r.it.Source, st.Amount, nil)
+	n := g.value(r, st.Amount, nil)
 	as := g.stepAssets(r, st)
 	for _, a := range as {
 		before := a.Damage
@@ -268,7 +268,7 @@ func (g *Game) stepHeal(r *resolution, st ability.Step) int {
 
 // stepAddArmor gives each asset the step acts on Armor.
 func (g *Game) stepAddArmor(r *resolution, st ability.Step) int {
-	n := g.value(r.it.Source, st.Amount, nil)
+	n := g.value(r, st.Amount, nil)
 	if st.Split {
 		as, shares := g.splitAssets(r, st, n)
 		for i, a := range as {
@@ -302,7 +302,7 @@ func (g *Game) deckDrop(r *resolution, st ability.Step, take func(PlayerID, int)
 	total := 0
 	for _, pid := range stepPlayers(r.it, st) {
 		before := len(g.Players[pid].Deck)
-		take(pid, g.value(r.it.Source, st.Amount, nil))
+		take(pid, g.value(r, st.Amount, nil))
 		total += before - len(g.Players[pid].Deck)
 	}
 	return total
@@ -323,7 +323,7 @@ func (r *resolution) modifier(st ability.Step, m Modifier) Modifier {
 func (g *Game) stepModifyStat(r *resolution, st ability.Step) int {
 	as := g.stepAssets(r, st)
 	for _, a := range as {
-		n := g.value(r.it.Source, st.Amount, nil)
+		n := g.value(r, st.Amount, nil)
 		switch st.Stat {
 		case ability.StatNone, ability.StatPower:
 			a.Modifiers = append(a.Modifiers, r.modifier(st, Modifier{Layer: 5, Power: n}))
@@ -347,7 +347,7 @@ func (g *Game) stepKill(r *resolution, st ability.Step) int {
 // (discardFromHand): of their own choice, or with st.ControllerChooses of the
 // ability controller's choice. It returns how many cards they discarded.
 func (g *Game) stepDiscard(r *resolution, st ability.Step) int {
-	n, total := g.value(r.it.Source, st.Amount, nil), 0
+	n, total := g.value(r, st.Amount, nil), 0
 	for _, pid := range stepPlayers(r.it, st) {
 		chooser := pid
 		if st.ControllerChooses {
@@ -441,15 +441,27 @@ func (g *Game) slotAssets(r *resolution, i int) []*Asset {
 	return out
 }
 
-// value reads v as a step resolves (SVY-R10), for the ability whose source asset
-// has the ID source. With a nil dealer, source power is the source's effective
+// value reads v as a step resolves (SVY-R10), in resolution r. ValueSourceDone
+// is the count r.done holds for the step v.Back steps before this one (0 if out
+// of range), and ValueSourceHandSize is the size of the ability controller's
+// hand. With a nil dealer, source power is the source's effective
 // power if it is on the battlefield, else the effective power recorded as it left
 // (FR-ZON-004), else 0. With a chosen dealer it is that asset's current power,
 // never a last-known value (SVY-R27).
-func (g *Game) value(source int, v ability.Value, dealer *Asset) int {
-	if v.From != ability.ValueSourcePower {
+func (g *Game) value(r *resolution, v ability.Value, dealer *Asset) int {
+	switch v.From {
+	case ability.ValueSourceDone:
+		if i := len(r.done) - v.Back; i >= 0 && i < len(r.done) {
+			return r.done[i]
+		}
+		return 0
+	case ability.ValueSourceHandSize:
+		return len(g.Players[r.it.Controller].Hand)
+	case ability.ValueSourcePower:
+	default:
 		return v.N
 	}
+	source := r.it.Source
 	if dealer != nil {
 		return g.Power(dealer)
 	}
