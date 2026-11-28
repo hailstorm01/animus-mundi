@@ -4,7 +4,7 @@ title: "Entry-state monitor: a unit readied before the state settles still enter
 kind: harness
 tier: flash
 wave: B (ahead of T-0340, All-Out War)
-status: in-progress
+status: review
 branch: m3/autoloop-wave-b/T-0339-entry-monitor-readied
 depends_on: []
 claims: [harness:pkg/sim entry-state monitor readiness check (skipped when an EventReady on the entered asset follows its entry before the next settled snapshot)]
@@ -164,14 +164,38 @@ Case 1 is the test in Edit 1. The rest are checks recorded in the Log, and the r
 - Test file: `pkg/sim/monitor_test.go` (Edit 1 only).
 
 ## Done When
-- [ ] Edit 1 is committed as `test(T-0339): …`, and the new test failed there
-- [ ] Edits 2 to 4 are committed as `fix(sim): … (T-0339)`, and the four blobs match the Inputs
-- [ ] Cases 1-5 hold, with their commands and results in the Log
-- [ ] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
-- [ ] `go tool task sim` passes
-- [ ] `go tool task sim-compare -- autoloop/m3-wave-b` passes (starter and stress sims byte-identical to the run branch)
-- [ ] `go tool task sim-matrix` passes
+- [x] Edit 1 is committed as `test(T-0339): …`, and the new test failed there
+- [x] Edits 2 to 4 are committed as `fix(sim): … (T-0339)`, and the four blobs match the Inputs
+- [x] Cases 1-5 hold, with their commands and results in the Log
+- [x] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
+- [x] `go tool task sim` passes
+- [x] `go tool task sim-compare -- autoloop/m3-wave-b` passes (starter and stress sims byte-identical to the run branch)
+- [x] `go tool task sim-matrix` passes
 
 ## Log
 - 2026-11-28 lead-architect (wave B run, session 13): Queued with T-0338 (D2.4), from the lead probe in T-0338's Log. It goes before T-0340 (*All-Out War*), the first card that readies a Scratch Company in the resolution that deployed it.
 - 2026-11-28 lead-architect (wave B run, session 14): Wrote the task in full against the run branch at 25ee9102. Board directives first: none is `open: before` this task (#186 (3) is T-0340's, and #181, #182, #185, #187, #188 and #189 block later waves' tasks). No waiting trigger has fired (#6, #7: mode `serial`; #15 (2): no draw or end-of-turn hook; #71: no each-player effect; #91 (2), #106, #142, #183 (2): no card or shape of theirs here; #184: no `needsRework` row). `main` has no commits the run branch lacks. Harness, tier flash: test and monitor code in `pkg/sim` only, with every line given. The lead dry-ran the edits and re-ran the *All-Out War* probe with and without them (Inputs). A note on the design: the readiness skip reads only `EventReady`, because a heal or damage event targeting the asset doesn't ready it, and the Armor part keeps its wider `targeted` skip. Status `ready` on `m3/autoloop-wave-b/T-0339-entry-monitor-readied`, from `autoloop/m3-wave-b`.
+- 2026-11-28 kernel-engineer (wave B run, session 14): Implemented T-0339 on `m3/autoloop-wave-b/T-0339-entry-monitor-readied`.
+  - Moved status to in-progress (`2c8ffaaa`).
+  - Applied Edit 1 to `pkg/sim/monitor_test.go` (`TestMonitor_EntryStateReadiedBeforeItSettles`). Ran `go test ./pkg/sim -run TestMonitor_EntryStateReadiedBeforeItSettles` and confirmed it failed on the two `wantClean` assertions (Scratch Company and Slowpoke readied before settled).
+  - Committed Edit 1 as `test(T-0339): entry-state monitor test for an asset readied before the state settles` (`5c734b44`).
+  - Applied Edits 2-4:
+    - `pkg/sim/monitor.go`: added `readied` bool field to `pendingCheck`, updated on `engine.EventReady` targeting the asset in `Event`, passed to `p.run` in `Settled`.
+    - `pkg/sim/monitor_resources.go`: updated `pendingCheck.run` signatures in `checkGenerate` and `checkConvert` to accept `_, _ bool`.
+    - `pkg/sim/monitor_entry.go`: updated `watchEntry` to skip readiness checks (for scratch and deploy) when `readied` is true.
+  - Ran `gofmt -w pkg/sim/monitor.go pkg/sim/monitor_entry.go pkg/sim/monitor_resources.go pkg/sim/monitor_test.go`.
+  - Verified blob hashes against Inputs with `git hash-object`:
+    - `monitor.go`: `2d5090ab0c4dd34f6b662b99192ff8d7ce4c4568`
+    - `monitor_entry.go`: `469db0c7050fb27c3376c4eb80589e1da2399f7f`
+    - `monitor_resources.go`: `5c9e1d3ec83ec6c8deb72913ad0a8ebe66ddc09e`
+    - `monitor_test.go`: `bd790305ddbfc6974a3c34027f92119a438615dc`
+  - Ran `go test ./pkg/sim -run TestMonitor_EntryStateReadiedBeforeItSettles`: PASS.
+  - Committed Edits 2-4 as `fix(sim): the entry-state monitor skips readiness for an asset an effect readied before the state settled (T-0339)` (`2b1de93b`).
+  - Verified Acceptance Cases:
+    - Case 1: `TestMonitor_EntryStateReadiedBeforeItSettles` passed.
+    - Case 2: `go test -list . ./pkg/sim` lists 64 tests; `go test ./pkg/sim ./pkg/eventlog` passed (109.4s / 10.4s).
+    - Case 3: `git diff --stat autoloop/m3-wave-b HEAD` lists only the four `pkg/sim` files and the task file.
+    - Case 4: `go tool task sim-compare -- autoloop/m3-wave-b` [PASS] starter and stress sims match byte for byte.
+    - Case 5: `go tool task check` passed (fmt-check, vet, test, build, lint --all).
+  - Also verified `go tool task sim` and `go tool task sim-matrix` pass exit 0 with all invariants holding across 24 starter and 24 stress runs.
+  - Status set to `review`.
