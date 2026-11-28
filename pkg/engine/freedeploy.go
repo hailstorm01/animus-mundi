@@ -88,7 +88,7 @@ type lookOutcome struct {
 func (g *Game) stepLookTop(r *resolution, st ability.Step) int {
 	ctl := r.it.Controller
 	p := g.Players[ctl]
-	n := min(g.value(r.it.Source, st.Amount, nil), len(p.Deck))
+	n := min(g.value(r, st.Amount, nil), len(p.Deck))
 	if n <= 0 {
 		return 0
 	}

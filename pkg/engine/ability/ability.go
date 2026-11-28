@@ -520,8 +520,10 @@ func (s Step) DealerSlot() (slot int, ok bool) {
 type ValueSource int
 
 const (
-	ValueSourceFixed ValueSource = iota // the zero value: N
-	ValueSourcePower                    // the effective power of the step's dealer when the step resolves: the source, read with its last-known effective power once it has left (SVY-R10), or a chosen dealer (Step.Dealer), read only while it is on the battlefield (SVY-R27); N is ignored
+	ValueSourceFixed    ValueSource = iota // the zero value: N
+	ValueSourcePower                       // the effective power of the step's dealer when the step resolves: the source, read with its last-known effective power once it has left (SVY-R10), or a chosen dealer (Step.Dealer), read only while it is on the battlefield (SVY-R27); N is ignored
+	ValueSourceDone                        // how many things the step Value.Back steps before this one, in the same step list, did in this resolution ("the number of cards discarded this way", SVY-R58); a skipped step did none; N is ignored
+	ValueSourceHandSize                    // the number of cards in the ability's controller's hand when the step resolves: "Discard your hand" is an OpDiscard of this many; N is ignored. LoadCards rejects it on a SubjectOpponents step
 )
 
 // Value is a number a step uses, read when the step resolves; From says where
@@ -532,4 +534,5 @@ const (
 type Value struct {
 	N    int
 	From ValueSource
+	Back int // read only with ValueSourceDone: k > 0 is the step k steps before the reading step in its own step list (1 is the step just before); LoadCards rejects one that reaches before the list's first step, and Back set with any other source
 }

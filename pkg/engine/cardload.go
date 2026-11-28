@@ -63,8 +63,9 @@ func loadCards(dir string, defs map[string]*ability.Def) (map[string]*Card, erro
 // HookAttacks (fireHook), Step.Split only for an OpAddArmor SubjectPick over
 // assets with UpTo 0 (stepAddArmor), Step.ControllerChooses only for OpDiscard
 // (stepDiscard), Step.IfKilled only right after an OpDealDamage step
-// (stepDealDamage), and an aura's Filter.Stat stays StatNone (Game.Power would
-// recurse through auras). A shape task that adds a new reader of one of these
+// (stepDealDamage), and Value.Back only with ValueSourceDone and within its own step list, and
+// ValueSourceHandSize never on a SubjectOpponents step, and an aura's
+// Filter.Stat stays StatNone (Game.Power would recurse through auras). A shape task that adds a new reader of one of these
 // fields widens the matching rule in the same task.
 func checkShapeReads(d *ability.Def) error {
 	if err := checkEffectReads(d.Effect); err != nil {
@@ -116,6 +117,15 @@ func checkStepReads(steps []ability.Step) error {
 		}
 		if s.ControllerChooses && s.Op != ability.OpDiscard {
 			return fmt.Errorf("Step.ControllerChooses is read only for OpDiscard")
+		}
+		if s.Amount.From == ability.ValueSourceDone && (s.Amount.Back < 1 || s.Amount.Back > i) {
+			return fmt.Errorf("Value.Back must name an earlier step of the same step list")
+		}
+		if s.Amount.Back != 0 && s.Amount.From != ability.ValueSourceDone {
+			return fmt.Errorf("Value.Back is read only with ValueSourceDone")
+		}
+		if s.Amount.From == ability.ValueSourceHandSize && s.Subject == ability.SubjectOpponents {
+			return fmt.Errorf("ValueSourceHandSize reads its controller's hand and is never read on a SubjectOpponents step")
 		}
 	}
 	return nil
