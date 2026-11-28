@@ -38,4 +38,4 @@ Active and queued tasks only. When a task reaches `done`, the lead moves its fil
 
 | id | title | status |
 | :--- | :--- | :--- |
-| T-0337 | *Frostfire Breath*: 2 damage to a chosen exhausted non-Scratch unit; if killed this way, draw a card (wave B card) | queued |
+| T-0337 | *Frostfire Breath*: 2 damage to a chosen exhausted non-Scratch unit; if killed this way, draw a card (wave B card) | tests |
