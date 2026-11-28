@@ -50,7 +50,6 @@ var NotYetExecutable = []string{
 	"Dominator Warsuit",
 	"Dread Manifestation",
 	"Encampment",
-	"Enclave",
 	"Field Mechanic",
 	"Flickering Ember",
 	"Forgemaster's Resilience",
