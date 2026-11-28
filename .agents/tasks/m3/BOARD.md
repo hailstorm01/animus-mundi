@@ -5,7 +5,7 @@
 - **Design note:** [`docs/architecture/m3-full-catalog.md`](../../../docs/architecture/m3-full-catalog.md) (written 2026-11-23), on top of the [M2 design note](../../../docs/architecture/m2-ability-model.md). Tasks follow its Deliverables order.
 - **Scope:** every card in `data/cards/` without a `needsRework` flag: the 67 cards outside the Animus and Path set that don't execute yet, including the *Rift* and *Encampment* Headquarters, deck cards first (Concordia and Soulless starter decks in `data/decks/`).
 - **Last directive:** `#195` (applied directives live in [`archive/directives/directive_archive.md`](archive/directives/directive_archive.md); numbers continue from M2. Number new rows with `go tool task next-directive`)
-- **Last task:** `T-0337` (done tasks and their files live in [`archive/tasks/`](archive/tasks/task_archive.md); ids continue from M2)
+- **Last task:** `T-0340` (done tasks and their files live in [`archive/tasks/`](archive/tasks/task_archive.md); ids continue from M2)
 
 Task files are the source of truth. This board is an index of active and waiting work.
 
@@ -38,3 +38,6 @@ Active and queued tasks only. When a task reaches `done`, the lead moves its fil
 
 | id | title | status |
 | :--- | :--- | :--- |
+| [T-0338](T-0338-done-count-value.md) | ValueSourceDone and ValueSourceHandSize: a value that reads what an earlier step did, and a discard of the whole hand (wave B shape G8, sonnet) | tests |
+| [T-0339](T-0339-entry-monitor-readied.md) | Entry-state monitor: a unit readied before the state settles still entered Exhausted (wave B harness, flash) | queued |
+| [T-0340](T-0340-all-out-war.md) | All-Out War: discard your hand, then a chosen allied asset gets +X power, Scratch X, and Regroup every allied Scratch Company in Reserves (wave B card, flash) | queued |
