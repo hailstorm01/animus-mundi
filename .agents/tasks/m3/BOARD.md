@@ -38,6 +38,5 @@ Active and queued tasks only. When a task reaches `done`, the lead moves its fil
 
 | id | title | status |
 | :--- | :--- | :--- |
-| [T-0338](T-0338-done-count-value.md) | ValueSourceDone and ValueSourceHandSize: a value that reads what an earlier step did, and a discard of the whole hand (wave B shape G8, sonnet) | tests |
 | [T-0339](T-0339-entry-monitor-readied.md) | Entry-state monitor: a unit readied before the state settles still entered Exhausted (wave B harness, flash) | queued |
 | [T-0340](T-0340-all-out-war.md) | All-Out War: discard your hand, then a chosen allied asset gets +X power, Scratch X, and Regroup every allied Scratch Company in Reserves (wave B card, flash) | queued |
