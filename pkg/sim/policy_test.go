@@ -615,3 +615,48 @@ func TestProgress_DiscardDeployBudgets(t *testing.T) {
 		}
 	}
 }
+
+// Covers: FR-KWD-002n
+// Directive #186 (4): two Tempest Runners can ready each other endlessly, yet both
+// policies still end the turn (the human player ends it in cardtown play, and the
+// FR-TRN-001 turn clock does once clocks are built).
+func TestPolicies_EndATurnOfTwoTempestRunners(t *testing.T) {
+	_, cards := matchRoot(t)
+	runner := cards["Tempest Runner"]
+	if runner == nil {
+		t.Fatalf("Tempest Runner is not in the card data")
+	}
+	policies := map[string]func(uint64) Policy{"progress": ProgressPolicy, "random": defaultRandomPolicy}
+	for name, mk := range policies {
+		readied := false
+		for seed := uint64(1); seed <= 64; seed++ {
+			s := newScene(t)
+			emptyPool(s, false)
+			s.put(0, engine.ZoneMainTheater, runner)
+			second := s.put(0, engine.ZoneMainTheater, runner)
+			second.Exhausted = true
+			policy := mk(seed)
+			actions := 0
+			for s.g.Active == 0 && s.g.Turn == 1 && !s.g.Outcome.Over {
+				if actions++; actions > 1000 {
+					t.Fatalf("%s seed %d: the turn did not end within 1000 actions", name, seed)
+				}
+				if err := s.g.Apply(policy(s.g, s.g.LegalActions())); err != nil {
+					t.Fatalf("%s seed %d: Apply: %v", name, seed, err)
+				}
+			}
+			n := 0
+			for _, e := range s.g.Log {
+				if e.Kind == engine.EventReady && e.Turn == 1 {
+					n++
+				}
+			}
+			if n >= 2 {
+				readied = true
+			}
+		}
+		if !readied {
+			t.Errorf("%s: no seed logged two ready events in the turn, so the Runners never readied each other", name)
+		}
+	}
+}

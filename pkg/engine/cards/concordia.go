@@ -248,6 +248,35 @@ var concordiaDefs = map[string]*ability.Def{
 			},
 		},
 	},
+	"Tempest Runner": {
+		Text: []string{"Exhaust: Regroup another chosen allied unit in the same zone."},
+		Activated: []ability.Activated{
+			{
+				Costs: []ability.Cost{
+					{Kind: ability.CostExhaustSelf},
+				},
+				Effect: ability.Effect{
+					Targets: []ability.Target{
+						{
+							Filter: ability.Filter{
+								Allegiance: ability.AllegianceAllied,
+								Kinds:      ability.KindUnit,
+								Other:      true,
+								ZoneRef:    ability.ZoneRefSame,
+							},
+						},
+					},
+					Steps: []ability.Step{
+						{
+							Op:      ability.OpReady,
+							Subject: ability.SubjectTarget,
+							Target:  0,
+						},
+					},
+				},
+			},
+		},
+	},
 	"Swirling Dustdevil": {
 		Text:          []string{"This unit costs R1 less to deploy for each maneuver card in your discard pile."},
 		CostReduction: ability.CostReduction{Req: 1, Per: ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindManeuver, Zone: ability.ZoneDiscard}},

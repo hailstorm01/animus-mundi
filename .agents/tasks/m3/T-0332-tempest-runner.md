@@ -4,7 +4,7 @@ title: "Tempest Runner: exhaust to regroup another chosen allied unit in the sam
 kind: card
 tier: flash
 wave: B
-status: tests
+status: review
 branch: m3/autoloop-wave-b/T-0332-tempest-runner
 depends_on: [T-0330]
 claims: [card:Tempest Runner]
@@ -68,13 +68,16 @@ Policy test, appended to `pkg/sim/policy_test.go` (package `sim`; reuse `newScen
 - Tests (the `test(T-0332)` commit only): `pkg/engine/cards_concordia_tempest_runner_test.go` (new), `pkg/sim/policy_test.go` (one new test appended)
 
 ## Done When
-- [ ] The tests above are committed as `test(T-0332): …`, and the card and policy tests fail before the implementation
-- [ ] The card tests pass: `go test ./pkg/engine -run TestCard_TempestRunner`
-- [ ] The policy test passes: `go test ./pkg/sim -run TestPolicies_EndATurnOfTwoTempestRunners`
-- [ ] `go test ./pkg/cardcheck` passes with the name removed
-- [ ] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
-- [ ] `go tool task sim` runs clean on the starter decks
-- [ ] `go tool task sim-matrix` exits 0 (just over two minutes: use a timeout above the two-minute default)
+- [x] The tests above are committed as `test(T-0332): …`, and the card and policy tests fail before the implementation
+- [x] The card tests pass: `go test ./pkg/engine -run TestCard_TempestRunner`
+- [x] The policy test passes: `go test ./pkg/sim -run TestPolicies_EndATurnOfTwoTempestRunners`
+- [x] `go test ./pkg/cardcheck` passes with the name removed
+- [x] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
+- [x] `go tool task sim` runs clean on the starter decks
+- [x] `go tool task sim-matrix` exits 0 (just over two minutes: use a timeout above the two-minute default)
 
 ## Log
 - 2026-11-28 lead-architect (wave B run, session 7): Written in full against `autoloop/m3-wave-b` d029d2fc, with the lead's probes above. No task was queued; this is the next card of the survey's wave B row whose shapes are all `done` (G4 is T-0330's; the other four wave B cards need G5 to G8). `main` has no commits the run branch lacks. Board read (D2.0): #186 (4) is due here; no other directive is (#181, #182, #185, #187, #188 and #189 name other cards' tasks), and no waiting trigger has fired: no each-player effect (#71), no cost on a mode (#91 (2)), no deck search (#106), no mandatory discard cost (#120: the Runner's cost is exhaust only), no tuck (#142), no turn-boundary or draw hook (#15 (2)), no pile round trip (#183 (2)), no `needsRework` row (#184), and the mode is still `serial` (#6, #7). Searched `pkg/engine` and the task archive: every part of the Definition exists (`CostExhaustSelf`, `Filter.Other`, `ZoneRefSame` with `sameZoneLock` on activated abilities, `stepReady`), so no kernel change and no duplicate. Status `tests` on `m3/autoloop-wave-b/T-0332-tempest-runner`, from `autoloop/m3-wave-b`.
+- 2026-11-28 rules-test-author: Wrote 14 `TestCard_TempestRunner_*` tests in `pkg/engine/cards_concordia_tempest_runner_test.go` (DeploysToEitherZone, RegroupsAnotherAlliedUnitInTheSameZone, OffersOnlyOtherAlliedUnitsInItsZone with a Reserves subtest, ReadiedUnitMayBeChosen, AlliedWardedUnitIsOffered, NeedsAnotherAlliedUnitInItsZone, NotOfferedWhileExhausted, MayActivateTheTurnItDeploys, OneLegalUnitIsTakenUnasked, TimeoutTakesTheFirstOption, TwoRunnersReadyEachOther, ZoneLockedWhenTheRunnerMoves, TargetThatLeftTheZoneIsNotReadied, SourceGoneStillRegroups) and `TestPolicies_EndATurnOfTwoTempestRunners` in `pkg/sim/policy_test.go`. Helpers requested: none (a local `trunUnit`/`trunScene` pair lives in the new test file). Cases left out: none. `go vet` and `cardtown lint rules` pass; the tests fail now ("Tempest Runner has no executable definition"; no ready events in the policy test) until the engineer adds the definition.
+- 2026-11-28 lead-architect (D4): tests approved. b64e06c9 adds the 14 tests under Tests in the new `cards_concordia_tempest_runner_test.go`, with two file-local helpers (`trunUnit`, `trunScene`), and appends `TestPolicies_EndATurnOfTwoTempestRunners` to `pkg/sim/policy_test.go`; no existing test changes. Each checks what the text it cites says: `FR-KWD-002n`, `SVY-R57` with `FR-TGT-001` line 413 (a Readied unit is offered, stays Readied, logs no `ready` event, and the cost is still paid), `SVY-R34` (the Runner is never offered), `SVY-R44` (only its zone, locked on placement: a Runner that moves still readies a unit in the old zone, a unit that left the zone is not readied, a dead Runner still readies), `SVY-R36`, `FR-ACT-002`, `FR-SET-004`, `FR-KWD-002h`, `FR-ZON-005`, `FR-MOD-001` §1 and §6 (`SVY-R16`), and directive #186 (4) (two Runners ready each other; both policies end that turn). With the lead's probe Definition all 15 pass, and each of five lead mutants fails 1 to 11 of the card tests (no `Allegiance` 2, no `Kinds` 1, no `Other` 11, no `ZoneRef` 3, `OpHeal` in place of `OpReady` 6). Status `ready`, tier `flash`.
+- 2026-11-28 kernel-engineer: Implemented Tempest Runner definition in `pkg/engine/cards/concordia.go` and removed "Tempest Runner" from `NotYetExecutable` in `pkg/engine/cards/cards.go`. Reused `CostExhaustSelf`, `Filter.Other`, `ZoneRefSame`, and `OpReady`. Ran all verification checks: `go test ./pkg/engine -run TestCard_TempestRunner` (pass), `go test ./pkg/sim -run TestPolicies_EndATurnOfTwoTempestRunners` (pass), `go test ./pkg/cardcheck` (pass), `go tool task check` (pass: gofmt, go vet, all package tests, cardtown lint --all), `go tool task sim` (pass: 200 matches, P0 58.5% / P1 39.5% / draws 2.0%), and `go tool task sim-matrix` (pass: exit 0 on starter and stress matrices, all invariants held). Committed implementation as a167a76. Status `review`.
