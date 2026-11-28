@@ -53,7 +53,6 @@ var NotYetExecutable = []string{
 	"Field Mechanic",
 	"Flickering Ember",
 	"Forgemaster's Resilience",
-	"Frostfire Breath",
 	"Gemstone Titan",
 	"Hourglass Diviner",
 	"Land Fortress",
