@@ -50,3 +50,4 @@ Completed task rows moved from [`../../BOARD.md`](../../BOARD.md). Each task's f
 | T-0337 | *Frostfire Breath*: 2 damage to a chosen exhausted non-Scratch unit; if killed this way, draw a card (wave B card) | done |
 | T-0338 | `ValueSourceDone` and `ValueSourceHandSize`: a value that reads what an earlier step did, and a discard of the whole hand (wave B shape G8) | done |
 | T-0339 | Entry-state monitor: a unit readied before the state settles still entered Exhausted (wave B harness) | done |
+| T-0340 | *All-Out War*: discard your hand, then +X power to a chosen allied asset, Scratch X, and Regroup every allied Scratch Company in Reserves (wave B card, #186 (3)) | done |
