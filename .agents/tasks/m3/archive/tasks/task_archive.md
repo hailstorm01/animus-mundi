@@ -44,3 +44,4 @@ Completed task rows moved from [`../../BOARD.md`](../../BOARD.md). Each task's f
 | T-0331 | *Armored Charge*: regroup chosen allied Mechanized unit, it heals 5 and gains 2 armor (wave B card, directive #186 (2)) | done |
 | T-0332 | *Tempest Runner*: exhaust to regroup another chosen allied unit in the same zone (wave B card, directive #186 (4)) | done |
 | T-0333 | `Filter.Readiness`: a filter's readiness criterion, Readied or Exhausted (wave B shape G5) | done |
+| T-0334 | *Visionary's Insight*: regroup up to one chosen exhausted allied asset (wave B card) | done |

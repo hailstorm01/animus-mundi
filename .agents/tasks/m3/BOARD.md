@@ -39,4 +39,3 @@ Active and queued tasks only. When a task reaches `done`, the lead moves its fil
 
 | id | title | status |
 | :--- | :--- | :--- |
-| T-0334 | *Visionary's Insight*: regroup up to one chosen exhausted allied asset (wave B card) | tests |
