@@ -4,7 +4,7 @@ title: "Tempest Runner: exhaust to regroup another chosen allied unit in the sam
 kind: card
 tier: flash
 wave: B
-status: tests
+status: tests-review
 branch: m3/autoloop-wave-b/T-0332-tempest-runner
 depends_on: [T-0330]
 claims: [card:Tempest Runner]
@@ -78,3 +78,4 @@ Policy test, appended to `pkg/sim/policy_test.go` (package `sim`; reuse `newScen
 
 ## Log
 - 2026-11-28 lead-architect (wave B run, session 7): Written in full against `autoloop/m3-wave-b` d029d2fc, with the lead's probes above. No task was queued; this is the next card of the survey's wave B row whose shapes are all `done` (G4 is T-0330's; the other four wave B cards need G5 to G8). `main` has no commits the run branch lacks. Board read (D2.0): #186 (4) is due here; no other directive is (#181, #182, #185, #187, #188 and #189 name other cards' tasks), and no waiting trigger has fired: no each-player effect (#71), no cost on a mode (#91 (2)), no deck search (#106), no mandatory discard cost (#120: the Runner's cost is exhaust only), no tuck (#142), no turn-boundary or draw hook (#15 (2)), no pile round trip (#183 (2)), no `needsRework` row (#184), and the mode is still `serial` (#6, #7). Searched `pkg/engine` and the task archive: every part of the Definition exists (`CostExhaustSelf`, `Filter.Other`, `ZoneRefSame` with `sameZoneLock` on activated abilities, `stepReady`), so no kernel change and no duplicate. Status `tests` on `m3/autoloop-wave-b/T-0332-tempest-runner`, from `autoloop/m3-wave-b`.
+- 2026-11-28 rules-test-author: Wrote 14 `TestCard_TempestRunner_*` tests in `pkg/engine/cards_concordia_tempest_runner_test.go` (DeploysToEitherZone, RegroupsAnotherAlliedUnitInTheSameZone, OffersOnlyOtherAlliedUnitsInItsZone with a Reserves subtest, ReadiedUnitMayBeChosen, AlliedWardedUnitIsOffered, NeedsAnotherAlliedUnitInItsZone, NotOfferedWhileExhausted, MayActivateTheTurnItDeploys, OneLegalUnitIsTakenUnasked, TimeoutTakesTheFirstOption, TwoRunnersReadyEachOther, ZoneLockedWhenTheRunnerMoves, TargetThatLeftTheZoneIsNotReadied, SourceGoneStillRegroups) and `TestPolicies_EndATurnOfTwoTempestRunners` in `pkg/sim/policy_test.go`. Helpers requested: none (a local `trunUnit`/`trunScene` pair lives in the new test file). Cases left out: none. `go vet` and `cardtown lint rules` pass; the tests fail now ("Tempest Runner has no executable definition"; no ready events in the policy test) until the engineer adds the definition.
