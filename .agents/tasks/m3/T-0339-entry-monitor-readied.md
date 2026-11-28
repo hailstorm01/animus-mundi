@@ -4,7 +4,7 @@ title: "Entry-state monitor: a unit readied before the state settles still enter
 kind: harness
 tier: flash
 wave: B (ahead of T-0340, All-Out War)
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-b/T-0339-entry-monitor-readied
 depends_on: []
 claims: [harness:pkg/sim entry-state monitor readiness check (skipped when an EventReady on the entered asset follows its entry before the next settled snapshot)]
