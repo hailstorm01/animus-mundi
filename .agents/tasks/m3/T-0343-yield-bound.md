@@ -4,7 +4,7 @@ title: "Filter.Bound: a stat bound computed whenever the filter is checked, firs
 kind: shape
 tier: sonnet
 wave: C
-status: tests
+status: tests-review
 branch: m3/autoloop-wave-c/T-0343-yield-bound
 depends_on: []
 claims: [shape:Filter.Bound (where a filter's stat bound comes from; BoundFixed, the zero value, is Filter.AtMost), shape:BoundRequisitionYield (the total printed Requisition yield of the structures the ability's controller controls, read whenever the filter is checked, so at both verification stages)]
@@ -81,3 +81,4 @@ No existing test changes. Before the implementation, the new tests fail to compi
   1. `TestFR_TGT_001_YieldBoundCountsOnlyTheStructuresYouControl`: give player 1 units of power 3, 4 and 5 (in place of 4 and 5), so the bound of 4 offers exactly the power 3 and 4 units, not the power 5 one. Every other part of the setup stays: each wrong count (the Headquarters, the units, the opposing structure, leaving out the exhausted or the taken structure) still changes the options.
   2. `TestFR_TGT_001_YieldBoundWithNoStructuresIsZero`, case (a): give player 1 two units of power 0 and one of power 1, so the bound of 0 offers exactly the two power 0 units. Case (b) stays.
   Nothing else changes.
+- 2026-11-30 rules-test-author (D4 round 1 fix): applied notes 1 and 2 in `pkg/engine/filter_bound_test.go` (committed `test(T-0343)`). Note 1: player 1's units are now power 3, 4 and 5; the bound of 4 offers exactly the power 3 and 4 units. Note 2: case (a) now has two power 0 units (Main Theater and Reserves) and one power 1; the bound of 0 offers exactly the two power 0 units. Nothing else changed; `go vet` fails only on the missing `ability.Bound` names. Helpers requested: none.

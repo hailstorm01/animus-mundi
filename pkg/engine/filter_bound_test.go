@@ -83,11 +83,12 @@ func TestFR_TGT_001_YieldBoundCountsOnlyTheStructuresYouControl(t *testing.T) {
 	taken := yieldStructure(s, 1, "Taken Wall", 1)
 	taken.Controller = 0
 	yieldStructure(s, 1, "Their Wall", 4)
+	u3 := s.put(1, ZoneMainTheater, unit("Three", 3, 9, ability.Keywords{}))
 	u4 := s.put(1, ZoneMainTheater, unit("Four", 4, 9, ability.Keywords{}))
 	s.put(1, ZoneMainTheater, unit("Five", 5, 9, ability.Keywords{}))
 	inst := s.give(0, earthManeuver())
 	d := enactAsk(t, s, inst, Answer{Picks: []int{0}})
-	wantOptions(t, d, "the bound is 4: an exhausted structure and a taken one count, units, the Headquarters and an opposing structure do not (FR-TGT-001)", u4)
+	wantOptions(t, d, "the bound is 4: an exhausted structure and a taken one count, units, the Headquarters and an opposing structure do not (FR-TGT-001)", u3, u4)
 }
 
 func TestFR_TGT_001_YieldBoundWithNoStructuresIsZero(t *testing.T) {
@@ -95,10 +96,11 @@ func TestFR_TGT_001_YieldBoundWithNoStructuresIsZero(t *testing.T) {
 	t.Run("a power 0 unit is offered", func(t *testing.T) {
 		s := newScene(t)
 		u0 := s.put(1, ZoneMainTheater, unit("Zero", 0, 9, ability.Keywords{}))
+		u0b := s.put(1, ZoneReserves, unit("Zero B", 0, 9, ability.Keywords{}))
 		s.put(1, ZoneMainTheater, unit("One", 1, 9, ability.Keywords{}))
 		inst := s.give(0, earthManeuver())
 		d := enactAsk(t, s, inst, Answer{Picks: []int{0}})
-		wantOptions(t, d, "with no structures the bound is 0 (FR-TGT-001)", u0)
+		wantOptions(t, d, "with no structures the bound is 0 (FR-TGT-001)", u0, u0b)
 	})
 	t.Run("no legal target means no Enact", func(t *testing.T) {
 		s := newScene(t)
