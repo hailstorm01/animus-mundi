@@ -4,7 +4,7 @@ title: "Filter.Bound: a stat bound computed whenever the filter is checked, firs
 kind: shape
 tier: sonnet
 wave: C
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-c/T-0343-yield-bound
 depends_on: []
 claims: [shape:Filter.Bound (where a filter's stat bound comes from; BoundFixed, the zero value, is Filter.AtMost), shape:BoundRequisitionYield (the total printed Requisition yield of the structures the ability's controller controls, read whenever the filter is checked, so at both verification stages)]
