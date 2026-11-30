@@ -12,17 +12,24 @@ import (
 // (power 0, Health 7), whose activated ability deals damage equal to its Current
 // Health to a chosen unit. Player 1 controls the only unit.
 
+// healthDamageStep deals damage equal to the source's Current Health to the chosen unit.
+var healthDamageStep = ability.Step{
+	Op:      ability.OpDealDamage,
+	Amount:  ability.Value{From: ability.ValueSourceHealth},
+	Subject: ability.SubjectTarget,
+	Target:  0,
+}
+
 // healthScene is a scene with the cathedral and the victim unit (power 1, the given Health).
-func healthScene(t *testing.T, victimHealth int) (s *scene, cathedral, victim *Asset) {
+// The cathedral's ability runs the given steps, or just the damage step when there are none.
+func healthScene(t *testing.T, victimHealth int, steps ...ability.Step) (s *scene, cathedral, victim *Asset) {
 	t.Helper()
+	if len(steps) == 0 {
+		steps = []ability.Step{healthDamageStep}
+	}
 	s = newScene(t)
 	c := structure("Test Cathedral", 0, 7, ability.Keywords{})
-	c.Ability = &ability.Def{Activated: []ability.Activated{actAbility([]ability.Cost{actExhaust}, ability.Step{
-		Op:      ability.OpDealDamage,
-		Amount:  ability.Value{From: ability.ValueSourceHealth},
-		Subject: ability.SubjectTarget,
-		Target:  0,
-	})}}
+	c.Ability = &ability.Def{Activated: []ability.Activated{actAbility([]ability.Cost{actExhaust}, steps...)}}
 	c.Ability.Activated[0].Effect.Targets = []ability.Target{{Filter: ability.Filter{Kinds: ability.KindUnit}}}
 	cathedral = s.put(0, ZoneMainTheater, c)
 	victim = s.put(1, ZoneMainTheater, unit("Victim", 1, victimHealth, ability.Keywords{}))
@@ -119,22 +126,12 @@ func TestFR_ZON_004_HealthValueUsesLastKnownCurrentHealth(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			s, cat, victim := healthScene(t, 20)
+			// The ability destroys its own source, then reads its last-known Current Health.
+			s, cat, victim := healthScene(t, 20,
+				ability.Step{Op: ability.OpKill, Subject: ability.SubjectSelf}, healthDamageStep)
 			cat.Damage = 2
 			cat.Modifiers = append(cat.Modifiers, c.mods...)
-			done := false
-			r := &recorder{}
-			r.onEvent = func(e Event) {
-				if e.Kind == "place" && !done {
-					done = true
-					s.g.kill([]*Asset{cat})
-				}
-			}
-			s.g.obs = r
 			s.do(activate(cat, 0))
-			if !done {
-				t.Fatalf("setup: the ability was never placed on the stack")
-			}
 			if s.alive(cat) {
 				t.Errorf("the structure is not on the battlefield after resolution")
 			}
