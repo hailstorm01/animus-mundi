@@ -39,4 +39,3 @@ Active and queued tasks only. When a task reaches `done`, the lead moves its fil
 
 | id | title | status |
 | :--- | :--- | :--- |
-| T-0342 | `ValueSourceHealth`: a value that reads its source's Current Health, last-known once it has left (wave C shape G9) | tests |
