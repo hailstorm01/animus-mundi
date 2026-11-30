@@ -4,7 +4,7 @@ title: "`givePaid`, `enactAsk` and `handOf` replace the per-Maneuver paid-enactm
 kind: harness
 tier: flash
 wave: C (board directive #196, open before the *Consuming Earth* card task; design note Deliverable 5)
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-c/T-0341-paid-enactment-setup
 depends_on: []
 claims: [func:scene.givePaid, func:enactAsk, func:scene.handOf]
