@@ -4,7 +4,7 @@ title: "ValueSourceHealth: a value that reads its source's Current Health, last-
 kind: shape
 tier: sonnet
 wave: C
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-c/T-0342-health-value
 depends_on: []
 claims: [shape:ValueSourceHealth (a Value reading the ability source's Current Health as the step resolves, Effective Maximum Health minus accumulated damage, not clamped; once the source has left the battlefield, its last-known Effective Maximum Health minus the damage it had as it left; 0 for a source that was never an asset)]
