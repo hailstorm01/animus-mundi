@@ -524,6 +524,7 @@ const (
 	ValueSourcePower                       // the effective power of the step's dealer when the step resolves: the source, read with its last-known effective power once it has left (SVY-R10), or a chosen dealer (Step.Dealer), read only while it is on the battlefield (SVY-R27); N is ignored
 	ValueSourceDone                        // how many things the step Value.Back steps before this one, in the same step list, did in this resolution ("the number of cards discarded this way", SVY-R58); a skipped step did none; N is ignored
 	ValueSourceHandSize                    // the number of cards in the ability's controller's hand when the step resolves: "Discard your hand" is an OpDiscard of this many; N is ignored. LoadCards rejects it on a SubjectOpponents step
+	ValueSourceHealth                      // the Current Health of the ability's source when the step resolves (FR-LAY-002, not clamped): its last-known Current Health once it has left the battlefield (SVY-R10, FR-ZON-004); a chosen dealer (Step.Dealer) doesn't change whose Health is read; N is ignored
 )
 
 // Value is a number a step uses, read when the step resolves; From says where

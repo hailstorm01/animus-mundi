@@ -1,0 +1,153 @@
+package engine
+
+import (
+	"testing"
+
+	"animus-mundi/pkg/engine/ability"
+)
+
+// Tests for T-0342 (SVY-R10, FR-LAY-001, FR-LAY-002, FR-ZON-004, FR-ACT-001):
+// a step's number can be its source's Current Health (ability.ValueSourceHealth).
+// Cards are synthetic. Player 0 is the active player and controls "Test Cathedral"
+// (power 0, Health 7), whose activated ability deals damage equal to its Current
+// Health to a chosen unit. Player 1 controls the only unit.
+
+// healthDamageStep deals damage equal to the source's Current Health to the chosen unit.
+var healthDamageStep = ability.Step{
+	Op:      ability.OpDealDamage,
+	Amount:  ability.Value{From: ability.ValueSourceHealth},
+	Subject: ability.SubjectTarget,
+	Target:  0,
+}
+
+// healthScene is a scene with the cathedral and the victim unit (power 1, the given Health).
+// The cathedral's ability runs the given steps, or just the damage step when there are none.
+func healthScene(t *testing.T, victimHealth int, steps ...ability.Step) (s *scene, cathedral, victim *Asset) {
+	t.Helper()
+	if len(steps) == 0 {
+		steps = []ability.Step{healthDamageStep}
+	}
+	s = newScene(t)
+	c := structure("Test Cathedral", 0, 7, ability.Keywords{})
+	c.Ability = &ability.Def{Activated: []ability.Activated{actAbility([]ability.Cost{actExhaust}, steps...)}}
+	c.Ability.Activated[0].Effect.Targets = []ability.Target{{Filter: ability.Filter{Kinds: ability.KindUnit}}}
+	cathedral = s.put(0, ZoneMainTheater, c)
+	victim = s.put(1, ZoneMainTheater, unit("Victim", 1, victimHealth, ability.Keywords{}))
+	return s, cathedral, victim
+}
+
+// wantHealthDamage checks the damage on the victim and the one damage event.
+func wantHealthDamage(t *testing.T, s *scene, victim *Asset, sourceID, want int) {
+	t.Helper()
+	s.wantDamage(victim, want)
+	evs := effectEvents(s.g, 0, EventDamage)
+	if len(evs) != 1 {
+		t.Fatalf("%d damage events, want 1: %+v", len(evs), evs)
+	}
+	if evs[0].Raw != want || evs[0].Source != sourceID || evs[0].Target != victim.ID {
+		t.Errorf("damage event raw %d from %d to %d; want raw %d from the structure (%d) to the unit (%d) (SVY-R10)",
+			evs[0].Raw, evs[0].Source, evs[0].Target, want, sourceID, victim.ID)
+	}
+}
+
+func TestFR_LAY_002_HealthValueReadsCurrentHealth(t *testing.T) {
+	// Covers: FR-LAY-002, FR-ACT-001
+	cases := []struct {
+		name   string
+		damage int
+		want   int
+	}{
+		{"undamaged deals Maximum Health", 0, 7},
+		{"3 damage deals Current Health, not Maximum Health", 3, 4},
+		{"6 damage deals 1", 6, 1},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			s, cat, victim := healthScene(t, 20)
+			cat.Damage = c.damage
+			s.do(activate(cat, 0))
+			wantHealthDamage(t, s, victim, cat.ID, c.want)
+		})
+	}
+}
+
+func TestFR_LAY_001_HealthValueCountsMaxHealthModifiers(t *testing.T) {
+	// Covers: FR-LAY-001, FR-LAY-002
+	cases := []struct {
+		name string
+		mod  int
+		want int
+	}{
+		{"+2 Maximum Health: 9 - 3", 2, 6},
+		{"-2 Maximum Health: 5 - 3", -2, 2},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			s, cat, victim := healthScene(t, 20)
+			cat.Damage = 3
+			cat.Modifiers = append(cat.Modifiers, Modifier{Layer: 5, MaxHealth: c.mod})
+			s.do(activate(cat, 0))
+			wantHealthDamage(t, s, victim, cat.ID, c.want)
+		})
+	}
+}
+
+func TestFR_ZON_004_HealthValueIsReadWhenTheStepResolves(t *testing.T) {
+	// Covers: SVY-R10, FR-ZON-004
+	s, cat, victim := healthScene(t, 20)
+	done := false
+	r := &recorder{}
+	r.onEvent = func(e Event) {
+		if e.Kind == "place" && !done {
+			done = true
+			cat.Damage += 2
+		}
+	}
+	s.g.obs = r
+	s.do(activate(cat, 0))
+	if !done {
+		t.Fatalf("setup: the ability was never placed on the stack")
+	}
+	if !s.alive(cat) {
+		t.Fatalf("setup: the structure should still be on the battlefield")
+	}
+	wantHealthDamage(t, s, victim, cat.ID, 5)
+}
+
+func TestFR_ZON_004_HealthValueUsesLastKnownCurrentHealth(t *testing.T) {
+	// Covers: SVY-R10, FR-ZON-004
+	cases := []struct {
+		name string
+		mods []Modifier
+		want int
+	}{
+		{"as is: 7 - 2", nil, 5},
+		{"+2 Maximum Health as it left: 9 - 2", []Modifier{{Layer: 5, MaxHealth: 2}}, 7},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			// The ability destroys its own source, then reads its last-known Current Health.
+			s, cat, victim := healthScene(t, 20,
+				ability.Step{Op: ability.OpKill, Subject: ability.SubjectSelf}, healthDamageStep)
+			cat.Damage = 2
+			cat.Modifiers = append(cat.Modifiers, c.mods...)
+			s.do(activate(cat, 0))
+			if s.alive(cat) {
+				t.Errorf("the structure is not on the battlefield after resolution")
+			}
+			wantHealthDamage(t, s, victim, cat.ID, c.want)
+		})
+	}
+}
+
+func TestFR_ZON_004_HealthValueIsTheSourcesNotTheTargets(t *testing.T) {
+	// Covers: SVY-R10
+	s, cat, victim := healthScene(t, 9)
+	cat.Damage = 1
+	victim.Damage = 4
+	s.do(activate(cat, 0))
+	evs := effectEvents(s.g, 0, EventDamage)
+	if len(evs) != 1 || evs[0].Raw != 6 {
+		t.Errorf("damage events %+v; want one of raw 6, the structure's Current Health, not the unit's 5 (SVY-R10)", evs)
+	}
+}

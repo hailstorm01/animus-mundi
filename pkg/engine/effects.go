@@ -444,7 +444,9 @@ func (g *Game) slotAssets(r *resolution, i int) []*Asset {
 // value reads v as a step resolves (SVY-R10), in resolution r. ValueSourceDone
 // is the count r.done holds for the step v.Back steps before this one (0 if out
 // of range), and ValueSourceHandSize is the size of the ability controller's
-// hand. With a nil dealer, source power is the source's effective
+// hand. ValueSourceHealth is the source's Current Health (FR-LAY-002, not
+// clamped), or its last-known Effective Maximum Health minus the damage it had
+// as it left (FR-ZON-004), else 0. With a nil dealer, source power is the source's effective
 // power if it is on the battlefield, else the effective power recorded as it left
 // (FR-ZON-004), else 0. With a chosen dealer it is that asset's current power,
 // never a last-known value (SVY-R27).
@@ -457,6 +459,14 @@ func (g *Game) value(r *resolution, v ability.Value, dealer *Asset) int {
 		return 0
 	case ability.ValueSourceHandSize:
 		return len(g.Players[r.it.Controller].Hand)
+	case ability.ValueSourceHealth:
+		if a := g.Asset(r.it.Source); a != nil {
+			return g.CurrentHealth(a)
+		}
+		if k, a := g.LastKnownEffective(r.it.Source), g.LastKnown(r.it.Source); k != nil && a != nil {
+			return k.MaxHealth - a.Damage
+		}
+		return 0
 	case ability.ValueSourcePower:
 	default:
 		return v.N
