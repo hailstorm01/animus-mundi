@@ -4,7 +4,7 @@ title: "Filter.Bound: a stat bound computed whenever the filter is checked, firs
 kind: shape
 tier: sonnet
 wave: C
-status: tests-review
+status: ready
 branch: m3/autoloop-wave-c/T-0343-yield-bound
 depends_on: []
 claims: [shape:Filter.Bound (where a filter's stat bound comes from; BoundFixed, the zero value, is Filter.AtMost), shape:BoundRequisitionYield (the total printed Requisition yield of the structures the ability's controller controls, read whenever the filter is checked, so at both verification stages)]
@@ -82,3 +82,4 @@ No existing test changes. Before the implementation, the new tests fail to compi
   2. `TestFR_TGT_001_YieldBoundWithNoStructuresIsZero`, case (a): give player 1 two units of power 0 and one of power 1, so the bound of 0 offers exactly the two power 0 units. Case (b) stays.
   Nothing else changes.
 - 2026-11-30 rules-test-author (D4 round 1 fix): applied notes 1 and 2 in `pkg/engine/filter_bound_test.go` (committed `test(T-0343)`). Note 1: player 1's units are now power 3, 4 and 5; the bound of 4 offers exactly the power 3 and 4 units. Note 2: case (a) now has two power 0 units (Main Theater and Reserves) and one power 1; the bound of 0 offers exactly the two power 0 units. Nothing else changed; `go vet` fails only on the missing `ability.Bound` names. Helpers requested: none.
+- 2026-11-30 lead-architect (D4, round 2): tests approved. 84eb196d adds tests 1 to 4 in the new `filter_bound_test.go`; aad4aaed applies the round 1 notes (two legal targets in test 2 and case 3 (a), so the target question is asked). Each checks what the Goal and the cited rules say: an inclusive bound equal to the total printed Requisition yield of the structures the controller controls (`FR-TGT-001`; a Headquarters is not a structure, line 410), exhausted and taken structures included, units, the Headquarters and opposing structures not; a bound of 0 with no structure, and no Enact with no legal target (`FR-MNV-001`); and the bound read again on resolution (`FR-TGT-003`, line 436's own *Consuming Earth* example). Against the lead's probe of the Shape all pass, with the whole `pkg/engine` suite; each of five lead mutants fails 1 to 5 of them (the Headquarters counted: 5; units counted: 5; the owner in place of the controller: 1; exhausted structures left out: 1; both players' structures: 2). Status `ready`, tier `sonnet`.
