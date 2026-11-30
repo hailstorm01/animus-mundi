@@ -4,7 +4,7 @@ title: "Filter.Bound: a stat bound computed whenever the filter is checked, firs
 kind: shape
 tier: sonnet
 wave: C
-status: tests
+status: tests-review
 branch: m3/autoloop-wave-c/T-0343-yield-bound
 depends_on: []
 claims: [shape:Filter.Bound (where a filter's stat bound comes from; BoundFixed, the zero value, is Filter.AtMost), shape:BoundRequisitionYield (the total printed Requisition yield of the structures the ability's controller controls, read whenever the filter is checked, so at both verification stages)]
@@ -76,3 +76,4 @@ No existing test changes. Before the implementation, the new tests fail to compi
 
 ## Log
 - 2026-11-30 lead-architect (wave C run, session 3): Written in full against `autoloop/m3-wave-c` 73ecfd60, wave C's second shape task (survey §2 row C, G10; G9 is T-0342, done). Board directives first (D2.0): nothing is `open: before` this task; #182 and #187 are the *Dread Manifestation*, *Sandstorm Lightbringer* and *Redlined Brawler* card tasks', and #198 (a ruling, asked before the *Cathedral of Self* card task) is not reached. No waiting trigger has fired (#6, #7: mode `serial`; #15 (2): no draw or end-of-turn hook; #71: no each-player effect; #91 (2): no cost on a mode; #106: no deck search; #142: no tuck; #183 (2): no pile round trip; #184: no `needsRework` row; #197: no *Gemstone Titan*). No existing equivalent: the one stat comparison is `withinStat`, which this task widens in place, and nothing sums yields (generating Requisition reads one asset's `Printed().ReqYield`, as the bound does). G10's strict bound read from the source (*Gemstone Titan*, wave G) is directive #199, in this commit (D2.4). FRD 02 line 309 gains `Bound` by sync handoff to `pm-frd-drafter` once this merges (not dispatched in a wave run, D7.7). The M2 design note's `Filter` line is updated in this commit. `main` has no commits the run branch lacks. Status `tests` on `m3/autoloop-wave-c/T-0343-yield-bound`, from `autoloop/m3-wave-c`.
+- 2026-11-30 rules-test-author: Wrote `pkg/engine/filter_bound_test.go` (committed `test(T-0343)`): `TestFR_TGT_001_YieldBoundOffersUnitsUpToTheTotalYield`, `TestFR_TGT_001_YieldBoundCountsOnlyTheStructuresYouControl`, `TestFR_TGT_001_YieldBoundWithNoStructuresIsZero` (two subtests), `TestFR_TGT_003_YieldBoundIsReadAgainOnResolution` (two subtests). Helpers requested: none (local helpers `earthManeuver`, `yieldStructure`, `boundDestroyed` live in the test file). `go vet` fails only on the missing `ability.Bound`/`BoundRequisitionYield`/`Filter.Bound`; `cardtown lint rules` passes. Cases left out: none.
