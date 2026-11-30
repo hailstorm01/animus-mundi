@@ -53,3 +53,4 @@ Completed task rows moved from [`../../BOARD.md`](../../BOARD.md). Each task's f
 | T-0340 | *All-Out War*: discard your hand, then +X power to a chosen allied asset, Scratch X, and Regroup every allied Scratch Company in Reserves (wave B card, #186 (3)) | done |
 | T-0341 | `givePaid`, `enactAsk` and `handOf` replace the per-Maneuver paid-enactment wrappers, and `trunUnit` gives way to `exhausted` (directive #196, wave C harness) | done |
 | T-0342 | `ValueSourceHealth`: a value that reads its source's Current Health, last-known once it has left (wave C shape G9) | done |
+| T-0343 | `Filter.Bound`: a stat bound computed at each filter check, first the total Requisition yield of your structures (wave C shape G10) | done |

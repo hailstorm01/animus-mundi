@@ -40,4 +40,3 @@ Active and queued tasks only. When a task reaches `done`, the lead moves its fil
 
 | id | title | status |
 | :--- | :--- | :--- |
-| T-0343 | Filter.Bound: a stat bound computed whenever the filter is checked, first the total Requisition yield of your structures (wave C G10, sonnet) | tests |
