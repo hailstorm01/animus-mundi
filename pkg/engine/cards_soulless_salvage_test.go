@@ -9,14 +9,6 @@ import (
 // Soulless Maneuver, R2 T2, "Return up to 2 chosen Mechanized cards from your
 // discard pile to your hand." Player 0 enacts; player 1 is the opponent.
 
-// isEnact gives player 0 Inspired Salvage with exactly R2 T2.
-func isEnact(s *scene) *Instance {
-	s.t.Helper()
-	inst := s.give(0, s.card("Inspired Salvage"))
-	s.setPool(0, 2, 2)
-	return inst
-}
-
 // isChoose installs a chooser for seat 0 that picks, in order, the options whose
 // Ref is one of the given pile instances, and records the decisions asked.
 func isChoose(s *scene, targets ...*Instance) {
@@ -73,7 +65,7 @@ func TestCard_InspiredSalvage_ReturnsTwoChosenMechanizedCards(t *testing.T) {
 	s := newScene(t)
 	piles := s.inDiscard(0, s.card("Brass Adjutant"), s.card("Shrike Scout Suits"), s.card("Sentinel Warsuit Core"))
 	a, b, rest := piles[0], piles[2], piles[1]
-	inst := isEnact(s)
+	inst := s.givePaid(0, s.card("Inspired Salvage"), 2, 2)
 	isChoose(s, a, b)
 	before := append([]*Instance(nil), s.g.Players[0].Hand...)
 	s.do(enactAction(inst))
@@ -108,7 +100,7 @@ func TestCard_InspiredSalvage_ChoosingOneReturnsOne(t *testing.T) {
 	// Covers: FR-TGT-002
 	s := newScene(t)
 	piles := s.inDiscard(0, s.card("Brass Adjutant"), s.card("Shrike Scout Suits"))
-	inst := isEnact(s)
+	inst := s.givePaid(0, s.card("Inspired Salvage"), 2, 2)
 	isChoose(s, piles[1])
 	s.do(enactAction(inst))
 	p := s.g.Players[0]
@@ -133,7 +125,7 @@ func TestCard_InspiredSalvage_ChoosingNoneReturnsNothing(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			s := newScene(t)
 			piles := s.inDiscard(0, s.card("Brass Adjutant"), s.card("Shrike Scout Suits"))
-			inst := isEnact(s)
+			inst := s.givePaid(0, s.card("Inspired Salvage"), 2, 2)
 			s.script(0, c.ans)
 			s.do(enactAction(inst))
 			p := s.g.Players[0]
@@ -157,7 +149,7 @@ func TestCard_InspiredSalvage_OnlyOwnMechanizedCardsOffered(t *testing.T) {
 	s.inDiscard(1, s.card("Shrike Scout Suits"))
 	s.put(0, ZoneMainTheater, s.card("Sentinel Warsuit Core"))
 	s.put(1, ZoneMainTheater, s.card("Sentinel Warsuit Core"))
-	inst := isEnact(s)
+	inst := s.givePaid(0, s.card("Inspired Salvage"), 2, 2)
 	s.script(0, Answer{Picks: []int{}})
 	s.do(enactAction(inst))
 	asks := s.asked(0)
@@ -178,7 +170,7 @@ func TestCard_InspiredSalvage_SameCardCannotBeChosenTwice(t *testing.T) {
 	// Covers: SVY-R11, FR-TGT-002
 	s := newScene(t)
 	piles := s.inDiscard(0, s.card("Brass Adjutant"), s.card("Shrike Scout Suits"))
-	inst := isEnact(s)
+	inst := s.givePaid(0, s.card("Inspired Salvage"), 2, 2)
 	isChoose(s, piles[0], piles[0])
 	before := append([]*Instance(nil), s.g.Players[0].Hand...)
 	s.do(enactAction(inst))
@@ -205,7 +197,7 @@ func TestCard_InspiredSalvage_EnactableWithNoMechanizedCard(t *testing.T) {
 	// Covers: SVY-R29, FR-TGT-002
 	check := func(t *testing.T, s *scene) {
 		t.Helper()
-		inst := isEnact(s)
+		inst := s.givePaid(0, s.card("Inspired Salvage"), 2, 2)
 		if !offersEnact(s.g, inst) {
 			t.Fatalf("an up-to slot never stops an Enact, even with no Mechanized card to choose (SVY-R29)")
 		}
@@ -239,7 +231,7 @@ func TestCard_InspiredSalvage_OneTargetLeftThePileTheOtherStillReturns(t *testin
 	s := newScene(t)
 	piles := s.inDiscard(0, s.card("Brass Adjutant"), s.card("Shrike Scout Suits"))
 	leaves, stays := piles[0], piles[1]
-	inst := isEnact(s)
+	inst := s.givePaid(0, s.card("Inspired Salvage"), 2, 2)
 	isChoose(s, leaves, stays)
 	moved := false
 	s.g.obs = &recorder{onEvent: func(e Event) {

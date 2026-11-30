@@ -35,9 +35,7 @@ func exhausted(a *Asset) *Asset {
 func readinessOptions(t *testing.T, s *scene, f ability.Filter) Decision {
 	t.Helper()
 	inst := s.give(0, readinessManeuver(f))
-	s.script(0, Answer{Picks: []int{0}})
-	s.do(enactAction(inst))
-	return targetAsk(t, s)
+	return enactAsk(t, s, inst, Answer{Picks: []int{0}})
 }
 
 func TestFR_TGT_001_ExhaustedCriterionOffersOnlyExhaustedAssets(t *testing.T) {

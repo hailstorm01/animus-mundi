@@ -14,18 +14,10 @@ import (
 	"animus-mundi/pkg/engine/ability"
 )
 
-// ffeEnact gives player 0 Fire for Effect with exactly R0 T4.
-func ffeEnact(s *scene) *Instance {
-	s.t.Helper()
-	inst := s.give(0, s.card("Fire for Effect"))
-	s.setPool(0, 0, 4)
-	return inst
-}
-
 // ffeResolve enacts Fire for Effect choosing target.
 func ffeResolve(s *scene, target *Asset) *Instance {
 	s.t.Helper()
-	inst := ffeEnact(s)
+	inst := s.givePaid(0, s.card("Fire for Effect"), 0, 4)
 	chooseAsset(s, target)
 	s.do(enactAction(inst))
 	return inst
@@ -217,7 +209,7 @@ func TestCard_FireForEffect_OneLegalTargetAsksNothing(t *testing.T) {
 	// Covers: FR-MOD-001
 	s := newScene(t)
 	foe := s.put(1, ZoneMainTheater, unit("Only", 1, 9, ability.Keywords{}))
-	inst := ffeEnact(s)
+	inst := s.givePaid(0, s.card("Fire for Effect"), 0, 4)
 	s.script(0)
 	s.do(enactAction(inst))
 	if n := len(s.asked(0)); n != 0 {
@@ -231,7 +223,7 @@ func TestCard_FireForEffect_TimeoutTakesTheFirstOption(t *testing.T) {
 	s := newScene(t)
 	foe := s.put(1, ZoneMainTheater, unit("Foe", 1, 9, ability.Keywords{}))
 	ally := s.put(0, ZoneMainTheater, unit("Ally", 1, 9, ability.Keywords{}))
-	inst := ffeEnact(s)
+	inst := s.givePaid(0, s.card("Fire for Effect"), 0, 4)
 	s.script(0, Answer{Timeout: true})
 	s.do(enactAction(inst))
 	s.wantDamage(ally, 1)
@@ -246,7 +238,7 @@ func TestCard_FireForEffect_NotEnactableWithAnEmptyMainTheater(t *testing.T) {
 	s := newScene(t)
 	s.put(0, ZoneReserves, unit("AllyRes", 1, 9, ability.Keywords{}))
 	s.put(1, ZoneReserves, unit("FoeRes", 1, 9, ability.Keywords{}))
-	inst := ffeEnact(s)
+	inst := s.givePaid(0, s.card("Fire for Effect"), 0, 4)
 	if offersEnact(s.g, inst) {
 		t.Errorf("with no asset in the Main Theater there is no legal target, so the Enact is not offered (SVY-R29)")
 	}
@@ -261,7 +253,7 @@ func TestCard_FireForEffect_TargetGoneStillGrants(t *testing.T) {
 	s := newScene(t)
 	foe := s.put(1, ZoneMainTheater, unit("Fleeting", 1, 9, ability.Keywords{}))
 	other := s.put(1, ZoneMainTheater, unit("Other", 1, 9, ability.Keywords{}))
-	inst := ffeEnact(s)
+	inst := s.givePaid(0, s.card("Fire for Effect"), 0, 4)
 	chooseAsset(s, foe)
 	r := &recorder{}
 	r.onEvent = func(e Event) {

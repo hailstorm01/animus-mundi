@@ -60,6 +60,15 @@ func targetAsk(t *testing.T, s *scene) Decision {
 	return out[0]
 }
 
+// enactAsk scripts a for player 0, enacts inst, and returns the one target
+// question put to seat 0.
+func enactAsk(t *testing.T, s *scene, inst *Instance, a Answer) Decision {
+	t.Helper()
+	s.script(0, a)
+	s.do(enactAction(inst))
+	return targetAsk(t, s)
+}
+
 // Covers: FR-MOD-001, FR-TGT-001, SVY-R3
 func TestCard_RogueFleshshaper_DeployAsksForAModeThenItsTarget(t *testing.T) {
 	b := newFleshBoard(t)

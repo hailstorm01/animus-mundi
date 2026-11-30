@@ -35,16 +35,6 @@ func dvAlliedSlot() []ability.Target {
 	return []ability.Target{{Filter: ability.Filter{Allegiance: ability.AllegianceAllied}}}
 }
 
-// dvHand empties player 0's hand and gives it n known vanilla cards.
-func dvHand(s *scene, n int) []*Instance {
-	s.g.Players[0].Hand = nil
-	out := make([]*Instance, n)
-	for i := range out {
-		out[i] = s.give(0, unit("Hand Card", 1, 1, ability.Keywords{}))
-	}
-	return out
-}
-
 // dvScratchCompanies counts p's face-down, Exhausted Scratch Companies in Reserves.
 func dvScratchCompanies(p *Player) int {
 	n := 0
@@ -66,7 +56,7 @@ func dvEnact(s *scene, e ability.Effect) *Instance {
 func TestFR_MOD_001_DiscardHandSizeDiscardsTheWholeHandUnasked(t *testing.T) {
 	// Covers: FR-MOD-001
 	s := newScene(t)
-	hand := dvHand(s, 3)
+	hand := s.handOf(0, 3)
 	foeHand := len(s.g.Players[1].Hand)
 	s.script(0)
 	s.script(1)
@@ -91,7 +81,7 @@ func TestFR_MOD_001_DiscardHandSizeDiscardsTheWholeHandUnasked(t *testing.T) {
 func TestFR_MOD_001_DiscardHandSizeWithAnEmptyHandDiscardsNothing(t *testing.T) {
 	// Covers: FR-MOD-001, FR-MNV-001
 	s := newScene(t)
-	dvHand(s, 0)
+	s.handOf(0, 0)
 	p := s.g.Players[0]
 	deck := len(p.Deck)
 	m := dvEnact(s, steps(dvDiscardHand(), ability.Step{Op: ability.OpDraw, Amount: dvBack(1)}))
@@ -107,7 +97,7 @@ func TestFR_LAY_001_DoneValueAddsThatMuchPower(t *testing.T) {
 	// Covers: FR-LAY-001, FR-LAY-003, SVY-R58
 	s := newScene(t)
 	u := s.put(0, ZoneMainTheater, unit("Warrior", 2, 9, ability.Keywords{}))
-	dvHand(s, 3)
+	s.handOf(0, 3)
 	chooseAsset(s, u)
 	dvEnact(s, ability.Effect{Targets: dvAlliedSlot(), Steps: []ability.Step{dvDiscardHand(), dvPlusDone(1)}})
 	s.wantPower(u, 5, "the three cards discarded are added to its power 2, not set")
@@ -120,7 +110,7 @@ func TestFR_KWD_002m_DoneValueReadsTheStepItNamesBack(t *testing.T) {
 	for _, c := range []struct{ back, want int }{{2, 2}, {1, 1}} {
 		s := newScene(t)
 		u := s.put(0, ZoneMainTheater, unit("Warrior", 2, 9, ability.Keywords{}))
-		dvHand(s, 2)
+		s.handOf(0, 2)
 		tops := s.onTop(0, vanilla("Top 1", "Top 2", "Top 3")...)
 		p := s.g.Players[0]
 		deck, before := len(p.Deck), dvScratchCompanies(p)
@@ -146,7 +136,7 @@ func TestFR_MNV_001_DoneValueOfASkippedStepIsZero(t *testing.T) {
 	e := steps(draw, dvScratchDone(1))
 
 	s := newScene(t)
-	dvHand(s, 1)
+	s.handOf(0, 1)
 	p := s.g.Players[0]
 	before := dvScratchCompanies(p)
 	dvEnact(s, e)
@@ -155,7 +145,7 @@ func TestFR_MNV_001_DoneValueOfASkippedStepIsZero(t *testing.T) {
 	}
 
 	s = newScene(t)
-	dvHand(s, 0)
+	s.handOf(0, 0)
 	p = s.g.Players[0]
 	before = dvScratchCompanies(p)
 	dvEnact(s, e)
@@ -168,7 +158,7 @@ func TestFR_TGT_003_DoneValueStillCountsWhenTheTargetIsGone(t *testing.T) {
 	// Covers: FR-TGT-003
 	s := newScene(t)
 	u := s.put(0, ZoneMainTheater, unit("Warrior", 2, 9, ability.Keywords{}))
-	hand := dvHand(s, 2)
+	hand := s.handOf(0, 2)
 	r := &recorder{}
 	r.onEvent = func(e Event) {
 		if e.Kind == "place" && e.Card == "Total War" && s.alive(u) {
