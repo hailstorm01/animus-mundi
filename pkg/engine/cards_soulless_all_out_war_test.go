@@ -15,31 +15,14 @@ import (
 
 const aowName = "All-Out War"
 
-// aowScene has the real Maneuver as player 0's only card in hand and the pool
-// at R3 T3.
-func aowScene(t *testing.T) (s *scene, m *Instance) {
+// aowScene gives player 0 a hand of n known cards, then the real Maneuver, and
+// sets the pool at R3 T3. It returns the n known cards.
+func aowScene(t *testing.T, n int) (s *scene, m *Instance, hand []*Instance) {
 	t.Helper()
 	s = newScene(t)
-	s.g.Players[0].Hand = nil
-	m = s.give(0, s.card(aowName))
-	s.setPool(0, 3, 3)
-	return s, m
-}
-
-// aowHand gives player 0 n known cards besides the Maneuver.
-func aowHand(s *scene, n int) []*Instance {
-	out := make([]*Instance, n)
-	for i := range out {
-		out[i] = s.give(0, unit("Hand Card", 1, 1, ability.Keywords{}))
-	}
-	return out
-}
-
-func aowDiscarded(t *testing.T, s *scene, m *Instance) {
-	t.Helper()
-	if !inDiscardPile(s.g.Players[0], m) {
-		t.Errorf("All-Out War goes to its owner's discard pile after resolving (FR-MNV-001)")
-	}
+	hand = s.handOf(0, n)
+	m = s.givePaid(0, s.card(aowName), 3, 3)
+	return s, m, hand
 }
 
 func aowNoHandAsk(t *testing.T, s *scene) {
@@ -73,9 +56,8 @@ func aowNewScratch(p *Player, before map[*Asset]bool) []*Asset {
 
 func TestCard_AllOutWar_DiscardsTheHandAndAddsThatMuchPower(t *testing.T) {
 	// Covers: SVY-R58, FR-LAY-001, FR-LAY-003, FR-MOD-001, FR-MNV-001
-	s, m := aowScene(t)
+	s, m, hand := aowScene(t, 3)
 	u := s.put(0, ZoneMainTheater, unit("Warrior", 2, 9, ability.Keywords{}))
-	hand := aowHand(s, 3)
 	chooseAsset(s, u)
 	s.do(enactAction(m))
 	p := s.g.Players[0]
@@ -87,7 +69,9 @@ func TestCard_AllOutWar_DiscardsTheHandAndAddsThatMuchPower(t *testing.T) {
 			t.Errorf("hand card %d is in its owner's discard pile (FR-MOD-001)", i)
 		}
 	}
-	aowDiscarded(t, s, m)
+	if !inDiscardPile(s.g.Players[0], m) {
+		t.Errorf("All-Out War goes to its owner's discard pile after resolving (FR-MNV-001)")
+	}
 	aowNoHandAsk(t, s)
 	s.wantPower(u, 5, "X is the 3 cards discarded, added to power 2; the Maneuver itself is not counted (SVY-R58)")
 	if p.Req != 0 || p.Tac != 0 {
@@ -99,8 +83,7 @@ func TestCard_AllOutWar_DiscardsTheHandAndAddsThatMuchPower(t *testing.T) {
 
 func TestCard_AllOutWar_ScratchesXAndRegroupsThem(t *testing.T) {
 	// Covers: FR-KWD-002m, FR-ZON-005, FR-KWD-002n, SVY-R3
-	s, m := aowScene(t)
-	aowHand(s, 2)
+	s, m, _ := aowScene(t, 2)
 	tops := s.onTop(0, vanilla("Top 1", "Top 2", "Top 3")...)
 	p := s.g.Players[0]
 	deck, from := len(p.Deck), len(s.g.Log)
@@ -144,7 +127,7 @@ func TestCard_AllOutWar_ScratchesXAndRegroupsThem(t *testing.T) {
 
 func TestCard_AllOutWar_RegroupsOnlyAlliedScratchCompaniesInReserves(t *testing.T) {
 	// Covers: FR-KWD-002n, SVY-R57, FR-TGT-001
-	s, m := aowScene(t)
+	s, m, _ := aowScene(t, 0)
 	p := s.g.Players[0]
 	r1, r2 := s.putScratch(0), s.putScratch(0)
 	ready := s.putScratch(0)
@@ -185,7 +168,7 @@ func TestCard_AllOutWar_RegroupsOnlyAlliedScratchCompaniesInReserves(t *testing.
 
 func TestCard_AllOutWar_EmptyHandAddsNothingAndScratchesNothing(t *testing.T) {
 	// Covers: FR-MOD-001, FR-MNV-001, SVY-R58
-	s, m := aowScene(t)
+	s, m, _ := aowScene(t, 0)
 	u := s.put(0, ZoneMainTheater, unit("Warrior", 2, 9, ability.Keywords{}))
 	p := s.g.Players[0]
 	deck, res := len(p.Deck), len(p.Reserves)
@@ -206,7 +189,7 @@ func TestCard_AllOutWar_EmptyHandAddsNothingAndScratchesNothing(t *testing.T) {
 
 func TestCard_AllOutWar_OffersEveryAlliedAssetAndAHeadquartersMayBeChosen(t *testing.T) {
 	// Covers: FR-TGT-001, SVY-R58
-	s, m := aowScene(t)
+	s, m, _ := aowScene(t, 2)
 	var want []*Asset
 	for pl := PlayerID(0); pl <= 1; pl++ {
 		main := s.put(pl, ZoneMainTheater, unit("Main", 1, 5, ability.Keywords{}))
@@ -217,7 +200,6 @@ func TestCard_AllOutWar_OffersEveryAlliedAssetAndAHeadquartersMayBeChosen(t *tes
 			want = append(want, s.g.Players[0].HQ, main, res, wall, sc)
 		}
 	}
-	aowHand(s, 2)
 	hq0 := s.g.Players[0].HQ
 	chooseAsset(s, hq0)
 	s.do(enactAction(m))
@@ -231,9 +213,8 @@ func TestCard_AllOutWar_OffersEveryAlliedAssetAndAHeadquartersMayBeChosen(t *tes
 
 func TestCard_AllOutWar_TargetGoneSkipsOnlyThePowerClause(t *testing.T) {
 	// Covers: FR-TGT-003
-	s, m := aowScene(t)
+	s, m, hand := aowScene(t, 2)
 	u := s.put(0, ZoneMainTheater, unit("Warrior", 2, 9, ability.Keywords{}))
-	hand := aowHand(s, 2)
 	s.onTop(0, vanilla("Top 1", "Top 2", "Top 3")...)
 	p := s.g.Players[0]
 	before := aowFaceDown(p)
@@ -267,12 +248,14 @@ func TestCard_AllOutWar_TargetGoneSkipsOnlyThePowerClause(t *testing.T) {
 			t.Errorf("new Scratch Company %d is Readied by the Regroup clause (FR-TGT-003)", i)
 		}
 	}
-	aowDiscarded(t, s, m)
+	if !inDiscardPile(s.g.Players[0], m) {
+		t.Errorf("All-Out War goes to its owner's discard pile after resolving (FR-MNV-001)")
+	}
 }
 
 func TestCard_AllOutWar_PaysThreeRequisitionAndThreeTactics(t *testing.T) {
 	// Covers: FR-MNV-001
-	s, m := aowScene(t)
+	s, m, _ := aowScene(t, 0)
 	s.setPool(0, 2, 3)
 	if offersEnact(s.g, m) {
 		t.Errorf("the Maneuver costs 3 Requisition: with R2 T3 the Enact is not offered (FR-MNV-001)")

@@ -102,14 +102,33 @@ func (s *scene) give(p PlayerID, c *Card) *Instance {
 	return inst
 }
 
+// givePaid gives p the card c, sets p's pool to req Requisition and tac
+// Tactics, and returns its hand instance. It doesn't enact or deploy, so a test
+// can script its choices first.
+func (s *scene) givePaid(p PlayerID, c *Card, req, tac int) *Instance {
+	s.t.Helper()
+	inst := s.give(p, c)
+	s.setPool(p, req, tac)
+	return inst
+}
+
 // deployPaid gives p the card c, sets p's pool to req Requisition and tac
 // Tactics, deploys it from hand to zone z, and returns its hand instance.
 func (s *scene) deployPaid(p PlayerID, c *Card, z Zone, req, tac int) *Instance {
 	s.t.Helper()
-	inst := s.give(p, c)
-	s.setPool(p, req, tac)
+	inst := s.givePaid(p, c, req, tac)
 	s.do(Action{Kind: ActDeploy, Player: p, Card: inst.ID, Zone: z})
 	return inst
+}
+
+// handOf empties p's hand and gives p n known vanilla cards.
+func (s *scene) handOf(p PlayerID, n int) []*Instance {
+	s.g.Players[p].Hand = nil
+	out := make([]*Instance, n)
+	for i := range out {
+		out[i] = s.give(p, unit("Hand Card", 1, 1, ability.Keywords{}))
+	}
+	return out
 }
 
 func (s *scene) do(a Action) {

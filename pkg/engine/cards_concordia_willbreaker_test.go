@@ -312,7 +312,7 @@ func TestCard_WillBreaker_FaceDownScratchDoesNothing(t *testing.T) {
 	top := s.onTop(0, s.card("Will Breaker"))
 	foe := s.put(1, ZoneMainTheater, wbUnit("Foe", 1, ability.Keywords{}))
 	s.script(0)
-	s.do(enactAction(glEnact(s)))
+	s.do(enactAction(s.givePaid(0, s.card("Growing Legion"), 0, 1)))
 	p := s.g.Players[0]
 	if !scratched(p, top[0]) || faceDownCount(p) != 1 {
 		t.Fatalf("setup: Will Breaker enters Reserves as a face-down Scratch Company (FR-ZON-005)")

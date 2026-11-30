@@ -181,7 +181,7 @@ func TestCard_HurricaneOutrigger_FaceDownScratchDoesNothing(t *testing.T) {
 	// Covers: FR-ZON-005
 	s := newScene(t)
 	s.onTop(0, s.card("Hurricane Outrigger"))
-	s.do(enactAction(glEnact(s)))
+	s.do(enactAction(s.givePaid(0, s.card("Growing Legion"), 0, 1)))
 	p := s.g.Players[0]
 	if n := faceDownCount(p); n != 1 {
 		t.Fatalf("setup: Scratch 1 makes one face-down Scratch Company, got %d", n)

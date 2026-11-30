@@ -12,29 +12,12 @@ import (
 	"animus-mundi/pkg/engine/ability"
 )
 
-// bidEnact gives player 0 Bring It Down with exactly R0 T1.
-func bidEnact(s *scene) *Instance {
-	s.t.Helper()
-	inst := s.give(0, s.card("Bring It Down"))
-	s.setPool(0, 0, 1)
-	return inst
-}
-
-// bidAsk enacts Bring It Down, picking the first option, and returns the one
-// target question put to seat 0.
-func bidAsk(t *testing.T, s *scene, inst *Instance) Decision {
-	t.Helper()
-	s.script(0, Answer{Picks: []int{0}})
-	s.do(enactAction(inst))
-	return targetAsk(t, s)
-}
-
 func TestCard_BringItDown_DealsTwoToTheChosenAsset(t *testing.T) {
 	// Covers: FR-MNV-001, FR-LAY-002
 	s := newScene(t)
 	hit := s.put(1, ZoneMainTheater, unit("Hit", 1, 5, ability.Keywords{}))
 	other := s.put(1, ZoneMainTheater, unit("Other", 1, 5, ability.Keywords{}))
-	inst := bidEnact(s)
+	inst := s.givePaid(0, s.card("Bring It Down"), 0, 1)
 	chooseAsset(s, hit)
 	s.do(enactAction(inst))
 	s.wantDamage(hit, 2)
@@ -60,8 +43,8 @@ func TestCard_BringItDown_OffersEveryNonScratchAsset(t *testing.T) {
 	wall := s.put(1, ZoneMainTheater, structure("FWall", 0, 5, ability.Keywords{}))
 	s.putScratch(0)
 	s.putScratch(1)
-	inst := bidEnact(s)
-	d := bidAsk(t, s, inst)
+	inst := s.givePaid(0, s.card("Bring It Down"), 0, 1)
+	d := enactAsk(t, s, inst, Answer{Picks: []int{0}})
 	wantOptions(t, d, "the four units, the structure and both Headquarters (Scratch Companies excluded)",
 		aRes, aMain, fRes, fMain, wall, s.g.Players[0].HQ, s.g.Players[1].HQ)
 }
@@ -75,8 +58,8 @@ func TestCard_BringItDown_UnitTurnedFaceDownNotOffered(t *testing.T) {
 		t.Fatalf("setup: the opposing unit should be face down (FR-ENT-103)")
 	}
 	up := s.put(1, ZoneMainTheater, unit("FaceUp", 1, 5, ability.Keywords{}))
-	inst := bidEnact(s)
-	d := bidAsk(t, s, inst)
+	inst := s.givePaid(0, s.card("Bring It Down"), 0, 1)
+	d := enactAsk(t, s, inst, Answer{Picks: []int{0}})
 	wantOptions(t, d, "a face-down unit is a Scratch Company and not offered; the face-up unit and both Headquarters are",
 		up, s.g.Players[0].HQ, s.g.Players[1].HQ)
 }
@@ -86,7 +69,7 @@ func TestCard_BringItDown_EnactableWithOnlyHeadquarters(t *testing.T) {
 	s := newScene(t)
 	s.putScratch(0)
 	s.putScratch(1)
-	inst := bidEnact(s)
+	inst := s.givePaid(0, s.card("Bring It Down"), 0, 1)
 	if !offersEnact(s.g, inst) {
 		t.Fatalf("a Headquarters is a legal non-Scratch asset, so the Enact is offered (SVY-R29)")
 	}
@@ -102,7 +85,7 @@ func TestCard_BringItDown_DamagesTheOpposingHeadquarters(t *testing.T) {
 	s := newScene(t)
 	hq1 := s.g.Players[1].HQ
 	before := s.g.CurrentHealth(hq1)
-	inst := bidEnact(s)
+	inst := s.givePaid(0, s.card("Bring It Down"), 0, 1)
 	chooseAsset(s, hq1)
 	s.do(enactAction(inst))
 	if got := s.g.CurrentHealth(hq1); got != before-2 {
@@ -117,7 +100,7 @@ func TestCard_BringItDown_LethalDamageKills(t *testing.T) {
 	// Covers: FR-LAY-002
 	s := newScene(t)
 	foe := s.put(1, ZoneMainTheater, unit("Frail", 1, 2, ability.Keywords{}))
-	inst := bidEnact(s)
+	inst := s.givePaid(0, s.card("Bring It Down"), 0, 1)
 	chooseAsset(s, foe)
 	s.do(enactAction(inst))
 	if s.alive(foe) {
@@ -132,14 +115,14 @@ func TestCard_BringItDown_ResistantAndArmorApply(t *testing.T) {
 	// Covers: FR-REP-004, FR-KWD-002k
 	s := newScene(t)
 	res := s.put(1, ZoneMainTheater, unit("Resistant", 1, 5, ability.Keywords{Resistant: 1}))
-	inst := bidEnact(s)
+	inst := s.givePaid(0, s.card("Bring It Down"), 0, 1)
 	chooseAsset(s, res)
 	s.do(enactAction(inst))
 	s.wantDamage(res, 1)
 
 	s2 := newScene(t)
 	arm := s2.put(1, ZoneMainTheater, unit("Armored", 1, 5, ability.Keywords{Armor: 1}))
-	inst2 := bidEnact(s2)
+	inst2 := s2.givePaid(0, s2.card("Bring It Down"), 0, 1)
 	chooseAsset(s2, arm)
 	s2.do(enactAction(inst2))
 	if arm.Armor != 0 {
@@ -153,8 +136,8 @@ func TestCard_BringItDown_WardedOpposingAssetNotOffered(t *testing.T) {
 	s := newScene(t)
 	foeWard := s.put(1, ZoneMainTheater, unit("FoeWard", 1, 5, ability.Keywords{Ward: true}))
 	allyWard := s.put(0, ZoneMainTheater, unit("AllyWard", 1, 5, ability.Keywords{Ward: true}))
-	inst := bidEnact(s)
-	d := bidAsk(t, s, inst)
+	inst := s.givePaid(0, s.card("Bring It Down"), 0, 1)
+	d := enactAsk(t, s, inst, Answer{Picks: []int{0}})
 	var foeOffered, allyOffered bool
 	for _, o := range d.Options {
 		foeOffered = foeOffered || o.Ref == foeWard.ID
@@ -173,7 +156,7 @@ func TestCard_BringItDown_TargetGoneDealsNothing(t *testing.T) {
 	s := newScene(t)
 	foe := s.put(1, ZoneMainTheater, unit("Fleeting", 1, 5, ability.Keywords{}))
 	other := s.put(1, ZoneMainTheater, unit("Other", 1, 5, ability.Keywords{}))
-	inst := bidEnact(s)
+	inst := s.givePaid(0, s.card("Bring It Down"), 0, 1)
 	chooseAsset(s, foe)
 	r := &recorder{}
 	r.onEvent = func(e Event) {
@@ -226,23 +209,6 @@ func acMech(name string) *Card {
 	return c
 }
 
-// acEnact gives player 0 Armored Charge with exactly R0 T3.
-func acEnact(s *scene) *Instance {
-	s.t.Helper()
-	inst := s.give(0, s.card("Armored Charge"))
-	s.setPool(0, 0, 3)
-	return inst
-}
-
-// acAsk enacts Armored Charge, picking the first option, and returns the one
-// target question put to seat 0.
-func acAsk(t *testing.T, s *scene, inst *Instance) Decision {
-	t.Helper()
-	s.script(0, Answer{Picks: []int{0}})
-	s.do(enactAction(inst))
-	return targetAsk(t, s)
-}
-
 func TestCard_ArmoredCharge_RegroupsHealsAndArmorsTheChosenUnit(t *testing.T) {
 	// Covers: FR-KWD-002n, FR-KWD-002d, FR-KWD-002k, FR-MNV-001
 	s := newScene(t)
@@ -250,7 +216,7 @@ func TestCard_ArmoredCharge_RegroupsHealsAndArmorsTheChosenUnit(t *testing.T) {
 	other := s.put(0, ZoneMainTheater, acMech("Other"))
 	chosen.Exhausted, chosen.Damage = true, 6
 	other.Exhausted, other.Damage = true, 3
-	inst := acEnact(s)
+	inst := s.givePaid(0, s.card("Armored Charge"), 0, 3)
 	chooseAsset(s, chosen)
 	from := len(s.g.Log)
 	s.do(enactAction(inst))
@@ -283,7 +249,7 @@ func TestCard_ArmoredCharge_ReadiedUnitMayBeChosenAndStillHealsAndArmors(t *test
 	tired := s.put(0, ZoneMainTheater, acMech("Tired"))
 	ready.Damage = 3
 	tired.Exhausted = true
-	inst := acEnact(s)
+	inst := s.givePaid(0, s.card("Armored Charge"), 0, 3)
 	chooseAsset(s, ready)
 	from := len(s.g.Log)
 	s.do(enactAction(inst))
@@ -315,7 +281,7 @@ func TestCard_ArmoredCharge_OffersOnlyAlliedMechanizedUnits(t *testing.T) {
 	s.put(1, ZoneMainTheater, acMech("FoeMech"))
 	s.putScratch(0)
 	s.putScratch(1)
-	d := acAsk(t, s, acEnact(s))
+	d := enactAsk(t, s, s.givePaid(0, s.card("Armored Charge"), 0, 3), Answer{Picks: []int{0}})
 	wantOptions(t, d, "only the two allied Mechanized units", mRes, mMain)
 }
 
@@ -334,7 +300,7 @@ func TestCard_ArmoredCharge_UnitTurnedFaceDownNotOffered(t *testing.T) {
 	if a := s.g.Asset(victim.ID); a == nil || !a.FaceDown {
 		t.Fatalf("setup: the allied unit should be face down (FR-ENT-103)")
 	}
-	d := acAsk(t, s, acEnact(s))
+	d := enactAsk(t, s, s.givePaid(0, s.card("Armored Charge"), 0, 3), Answer{Picks: []int{0}})
 	wantOptions(t, d, "a face-down unit is a Scratch Company, not Mechanized; the two face-up units are offered", up1, up2)
 }
 
@@ -344,7 +310,7 @@ func TestCard_ArmoredCharge_NeedsAnAlliedMechanizedUnit(t *testing.T) {
 	s.put(0, ZoneMainTheater, unit("Plain", 2, 8, ability.Keywords{}))
 	s.put(1, ZoneMainTheater, acMech("FoeMech"))
 	s.putScratch(0)
-	inst := acEnact(s)
+	inst := s.givePaid(0, s.card("Armored Charge"), 0, 3)
 	if offersEnact(s.g, inst) {
 		t.Fatalf("with no allied Mechanized unit the Enact is not offered (SVY-R29)")
 	}
@@ -359,7 +325,7 @@ func TestCard_ArmoredCharge_OneLegalUnitIsTakenUnasked(t *testing.T) {
 	s := newScene(t)
 	u := s.put(0, ZoneMainTheater, acMech("Only"))
 	u.Exhausted, u.Damage = true, 2
-	inst := acEnact(s)
+	inst := s.givePaid(0, s.card("Armored Charge"), 0, 3)
 	s.script(0)
 	s.do(enactAction(inst))
 	if n := len(targetAsks(s.asked(0))); n != 0 {
@@ -377,7 +343,7 @@ func TestCard_ArmoredCharge_AlliedWardedUnitIsOffered(t *testing.T) {
 	wc.Keywords.Ward = true
 	warded := s.put(0, ZoneMainTheater, wc)
 	plain := s.put(0, ZoneMainTheater, acMech("Plain"))
-	d := acAsk(t, s, acEnact(s))
+	d := enactAsk(t, s, s.givePaid(0, s.card("Armored Charge"), 0, 3), Answer{Picks: []int{0}})
 	wantOptions(t, d, "Ward stops only opponents, so an allied Warded unit is offered", warded, plain)
 }
 
@@ -388,11 +354,11 @@ func TestCard_ArmoredCharge_HealNeverGoesBelowZero(t *testing.T) {
 	whole := s.put(0, ZoneMainTheater, acMech("Whole"))
 	hurt.Damage = 2
 	chooseAsset(s, hurt)
-	s.do(enactAction(acEnact(s)))
+	s.do(enactAction(s.givePaid(0, s.card("Armored Charge"), 0, 3)))
 	s.wantDamage(hurt, 0)
 
 	chooseAsset(s, whole)
-	s.do(enactAction(acEnact(s)))
+	s.do(enactAction(s.givePaid(0, s.card("Armored Charge"), 0, 3)))
 	s.wantDamage(whole, 0)
 	if whole.Armor != 2 {
 		t.Errorf("an undamaged unit still gains Armor 2: got %d (FR-KWD-002d)", whole.Armor)
@@ -405,7 +371,7 @@ func TestCard_ArmoredCharge_ArmorAddsToPrintedArmorAndLasts(t *testing.T) {
 	core := s.put(0, ZoneReserves, s.card("Sentinel Warsuit Core"))
 	s.put(0, ZoneMainTheater, acMech("Other"))
 	chooseAsset(s, core)
-	s.do(enactAction(acEnact(s)))
+	s.do(enactAction(s.givePaid(0, s.card("Armored Charge"), 0, 3)))
 	if core.Armor != 4 {
 		t.Fatalf("printed Armor 2 plus 2 is Armor 4, got %d (FR-KWD-002k)", core.Armor)
 	}
@@ -431,7 +397,7 @@ func TestCard_ArmoredCharge_RegroupedUnitMayAttack(t *testing.T) {
 	if canAttack() {
 		t.Fatalf("precondition: an Exhausted unit is offered an attack")
 	}
-	inst := acEnact(s)
+	inst := s.givePaid(0, s.card("Armored Charge"), 0, 3)
 	s.script(0)
 	s.do(enactAction(inst))
 	if !canAttack() {
@@ -445,7 +411,7 @@ func TestCard_ArmoredCharge_TargetGoneDoesNothing(t *testing.T) {
 	gone := s.put(0, ZoneMainTheater, acMech("Fleeting"))
 	other := s.put(0, ZoneMainTheater, acMech("Other"))
 	other.Exhausted, other.Damage = true, 2
-	inst := acEnact(s)
+	inst := s.givePaid(0, s.card("Armored Charge"), 0, 3)
 	chooseAsset(s, gone)
 	r := &recorder{}
 	r.onEvent = func(e Event) {
@@ -486,7 +452,7 @@ func TestCard_ArmoredCharge_TimeoutTakesTheFirstOption(t *testing.T) {
 	a := s.put(0, ZoneMainTheater, acMech("A"))
 	b := s.put(0, ZoneMainTheater, acMech("B"))
 	a.Damage, b.Damage = 2, 2
-	inst := acEnact(s)
+	inst := s.givePaid(0, s.card("Armored Charge"), 0, 3)
 	s.script(0, Answer{Timeout: true})
 	s.do(enactAction(inst))
 	d := targetAsk(t, s)
@@ -531,29 +497,12 @@ func TestCard_ArmoredCharge_PaysThreeTactics(t *testing.T) {
 // Visionary's Insight: "Regroup up to one chosen exhausted allied asset." Cost 1
 // Requisition, 1 Tactics. Loaded from data/cards. Player 0 enacts.
 
-// viEnact gives player 0 Visionary's Insight with exactly R1 T1.
-func viEnact(s *scene) *Instance {
-	s.t.Helper()
-	inst := s.give(0, s.card("Visionary's Insight"))
-	s.setPool(0, 1, 1)
-	return inst
-}
-
-// viAsk enacts Visionary's Insight, choosing none, and returns the one target
-// question put to seat 0.
-func viAsk(t *testing.T, s *scene, inst *Instance) Decision {
-	t.Helper()
-	s.script(0, Answer{})
-	s.do(enactAction(inst))
-	return targetAsk(t, s)
-}
-
 func TestCard_VisionarysInsight_ReadiesTheChosenExhaustedAsset(t *testing.T) {
 	// Covers: FR-KWD-002n, FR-MNV-001
 	s := newScene(t)
 	chosen := exhausted(s.put(0, ZoneMainTheater, unit("Chosen", 2, 5, ability.Keywords{})))
 	other := exhausted(s.put(0, ZoneMainTheater, unit("Other", 2, 5, ability.Keywords{})))
-	inst := viEnact(s)
+	inst := s.givePaid(0, s.card("Visionary's Insight"), 1, 1)
 	chooseAsset(s, chosen)
 	from := len(s.g.Log)
 	s.do(enactAction(inst))
@@ -588,7 +537,7 @@ func TestCard_VisionarysInsight_OffersOnlyExhaustedAlliedAssets(t *testing.T) {
 	exhausted(s.put(1, ZoneMainTheater, unit("FoeUnit", 2, 5, ability.Keywords{})))
 	exhausted(s.put(1, ZoneMainTheater, structure("FoeWall", 0, 5, ability.Keywords{})))
 	exhausted(s.g.Players[1].HQ)
-	d := viAsk(t, s, viEnact(s))
+	d := enactAsk(t, s, s.givePaid(0, s.card("Visionary's Insight"), 1, 1), Answer{})
 	wantOptions(t, d, "exactly player 0's five Exhausted assets (SVY-R57)", res, main, wall, scratch, hq)
 	if d.Min != 0 || d.Max != 1 {
 		t.Errorf("Min %d, Max %d, want Min 0, Max 1: \"up to one\" (FR-TGT-002, SVY-R11)", d.Min, d.Max)
@@ -600,7 +549,7 @@ func TestCard_VisionarysInsight_ReadiesAnExhaustedStructureOrHeadquarters(t *tes
 	s := newScene(t)
 	wall := exhausted(s.put(0, ZoneMainTheater, structure("AllyWall", 0, 5, ability.Keywords{})))
 	hq := exhausted(s.g.Players[0].HQ)
-	inst := viEnact(s)
+	inst := s.givePaid(0, s.card("Visionary's Insight"), 1, 1)
 	chooseAsset(s, wall)
 	s.do(enactAction(inst))
 	if wall.Exhausted {
@@ -609,7 +558,7 @@ func TestCard_VisionarysInsight_ReadiesAnExhaustedStructureOrHeadquarters(t *tes
 	if !hq.Exhausted {
 		t.Errorf("the unchosen Headquarters was Readied")
 	}
-	inst2 := viEnact(s)
+	inst2 := s.givePaid(0, s.card("Visionary's Insight"), 1, 1)
 	chooseAsset(s, hq)
 	s.do(enactAction(inst2))
 	if hq.Exhausted {
@@ -622,7 +571,7 @@ func TestCard_VisionarysInsight_OneOptionIsStillAsked(t *testing.T) {
 	s := newScene(t)
 	only := exhausted(s.put(0, ZoneMainTheater, unit("Only", 2, 5, ability.Keywords{})))
 	s.put(0, ZoneMainTheater, unit("Fresh", 2, 5, ability.Keywords{}))
-	inst := viEnact(s)
+	inst := s.givePaid(0, s.card("Visionary's Insight"), 1, 1)
 	s.script(0, Answer{Picks: []int{0}})
 	s.do(enactAction(inst))
 	d := targetAsk(t, s)
@@ -640,7 +589,7 @@ func TestCard_VisionarysInsight_ChoosingNoneReadiesNothing(t *testing.T) {
 	s := newScene(t)
 	a := exhausted(s.put(0, ZoneMainTheater, unit("A", 2, 5, ability.Keywords{})))
 	b := exhausted(s.put(0, ZoneMainTheater, unit("B", 2, 5, ability.Keywords{})))
-	inst := viEnact(s)
+	inst := s.givePaid(0, s.card("Visionary's Insight"), 1, 1)
 	s.script(0, Answer{})
 	from := len(s.g.Log)
 	s.do(enactAction(inst))
@@ -668,7 +617,7 @@ func TestCard_VisionarysInsight_EnactableWithNoExhaustedAllyAndAsksNothing(t *te
 	s.put(0, ZoneMainTheater, structure("FreshWall", 0, 5, ability.Keywords{}))
 	s.g.Players[0].HQ.Exhausted = false
 	foe := exhausted(s.put(1, ZoneMainTheater, unit("FoeUnit", 2, 5, ability.Keywords{})))
-	inst := viEnact(s)
+	inst := s.givePaid(0, s.card("Visionary's Insight"), 1, 1)
 	if !offersEnact(s.g, inst) {
 		t.Fatalf("an up-to slot never stops the Enact, even with no Exhausted allied asset (SVY-R29)")
 	}
@@ -690,7 +639,7 @@ func TestCard_VisionarysInsight_TimeoutPicksNone(t *testing.T) {
 	s := newScene(t)
 	a := exhausted(s.put(0, ZoneMainTheater, unit("A", 2, 5, ability.Keywords{})))
 	b := exhausted(s.put(0, ZoneMainTheater, unit("B", 2, 5, ability.Keywords{})))
-	inst := viEnact(s)
+	inst := s.givePaid(0, s.card("Visionary's Insight"), 1, 1)
 	s.script(0, Answer{Timeout: true})
 	s.do(enactAction(inst))
 	targetAsk(t, s)
@@ -707,7 +656,7 @@ func TestCard_VisionarysInsight_TargetGoneDoesNothing(t *testing.T) {
 	s := newScene(t)
 	gone := exhausted(s.put(0, ZoneMainTheater, unit("Fleeting", 2, 5, ability.Keywords{})))
 	other := exhausted(s.put(0, ZoneMainTheater, unit("Other", 2, 5, ability.Keywords{})))
-	inst := viEnact(s)
+	inst := s.givePaid(0, s.card("Visionary's Insight"), 1, 1)
 	chooseAsset(s, gone)
 	r := &recorder{}
 	r.onEvent = func(e Event) {
@@ -755,7 +704,7 @@ func TestCard_VisionarysInsight_RegroupedUnitMayAttack(t *testing.T) {
 	if canAttack() {
 		t.Fatalf("precondition: an Exhausted unit is offered an attack")
 	}
-	inst := viEnact(s)
+	inst := s.givePaid(0, s.card("Visionary's Insight"), 1, 1)
 	chooseAsset(s, u)
 	s.do(enactAction(inst))
 	if !canAttack() {
