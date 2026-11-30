@@ -349,8 +349,9 @@ type Filter struct {
 	Other      bool           // excludes the ability's own source asset ("other")
 	Zone       Zone           // ZoneAny (zero) means any battlefield zone; ZoneDiscard means cards in a discard pile; else only assets in that zone
 	ZoneRef    ZoneRef        // ZoneRefNone (zero) means no source-relative zone criterion; else only assets in the zone the stack item locked (an aura: its source's current zone)
-	Stat       Stat           // StatNone (zero) means no stat criterion; else the entity's value of that stat must be AtMost or less
-	AtMost     int            // the bound of Stat ("power 3 or less" is StatPower, 3); means nothing while Stat is StatNone
+	Stat       Stat           // StatNone (zero) means no stat criterion; else the entity's value of that stat must be the bound (Bound) or less
+	AtMost     int            // the bound of Stat while Bound is BoundFixed ("power 3 or less" is StatPower, 3); means nothing while Stat is StatNone
+	Bound      Bound          // where the bound of Stat comes from: BoundFixed (zero) is AtMost; means nothing while Stat is StatNone
 	Readiness  Readiness      // ReadinessAny (zero) means any; else only battlefield assets in that state ("chosen exhausted unit", FR-TGT-001); a card in a pile or a deck has no readiness, so it is never read for one
 }
 
@@ -364,6 +365,15 @@ const (
 	StatPower                   // Combat Power
 	StatRequisition             // Requisition cost (FR-CRD-101)
 	StatMaxHealth               // Maximum Health (FR-LAY-002), not Current Health
+)
+
+// Bound is where a filter's stat bound comes from (Filter.Bound). It is read
+// every time the filter is checked, so at both verification stages (FR-TGT-003).
+type Bound int
+
+const (
+	BoundFixed            Bound = iota // the zero value: Filter.AtMost
+	BoundRequisitionYield              // the total printed Requisition yield of the structures the ability's controller controls ("the total Requisition yield of all structures you control"); a Headquarters is not a structure; AtMost is ignored
 )
 
 // ZoneRef is a zone criterion read against the zone a stack item locked, not

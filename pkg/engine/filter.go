@@ -37,16 +37,33 @@ func (g *Game) cardMeets(ctl PlayerID, src *Instance, f ability.Filter, inst *In
 	if f.Other && inst == src {
 		return false
 	}
-	if !withinStat(f, cardStat(f.Stat, inst.Card)) {
+	if !g.withinStat(ctl, f, cardStat(f.Stat, inst.Card)) {
 		return false
 	}
 	return matchesPrinted(ctl, f, inst.Owner, inst.Card)
 }
 
 // withinStat reports whether v meets f's stat criterion: true when f has none,
-// else v is f.AtMost or less.
-func withinStat(f ability.Filter, v int) bool {
-	return f.Stat == ability.StatNone || v <= f.AtMost
+// else v is the bound or less. The bound is read now (statBound), so a check at
+// resolution sees the bound of that moment (FR-TGT-003).
+func (g *Game) withinStat(ctl PlayerID, f ability.Filter, v int) bool {
+	return f.Stat == ability.StatNone || v <= g.statBound(ctl, f)
+}
+
+// statBound is the bound of f's Stat for an ability controlled by ctl: f.AtMost
+// for BoundFixed, else the total printed Requisition yield of the structures ctl
+// controls, readied or exhausted, in any zone (units and Headquarters don't count).
+func (g *Game) statBound(ctl PlayerID, f ability.Filter) int {
+	if f.Bound != ability.BoundRequisitionYield {
+		return f.AtMost
+	}
+	total := 0
+	for _, a := range g.Assets() {
+		if a.Controller == ctl && a.Printed().Type == TypeStructure {
+			total += a.Printed().ReqYield
+		}
+	}
+	return total
 }
 
 // cardStat is a card's printed value of s (FR-ZON-004); 0 for StatNone.
@@ -162,7 +179,7 @@ func (g *Game) matchesFilterAt(ctl PlayerID, src int, lock *LockedZone, f abilit
 	if !readinessMatches(f.Readiness, a) {
 		return false
 	}
-	if !withinStat(f, g.assetStat(f.Stat, a)) {
+	if !g.withinStat(ctl, f, g.assetStat(f.Stat, a)) {
 		return false
 	}
 	return matchesPrinted(ctl, f, a.Controller, a.Printed())
