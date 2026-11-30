@@ -4,7 +4,7 @@ title: "`givePaid`, `enactAsk` and `handOf` replace the per-Maneuver paid-enactm
 kind: harness
 tier: flash
 wave: C (board directive #196, open before the *Consuming Earth* card task; design note Deliverable 5)
-status: in-progress
+status: review
 branch: m3/autoloop-wave-c/T-0341-paid-enactment-setup
 depends_on: []
 claims: [func:scene.givePaid, func:enactAsk, func:scene.handOf]
@@ -169,10 +169,32 @@ Then run `go -C <worktree> tool task fmt`, and check every blob against the Inpu
 - Tests, all in `pkg/engine` (no non-test file changes): `scenario_test.go`, `cards_path_fleshshaper_test.go`, `cards_concordia_maneuvers_test.go`, `cards_concordia_nightmare_test.go`, `cards_concordia_outrigger_test.go`, `cards_concordia_willbreaker_test.go`, `cards_soulless_fire_for_effect_test.go`, `cards_soulless_salvage_test.go`, `cards_soulless_maneuvers_test.go`, `filter_readiness_test.go`, `cards_concordia_frostfire_test.go`, `cards_soulless_all_out_war_test.go`, `done_value_test.go`, `cards_concordia_tempest_runner_test.go`, `cards_concordia_enclave_test.go`. The card test files change only to delete a helper and update the references to it, so under the D2.4 move exception they don't count toward the four-file limit.
 
 ## Done When
-- [ ] Edits 1-8 are committed as the one `test(T-0341): …` commit, and all 15 blobs match the Inputs
-- [ ] Cases 1-5 hold, with their commands and results in the Log
-- [ ] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
-- [ ] `go tool task sim-compare -- autoloop/m3-wave-c` passes (starter and stress sims byte-identical to the run branch)
+- [x] Edits 1-8 are committed as the one `test(T-0341): …` commit, and all 15 blobs match the Inputs
+- [x] Cases 1-5 hold, with their commands and results in the Log
+- [x] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
+- [x] `go tool task sim-compare -- autoloop/m3-wave-c` passes (starter and stress sims byte-identical to the run branch)
 
 ## Log
 - 2026-11-30 lead-architect: Wrote the task from board directive #196 (structural review 18, finding 1), which the user put first in wave C, before the *Consuming Earth* card task. Harness, tier flash: three shared helpers in place of fourteen per-card ones, in 15 test files, with no non-test change. The lead dry-ran the edits (Inputs) and recorded the two decisions the directive's text leaves open (`deployPaid` calls `givePaid`; `aowScene` takes the hand size). Status `ready` on `m3/autoloop-wave-c/T-0341-paid-enactment-setup`, from `autoloop/m3-wave-c`. Once this task is `done`, #196 is `applied` and wave C's shape tasks begin (survey §2 row C: G9 to G14; #182 and #187 apply in their cards' tasks).
+- 2026-11-30 kernel-engineer: Applied Edits 1-8 across all 15 test files in `pkg/engine`:
+  - `scenario_test.go`: added `givePaid` and `handOf`, refactored `deployPaid` to call `givePaid`.
+  - `cards_path_fleshshaper_test.go`: added `enactAsk`.
+  - Deleted `glEnact` in `cards_concordia_maneuvers_test.go` and migrated callers across 4 files to `givePaid`.
+  - Deleted `ffeEnact` in `cards_soulless_fire_for_effect_test.go` and migrated callers to `givePaid`.
+  - Deleted `isEnact` in `cards_soulless_salvage_test.go` and migrated callers to `givePaid`.
+  - Deleted `bidEnact`, `bidAsk`, `acEnact`, `acAsk`, `viEnact`, `viAsk` in `cards_soulless_maneuvers_test.go` and migrated callers to `givePaid` and `enactAsk`.
+  - In `filter_readiness_test.go`, migrated `readinessOptions` to `enactAsk`.
+  - In `cards_concordia_frostfire_test.go`, migrated `fbScene` to `givePaid`, deleted `fbDiscarded`, and inlined the discard-pile assertions.
+  - In `cards_soulless_all_out_war_test.go`, updated `aowScene` to accept hand size and call `handOf` + `givePaid`, deleted `aowHand` and `aowDiscarded`, and inlined discard assertions.
+  - In `done_value_test.go`, deleted `dvHand` and migrated callers to `handOf`.
+  - Deleted `trunUnit` in `cards_concordia_tempest_runner_test.go` and migrated 34 callers in that file and `cards_concordia_enclave_test.go` to `exhausted(s.put(...))` or `s.put(...)`.
+  - All 15 blob hashes match the Inputs byte-for-byte: `scenario_test.go` (328f990), `cards_path_fleshshaper_test.go` (2c06722), `cards_concordia_maneuvers_test.go` (2ae476a), `cards_concordia_nightmare_test.go` (22754c9), `cards_concordia_outrigger_test.go` (1379771), `cards_concordia_willbreaker_test.go` (6b58b00), `cards_soulless_fire_for_effect_test.go` (ac241ac), `cards_soulless_salvage_test.go` (ee829d0), `cards_soulless_maneuvers_test.go` (a579bc3), `filter_readiness_test.go` (c811dc8), `cards_concordia_frostfire_test.go` (e425413), `cards_soulless_all_out_war_test.go` (2174621), `done_value_test.go` (c0f3df1), `cards_concordia_tempest_runner_test.go` (6b0d6ba), `cards_concordia_enclave_test.go` (c182538).
+  - Committed edits as `test(T-0341): givePaid, enactAsk and handOf replace the per-Maneuver paid-enactment wrappers, for directive 196` (15a1a708).
+  - Acceptance Cases & Done When verification:
+    - Case 1: `git grep -n -w -E 'glEnact|ffeEnact|bidEnact|isEnact|acEnact|viEnact|bidAsk|acAsk|viAsk|aowHand|dvHand|fbDiscarded|aowDiscarded|trunUnit' -- pkg cmd docs` exited with code 1 and no output (pass).
+    - Case 2: `git grep -n -w -e givePaid -- pkg/engine` returned 57 lines; `-e enactAsk` returned 10 lines; `-e handOf` returned 10 lines (pass).
+    - Case 3: `go test -list . ./pkg/engine/...` returned 1833 test names, matching the run branch. `go test ./...` passed.
+    - Case 4: `git diff --stat autoloop/m3-wave-c HEAD` lists only the 15 Allowed Files and the task file (16 files).
+    - Case 5: `go tool task sim-compare -- autoloop/m3-wave-c` passed with `[PASS] starter and stress sims match autoloop/m3-wave-c byte for byte, exit codes included`.
+    - Case 6: `go tool task check` passed cleanly (fmt-check, vet, all tests, cardtown lint --all).
+  - Status moved to `review`.
