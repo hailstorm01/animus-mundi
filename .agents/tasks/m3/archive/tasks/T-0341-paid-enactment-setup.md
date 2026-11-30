@@ -4,7 +4,7 @@ title: "`givePaid`, `enactAsk` and `handOf` replace the per-Maneuver paid-enactm
 kind: harness
 tier: flash
 wave: C (board directive #196, open before the *Consuming Earth* card task; design note Deliverable 5)
-status: review
+status: done
 branch: m3/autoloop-wave-c/T-0341-paid-enactment-setup
 depends_on: []
 claims: [func:scene.givePaid, func:enactAsk, func:scene.handOf]
@@ -198,3 +198,7 @@ Then run `go -C <worktree> tool task fmt`, and check every blob against the Inpu
     - Case 5: `go tool task sim-compare -- autoloop/m3-wave-c` passed with `[PASS] starter and stress sims match autoloop/m3-wave-c byte for byte, exit codes included`.
     - Case 6: `go tool task check` passed cleanly (fmt-check, vet, all tests, cardtown lint --all).
   - Status moved to `review`.
+- 2026-11-30 lead-architect: Review: **approved**, merged into `autoloop/m3-wave-c` as 6970534c, status `done`. Directive #196 is `applied`.
+  - Scope: 0055f4d9 and 941fc63c change only this file. 15a1a708 (`test(T-0341)`, the only code commit, as Commits asks) changes only the 15 test files under Allowed Files, and all 15 blobs are the lead's dry-run blobs. No non-test file changes. Case 1's grep for the fourteen old names exits 1 with no output: no alias or wrapper keeps one.
+  - Checks, re-run in a scratch worktree of the task branch: `go test -list . ./pkg/engine/...` gives 1833 tests, as on the run branch. The dry run's lead mutant (`givePaid` setting Tactics to 0) fails 76 tests on the same blobs.
+  - Gates: `go tool task check` exit 0; `go tool task sim` exit 0; `go tool task sim-compare -- autoloop/m3-wave-c` `[PASS]`.
