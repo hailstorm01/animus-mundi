@@ -21,6 +21,9 @@ type resolution struct {
 	chosen [][]*Asset
 	cards  [][]*Instance
 	done   []int
+	// at is the index of the step running now (set by runSteps), for a step
+	// that reads its neighbours (discardX).
+	at int
 	// lethal is how many assets each step made lethal so far, one entry per
 	// step (IfKilled, FR-LAY-002); only a damage step counts any.
 	lethal []int
@@ -63,6 +66,7 @@ func (g *Game) runSteps(r *resolution) {
 	defer g.askFor(g.SourceCard(r.it))()
 	for i, st := range r.it.Effect.Steps {
 		n := 0
+		r.at = i
 		r.lethal = append(r.lethal, 0)
 		if g.stepRuns(r, i, st) {
 			n = g.runStep(r, st)
@@ -343,12 +347,24 @@ func (g *Game) stepKill(r *resolution, st ability.Step) int {
 	return g.kill(g.stepAssets(r, st))
 }
 
+// discardX reports whether steps[i] is the X of "you may discard N. If you do,
+// Y": an OpDiscard whose next step has IfDone (SVY-R63, SVY-R14).
+func discardX(steps []ability.Step, i int) bool {
+	return steps[i].Op == ability.OpDiscard && i+1 < len(steps) && steps[i+1].IfDone
+}
+
 // stepDiscard has each step player discard Amount cards from their own hand
 // (discardFromHand): of their own choice, or with st.ControllerChooses of the
-// ability controller's choice. It returns how many cards they discarded.
+// ability controller's choice. It returns how many cards they discarded. A
+// discard X (discardX) is all or nothing: a player with fewer than Amount
+// cards discards none (SVY-R63); any other discard takes as many as it can.
 func (g *Game) stepDiscard(r *resolution, st ability.Step) int {
 	n, total := g.value(r, st.Amount, nil), 0
+	x := discardX(r.it.Effect.Steps, r.at)
 	for _, pid := range stepPlayers(r.it, st) {
+		if x && len(g.Players[pid].Hand) < n {
+			continue
+		}
 		chooser := pid
 		if st.ControllerChooses {
 			chooser = r.it.Controller
