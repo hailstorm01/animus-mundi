@@ -4,7 +4,7 @@ title: "One `chooseZone` asks a choice between battlefield zones, and the free d
 kind: harness
 tier: flash
 wave: C (ahead of G14, the chosen move destination, T-0349)
-status: in-progress
+status: review
 branch: m3/autoloop-wave-c/T-0348-one-choose-zone
 depends_on: []
 claims: [func:engine.chooseZone]
@@ -82,10 +82,22 @@ These are checks recorded in the Log, and the reviewer re-runs them. No new test
 - No test file.
 
 ## Done When
-- [ ] Edits 1 to 3 are committed as `refactor(engine): … (T-0348)`
-- [ ] Cases 1-5 hold, with their commands and results in the Log
-- [ ] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
-- [ ] `go tool task sim-compare -- autoloop/m3-wave-c` passes (starter and stress sims byte-identical to the run branch)
+- [x] Edits 1 to 3 are committed as `refactor(engine): … (T-0348)`
+- [x] Cases 1-5 hold, with their commands and results in the Log
+- [x] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
+- [x] `go tool task sim-compare -- autoloop/m3-wave-c` passes (starter and stress sims byte-identical to the run branch)
 
 ## Log
 - 2026-11-30 lead-architect (wave C run, session 8): Wrote the task. Board directives first (D2.0): #187 is `open: before` the *Sandstorm Lightbringer* and *Redlined Brawler* tasks, and only (1), G14, is left of it, which T-0349 (queued in this commit) applies. #182 is the *Dread Manifestation* card task's, and #198 (a ruling, asked before the *Cathedral of Self* card task) is not reached. This harness task goes ahead of T-0349 so that G14 doesn't write a zone choice a second time, as T-0329 went ahead of G4. Split from the shape under the D2 size rule: shape and helper together would touch five non-test files (`ability.go`, `cardload.go`, `placement.go`, `doc.go`, and `zones.go` with `freedeploy.go`). Harness, tier flash: a pure move with no shape change. The lead dry-ran the edits (Inputs). No waiting trigger has fired (#6, #7: mode `serial`; #15 (2): no draw or end-of-turn hook; #71: no each-player effect; #91 (2): no cost on a mode; #106: no deck search; #142: no tuck; #183 (2): no pile round trip; #184: no `needsRework` row; #197, #199: no *Gemstone Titan*). `main` has no commits the run branch lacks. Status `ready` on `m3/autoloop-wave-c/T-0348-one-choose-zone`, from `autoloop/m3-wave-c`.
+- 2026-11-30 kernel-engineer: Implemented T-0348.
+  - Search for reuse: verified no `chooseZone` helper existed in `pkg/engine` (`git grep -n "chooseZone" -- pkg` returned no matches). Checked `DecideZone` across `pkg/engine`: only `freedeploy.go:31` constructed a `DecideZone` decision (`choice.go` holds the declaration and `fallbackPicks` case; `doc.go:39` mentions it). Reused `(g *Game) choose` (`choice.go:122`) and `Zone.String()`.
+  - Changes: in `pkg/engine/zones.go`, added `(g *Game) chooseZone(p PlayerID, prompt string, zones []Zone) Zone` right after `battlefieldZone` and before `remove`. In `pkg/engine/freedeploy.go`, replaced the inline `DecideZone` decision in `stepDeployFree` with `g.chooseZone(r.it.Controller, "Choose the zone to deploy "+c.Name+" into", zones)` and updated `stepDeployFree`'s doc comment. In `pkg/engine/choice.go`, updated `DecideZone`'s comment on line 22. Resulting blob hashes match task `Inputs`: `zones.go` `91296f2`, `freedeploy.go` `36799a2`, `choice.go` `a27ed93`.
+  - Committed as `refactor(engine): one chooseZone asks a battlefield zone, and the free deploy calls it (T-0348)` (commit `a4644cc9`).
+  - Acceptance Cases:
+    1. `go test -list . ./pkg/engine/...`: 1861 test names before and after edits (`1860` in `pkg/engine` + `1` in `pkg/engine/cards`); `go test ./pkg/engine/...` passed.
+    2. `git grep -n "Kind: DecideZone" -- pkg/engine/zones.go pkg/engine/freedeploy.go`: found 1 line, `pkg/engine/zones.go:307` inside `chooseZone`.
+    3. `git grep -n "g.chooseZone(" -- pkg`: found 1 line, `pkg/engine/freedeploy.go:29`.
+    4. `git diff --stat autoloop/m3-wave-c HEAD`: listed only `.agents/tasks/m3/T-0348-one-choose-zone.md`, `pkg/engine/choice.go`, `pkg/engine/freedeploy.go`, and `pkg/engine/zones.go`.
+    5. `go tool task sim-compare -- autoloop/m3-wave-c`: `[PASS] starter and stress sims match autoloop/m3-wave-c byte for byte, exit codes included`.
+    6. `go tool task check`: passed (gofmt, `go vet`, all tests, and `cardtown lint --all` passed cleanly).
+  - Status moved to `review`.
