@@ -277,7 +277,12 @@ type Trigger struct {
 	// a self hook. Read only for HookAttacks so far; LoadCards rejects it on any other hook.
 	Watches bool
 	Watch   Filter
-	Effect  Effect
+	// Victim, read only for HookCombatKill, is what the kill must have destroyed: nil,
+	// the zero value, fires on any kill; set, the trigger fires only if the defender
+	// matches it, judged against the trigger's controller and source when the
+	// attacker's combat damage leaves the defender lethal (FR-CBT-002 Step 3).
+	Victim *Filter
+	Effect Effect
 
 	// MaxPerTurn limits how often this trigger fires each turn, per asset, so only for a battlefield trigger; no pile trigger prints a limit (FR-TRN-001);
 	// 0 means no limit. A firing whose clauses later fizzle still counts.
