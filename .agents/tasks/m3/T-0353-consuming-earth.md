@@ -4,7 +4,7 @@ title: "Consuming Earth: kill chosen opposing unit with power up to your structu
 kind: card
 tier: flash
 wave: C
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-c/T-0353-consuming-earth
 depends_on: [T-0343]
 claims: [card:Consuming Earth]
