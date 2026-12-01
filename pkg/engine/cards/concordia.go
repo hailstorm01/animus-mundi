@@ -30,6 +30,48 @@ var concordiaDefs = map[string]*ability.Def{
 			},
 		},
 	},
+	"Dread Manifestation": {
+		Text: []string{
+			"Whenever this unit attacks and kills another unit, you may move chosen unit in the Main Theater to its controller's Reserves.",
+			"Opposing units in the same zone have -2 power.",
+		},
+		Triggers: []ability.Trigger{
+			{
+				Hook:     ability.HookCombatKill,
+				Optional: true,
+				Victim:   &ability.Filter{Kinds: ability.KindUnit},
+				Effect: ability.Effect{
+					Targets: []ability.Target{
+						{
+							Filter: ability.Filter{
+								Kinds: ability.KindUnit,
+								Zone:  ability.ZoneMainTheater,
+							},
+						},
+					},
+					Steps: []ability.Step{
+						{
+							Op:      ability.OpMoveZone,
+							To:      ability.ZoneReserves,
+							Subject: ability.SubjectTarget,
+							Target:  0,
+						},
+					},
+				},
+			},
+		},
+		Statics: []ability.Static{
+			{
+				Kind: ability.StaticAura,
+				Filter: ability.Filter{
+					Allegiance: ability.AllegianceOpposing,
+					Kinds:      ability.KindUnit,
+					ZoneRef:    ability.ZoneRefSame,
+				},
+				Power: -2,
+			},
+		},
+	},
 	"Echoing Nightmare": {
 		Text: []string{"When this unit deploys, return chosen opposing unit in the Main Theater to its owner's hand. If a unit is returned this way, move this unit to the Main Theater."},
 		Triggers: []ability.Trigger{

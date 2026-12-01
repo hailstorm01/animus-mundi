@@ -46,7 +46,6 @@ var NotYetExecutable = []string{
 	"Comms Relay",
 	"Dolus Infusion",
 	"Dominator Warsuit",
-	"Dread Manifestation",
 	"Encampment",
 	"Field Mechanic",
 	"Flickering Ember",
