@@ -251,6 +251,12 @@ func TestLoadCards_WatchesOffAttacksRejected(t *testing.T) {
 	}}), "Test Unit", "Trigger.Watches")
 }
 
+func TestLoadCards_VictimOffCombatKillRejected(t *testing.T) {
+	wantLoadError(t, shapeDef(ability.Def{Triggers: []ability.Trigger{
+		{Hook: ability.HookAttacks, Victim: &ability.Filter{Kinds: ability.KindUnit}},
+	}}), "Test Unit", "Trigger.Victim")
+}
+
 func TestLoadCards_SplitOffAddArmorRejected(t *testing.T) {
 	wantLoadError(t, shapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{badSplit()}}}),
 		"Test Unit", "Step.Split")
