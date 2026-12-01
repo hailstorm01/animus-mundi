@@ -15,8 +15,8 @@ import (
 // returns how many it deployed (FR-TRN-003a, FR-CST-001). Only a supported Unit
 // or Structure card goes. The zone is st.To if it names one (FR-TRN-003a 2),
 // else the card's printed zone limited to Reserves and the Main Theater; with
-// both printed the controller chooses, Reserves listed first, and a timeout
-// takes Reserves (SVY-R43). A card printing neither is skipped. It enters
+// both printed the controller chooses (chooseZone), Reserves listed first, and
+// a timeout takes Reserves (SVY-R43). A card printing neither is skipped. It enters
 // through deployCard, so deploy triggers fire and it is not a move (SVY-R1).
 func (g *Game) stepDeployFree(r *resolution, st ability.Step) int {
 	n := 0
@@ -26,14 +26,7 @@ func (g *Game) stepDeployFree(r *resolution, st ability.Step) int {
 		if len(zones) == 0 {
 			continue
 		}
-		zone := zones[0]
-		if len(zones) == 2 {
-			d := Decision{Player: r.it.Controller, Kind: DecideZone, Prompt: "Choose the zone to deploy " + c.Name + " into", Min: 1, Max: 1,
-				Options: []Option{{Label: zones[0].String()}, {Label: zones[1].String()}}}
-			if picks := g.choose(d); len(picks) > 0 && picks[0] == 1 {
-				zone = zones[1]
-			}
-		}
+		zone := g.chooseZone(r.it.Controller, "Choose the zone to deploy "+c.Name+" into", zones)
 		g.takeCard(inst)
 		a := g.deployCard(inst, r.it.Controller, zone)
 		if st.Subject == ability.SubjectTarget {

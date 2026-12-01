@@ -295,6 +295,25 @@ func battlefieldZone(z ability.Zone) (Zone, bool) {
 	return 0, false
 }
 
+// chooseZone is the one place a player chooses a battlefield zone: p picks one
+// of zones, in the order listed, as a DecideZone. A single zone is taken
+// unasked, and a timeout or an invalid answer takes the first listed, so a
+// caller lists Reserves first when a timeout takes Reserves (SVY-R43). zones
+// must not be empty.
+func (g *Game) chooseZone(p PlayerID, prompt string, zones []Zone) Zone {
+	if len(zones) == 1 {
+		return zones[0]
+	}
+	d := Decision{Player: p, Kind: DecideZone, Prompt: prompt, Min: 1, Max: 1}
+	for _, z := range zones {
+		d.Options = append(d.Options, Option{Label: z.String()})
+	}
+	if picks := g.choose(d); len(picks) > 0 {
+		return zones[picks[0]]
+	}
+	return zones[0]
+}
+
 func remove[T comparable](s []T, v T) []T {
 	for i, x := range s {
 		if x == v {

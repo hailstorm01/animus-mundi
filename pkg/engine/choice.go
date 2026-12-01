@@ -19,7 +19,7 @@ const (
 	DecidePick                            // untargeted pick from the battlefield or a discard pile as a step resolves (SVY-R3, SVY-R14): not a target, so Ward and the targeting checks skip it; same fallback as DecideTarget
 	DecideReplacement                     // choose which of several replacements applies to one event (FR-REP-001, SVY-R23), asked of the affected asset's controller: same fallback as DecideTarget, the first source in fixed order (SVY-R16), a source's own replacements in listed (printed) order
 	DecideSearch                          // choose a card from your own deck (FR-DEK-001): must choose (SVY-R37), a deck inspection so no fast path; fallback takes the first listed, the top card (SVY-R38)
-	DecideZone                            // choose the zone a free-deployed card enters (FR-TRN-003a 1): fallback takes the first listed, Reserves (SVY-R43)
+	DecideZone                            // choose a battlefield zone through chooseZone, such as the zone a free-deployed card enters (FR-TRN-003a 1): fallback takes the first listed, which each caller lists as Reserves (SVY-R43)
 	DecideLook                            // a look at the top cards of your own deck (FR-MOD-001 §4): each option is a whole outcome; a deck inspection, so no fast path; fallback takes the first listed (SVY-R41, SVY-R42, SVY-R43)
 )
 
