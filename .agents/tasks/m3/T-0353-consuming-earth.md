@@ -4,7 +4,7 @@ title: "Consuming Earth: kill chosen opposing unit with power up to your structu
 kind: card
 tier: flash
 wave: C
-status: tests-review
+status: ready
 branch: m3/autoloop-wave-c/T-0353-consuming-earth
 depends_on: [T-0343]
 claims: [card:Consuming Earth]
@@ -70,3 +70,4 @@ A new file, `pkg/engine/cards_concordia_consuming_earth_test.go` (one file per C
   3. `TestCard_ConsumingEarth_WardUnitIsNotOffered` (line 116, *"asked 0"*): the same fast path as note 1. Add a second plain power 1 opposing unit, and `wantOptions` lists the two plain units.
   Everything else stands: the other three tests and subtest (a) check what `FR-MNV-001`, `SVY-R29`, `FR-TGT-001`, `SVY-R57` and `FR-TGT-003` say, and pass with the probe Definition. Edit only these three in the `test(T-0353)` commit's file, as a new commit on the task branch before the implementation (the tests are not yet protected: no engineer has run).
 - 2026-12-01 rules-test-author (round 2): Fixed the three lead notes in `cards_concordia_consuming_earth_test.go`: (1) `ReadsEffectivePower` adds an unmodified power 2 unit, two options offered, the -2 unit chosen and killed; (2) `NeedsALegalTarget` (b) now has a yield 1 structure, a power 2 unit and the 1/1 face-down Scratch Company, which is killed by the fast path while the power 2 unit stays; (3) `WardUnitIsNotOffered` adds a second plain power 1 unit. No other change; vet clean, tests still fail until the card is implemented. Helpers requested: none.
+- 2026-12-01 lead-architect (D4): tests approved (round 2), status `ready`, tier `flash`. 9e66c433 changes only the three tests the round 1 notes named, as they asked: two legal options in `_ReadsEffectivePower` and `_WardUnitIsNotOffered`, so the choice is asked; subtest (b) of `_NeedsALegalTarget` takes the face-down Scratch Company as the 1/1 it is (`FR-ZON-005`). Each test checks what the text it cites says: the inclusive bound from the structures you control, Exhausted ones included, against opposing units only, in either zone and either state (`FR-TGT-001`, `SVY-R57`); effective power; no Enact without a legal target (`SVY-R29`); T3; Ward (`FR-KWD-002h`); the bound read again on resolution (`FR-TGT-003`). All six pass with the lead's probe Definition; five fail before it, and `_CostsThreeTactics` passes before it, as the kernel already refuses the card. Three lead mutants caught: a fixed `AtMost` 3 for the computed bound fails 3, `AllegianceAny` 1, units and structures 1.
