@@ -4,7 +4,7 @@ title: "Piston Fist Prototype: Aggressive 9, and after it attacks it moves to yo
 kind: card
 tier: flash
 wave: C
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-c/T-0352-piston-fist-prototype
 depends_on: [T-0345]
 claims: [card:Piston Fist Prototype]
