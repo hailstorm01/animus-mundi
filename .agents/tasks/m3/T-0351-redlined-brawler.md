@@ -4,7 +4,7 @@ title: "Redlined Brawler: when it deploys, you may discard 2 cards; if you do, i
 kind: card
 tier: flash
 wave: C
-status: tests
+status: tests-review
 branch: m3/autoloop-wave-c/T-0351-redlined-brawler
 depends_on: [T-0346, T-0347]
 claims: [card:Redlined Brawler]
@@ -68,3 +68,4 @@ A new file, `pkg/engine/cards_soulless_brawler_test.go` (one file per Soulless c
 
 ## Log
 - 2026-12-01 lead-architect (wave C run, row 12's session): Written in full against `autoloop/m3-wave-c` bdbb2964, where every wave C shape (G9 to G14) is `done`, in the order the last row gave. `main` has no commits the run branch lacks. Board read (D2.0, and again before this commit): no directive is due here (#181, #182, #185 (4), #188 and #189 name other tasks; #198 is asked before the *Cathedral of Self* task), and no waiting trigger has fired: no each-player effect (#71), no cost on a mode (#91 (2)), no deck search (#106), no tuck (#142), no draw or end-of-turn hook (#15 (2)), no pile round trip (#183 (2): the card only puts cards into a pile), no `needsRework` row (#184; `git grep -i '"true"' data/cards` finds none), no *Gemstone Titan* (#197, #199), and the mode is still `serial` (#6, #7). Searched `pkg/engine` and the task archive: every part of the Definition exists (the optional `HookDeploy` trigger, T-0346's discard X with its placement check, T-0347's timeout, `OpMoveZone` on `SubjectSelf` with `IfDone` as *Echoing Nightmare* has it), so no kernel change and no duplicate. Lead probe of the Definition, since reverted: `go test ./pkg/cardcheck ./pkg/engine/cards`, `go tool task check`, `go tool task sim` (P0 58.5% / P1 39.5% / draws 2.0%, unchanged) and `go tool task sim-matrix` all exit 0. Status `tests` on `m3/autoloop-wave-c/T-0351-redlined-brawler`, from `autoloop/m3-wave-c`.
+- 2026-12-01 rules-test-author: Wrote `pkg/engine/cards_soulless_brawler_test.go`: TestCard_RedlinedBrawler_DeploysToReservesAsSevenSix, _DiscardsTwoAndMovesToTheMainTheater, _ChoosesWhichTwoToDiscard, _NotAskedWithFewerThanTwoCards (1 card, empty hand), _DecliningKeepsItInReserves (decline, timeout), _HandChoiceTimeoutDiscardsNothing, _TooFewCardsOnResolutionDiscardsNothing, _GoneBrawlerStillDiscards. Helpers requested: none (reused existing ones; file-local helpers rbStays, rbHandKept, rbOnPlace). Cases left out: none. `go vet ./pkg/engine` clean, gofmt clean, `cardtown lint rules` passes; all 8 tests fail now with "needs rules the kernel does not implement yet", as expected before the definition. Status `tests-review`.
