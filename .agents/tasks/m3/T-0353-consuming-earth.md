@@ -4,7 +4,7 @@ title: "Consuming Earth: kill chosen opposing unit with power up to your structu
 kind: card
 tier: flash
 wave: C
-status: tests
+status: tests-review
 branch: m3/autoloop-wave-c/T-0353-consuming-earth
 depends_on: [T-0343]
 claims: [card:Consuming Earth]
@@ -69,3 +69,4 @@ A new file, `pkg/engine/cards_concordia_consuming_earth_test.go` (one file per C
   2. `TestCard_ConsumingEarth_NeedsALegalTarget`, subtest (b) (line 87, *"Enact rejected"*): a face-down Scratch Company is a 1/1 unit (`FR-ZON-005`, `scratchFace` at `card.go:84-95`); `SVY-R59` makes only its costs 0. The task said power 0, which was wrong. As the corrected bullet says: player 0 controls a yield 1 structure, player 1 has a power 2 unit and the face-down Scratch Company; it is enacted (fast path), the Scratch Company is killed and the power 2 unit stays. Rename the subtest to match (power 1, not power 0).
   3. `TestCard_ConsumingEarth_WardUnitIsNotOffered` (line 116, *"asked 0"*): the same fast path as note 1. Add a second plain power 1 opposing unit, and `wantOptions` lists the two plain units.
   Everything else stands: the other three tests and subtest (a) check what `FR-MNV-001`, `SVY-R29`, `FR-TGT-001`, `SVY-R57` and `FR-TGT-003` say, and pass with the probe Definition. Edit only these three in the `test(T-0353)` commit's file, as a new commit on the task branch before the implementation (the tests are not yet protected: no engineer has run).
+- 2026-12-01 rules-test-author (round 2): Fixed the three lead notes in `cards_concordia_consuming_earth_test.go`: (1) `ReadsEffectivePower` adds an unmodified power 2 unit, two options offered, the -2 unit chosen and killed; (2) `NeedsALegalTarget` (b) now has a yield 1 structure, a power 2 unit and the 1/1 face-down Scratch Company, which is killed by the fast path while the power 2 unit stays; (3) `WardUnitIsNotOffered` adds a second plain power 1 unit. No other change; vet clean, tests still fail until the card is implemented. Helpers requested: none.
