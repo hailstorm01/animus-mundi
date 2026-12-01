@@ -4,7 +4,7 @@ title: "Redlined Brawler: when it deploys, you may discard 2 cards; if you do, i
 kind: card
 tier: flash
 wave: C
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-c/T-0351-redlined-brawler
 depends_on: [T-0346, T-0347]
 claims: [card:Redlined Brawler]
