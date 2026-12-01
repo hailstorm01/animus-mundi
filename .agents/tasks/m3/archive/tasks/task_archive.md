@@ -61,3 +61,4 @@ Completed task rows moved from [`../../BOARD.md`](../../BOARD.md). Each task's f
 | T-0348 | One `chooseZone` asks a choice between battlefield zones, and the free deploy calls it (wave C harness) | done |
 | T-0349 | A move's destination chosen on placement with the target (wave C shape G14, sonnet) | done |
 | T-0350 | *Sandstorm Lightbringer*: exhaust to move a chosen allied unit to the Main Theater or Reserves, the zone chosen on placement (wave C card) | done |
+| T-0351 | *Redlined Brawler*: when it deploys, you may discard 2 cards; if you do, it moves to the Main Theater (wave C card) | done |

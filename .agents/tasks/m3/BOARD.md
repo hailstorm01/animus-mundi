@@ -39,4 +39,3 @@ Active and queued tasks only. When a task reaches `done`, the lead moves its fil
 
 | id | title | status |
 | :--- | :--- | :--- |
-| [T-0351](T-0351-redlined-brawler.md) | *Redlined Brawler*: when it deploys, you may discard 2 cards; if you do, it moves to the Main Theater (wave C card) | tests |
