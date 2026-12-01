@@ -4,7 +4,7 @@ title: "Redlined Brawler: when it deploys, you may discard 2 cards; if you do, i
 kind: card
 tier: flash
 wave: C
-status: tests-review
+status: ready
 branch: m3/autoloop-wave-c/T-0351-redlined-brawler
 depends_on: [T-0346, T-0347]
 claims: [card:Redlined Brawler]
@@ -59,7 +59,7 @@ A new file, `pkg/engine/cards_soulless_brawler_test.go` (one file per Soulless c
 - Tests (the `test(T-0351)` commit only): `pkg/engine/cards_soulless_brawler_test.go` (new)
 
 ## Done When
-- [ ] The tests above are committed as `test(T-0351): …`, and the card tests fail before the implementation
+- [x] The tests above are committed as `test(T-0351): …`, and the card tests fail before the implementation
 - [ ] The card tests pass: `go test ./pkg/engine -run TestCard_RedlinedBrawler`
 - [ ] `go test ./pkg/cardcheck` passes with the name removed
 - [ ] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
@@ -72,3 +72,4 @@ A new file, `pkg/engine/cards_soulless_brawler_test.go` (one file per Soulless c
 - 2026-12-01 lead-architect (D4): tests returned (round 1), status `tests`. 0d2a18ad adds the eight tests under Tests; each checks what the text it cites says, and all eight pass with the lead's probe Definition, and fail before it. Four of five lead mutants are caught (no `IfDone` fails 4, not `Optional` 4, a discard of 1 5, `To: ZoneReserves` 2). Notes:
   1. A mutant moving every allied unit (`Subject: SubjectAll` with an allied-unit `Filter`) in place of `SubjectSelf` passes all eight, because no test has another allied unit on the battlefield. In `TestCard_RedlinedBrawler_DiscardsTwoAndMovesToTheMainTheater`, give player 0 another Readied unit in Reserves and one in the Main Theater before the deploy, and check that both stay where they are and that the one `EventMove` is the Brawler's (the Tests line above now says so). Change nothing else.
 - 2026-12-01 rules-test-author (round 2): Note 1 fixed. `TestCard_RedlinedBrawler_DiscardsTwoAndMovesToTheMainTheater` now puts another Readied vanilla unit in player 0's Reserves and one in the Main Theater before the deploy, and checks both stay in their zones, Readied (the one `EventMove` check is unchanged). Nothing else changed. `go vet`, gofmt and `cardtown lint rules` clean; all 8 tests still fail before the definition. Helpers requested: none. Status `tests-review`.
+- 2026-12-01 lead-architect (D4): tests approved (round 2), status `ready`, tier `flash`. 9cf2905a changes only `TestCard_RedlinedBrawler_DiscardsTwoAndMovesToTheMainTheater`, as note 1 asked: another Readied allied unit in Reserves and one in the Main Theater stay where they are. The round 1 mutant moving every allied unit now fails it, and all eight tests pass with the lead's probe Definition and fail before it. Each test checks what the text it cites says: `SVY-R9` (asked on placement; declined or timed out, nothing happens), `SVY-R14` (X on resolution, Y only if X was done, X not answered in time not done), `SVY-R63` (all or nothing on resolution, not asked or placed with fewer than 2 cards), `SVY-R49` with `FR-ZON-004` (a gone Brawler: X still done, Y does nothing), `FR-MOD-001` §1 (a hand of exactly 2 isn't asked) and `FR-TRN-003`, `FR-SET-004` (R6 T0, Reserves only, Readied).
