@@ -4,7 +4,7 @@ title: "Trigger.Victim: a combat-kill trigger fires only when the asset it kille
 kind: shape
 tier: sonnet
 wave: C
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-c/T-0344-combat-kill-victim
 depends_on: []
 claims: [shape:Trigger.Victim (HookCombatKill only: the filter the killed defender must match, judged against the trigger's controller and source when the attacker's combat damage leaves the defender lethal; nil fires on any kill)]
