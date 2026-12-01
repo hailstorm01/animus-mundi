@@ -40,4 +40,3 @@ Active and queued tasks only. When a task reaches `done`, the lead moves its fil
 
 | id | title | status |
 | :--- | :--- | :--- |
-| [T-0344](T-0344-combat-kill-victim.md) | `Trigger.Victim`: a combat-kill trigger fires only when the asset it killed matches a filter (wave C shape G11) | tests |
