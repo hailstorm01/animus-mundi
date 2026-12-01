@@ -40,4 +40,3 @@ Active and queued tasks only. When a task reaches `done`, the lead moves its fil
 
 | id | title | status |
 | :--- | :--- | :--- |
-| [T-0345](T-0345-after-attack-hook.md) | HookAfterAttack: an asset's trigger fires after its own Attack exchanges combat damage (wave C shape G12) | tests |

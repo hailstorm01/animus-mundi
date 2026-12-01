@@ -55,3 +55,4 @@ Completed task rows moved from [`../../BOARD.md`](../../BOARD.md). Each task's f
 | T-0342 | `ValueSourceHealth`: a value that reads its source's Current Health, last-known once it has left (wave C shape G9) | done |
 | T-0343 | `Filter.Bound`: a stat bound computed at each filter check, first the total Requisition yield of your structures (wave C shape G10) | done |
 | T-0344 | `Trigger.Victim`: a combat-kill trigger fires only when the asset it killed matches a filter (wave C shape G11) | done |
+| T-0345 | `HookAfterAttack`: an asset's trigger fires after its own Attack exchanges combat damage (wave C shape G12) | done |
