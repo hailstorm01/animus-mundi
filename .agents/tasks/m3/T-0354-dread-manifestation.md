@@ -4,7 +4,7 @@ title: "Dread Manifestation: when it attacks and kills another unit, you may mov
 kind: card
 tier: flash
 wave: C
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-c/T-0354-dread-manifestation
 depends_on: [T-0344]
 claims: [card:Dread Manifestation]
