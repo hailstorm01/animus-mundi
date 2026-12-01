@@ -149,6 +149,34 @@ var concordiaDefs = map[string]*ability.Def{
 			},
 		},
 	},
+	"Sandstorm Lightbringer": {
+		Text: []string{"Exhaust: Move chosen allied unit to the Main Theater or Reserves."},
+		Activated: []ability.Activated{
+			{
+				Costs: []ability.Cost{
+					{Kind: ability.CostExhaustSelf},
+				},
+				Effect: ability.Effect{
+					Targets: []ability.Target{
+						{
+							Filter: ability.Filter{
+								Allegiance: ability.AllegianceAllied,
+								Kinds:      ability.KindUnit,
+							},
+						},
+					},
+					Steps: []ability.Step{
+						{
+							Op:       ability.OpMoveZone,
+							Subject:  ability.SubjectTarget,
+							Target:   0,
+							ChooseTo: true,
+						},
+					},
+				},
+			},
+		},
+	},
 	"Seismic Instability": {
 		Text: []string{
 			"Deal 3 damage to all assets in the Main Theater.",
