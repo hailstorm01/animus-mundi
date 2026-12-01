@@ -62,7 +62,6 @@ var NotYetExecutable = []string{
 	"NO-AH-5",
 	"Natural Attunement",
 	"Piston Fist",
-	"Piston Fist Prototype",
 	"Popup Bunker",
 	"Rage's Wake",
 	"Railway Reinforcements",
