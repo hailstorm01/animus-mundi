@@ -63,3 +63,4 @@ Completed task rows moved from [`../../BOARD.md`](../../BOARD.md). Each task's f
 | T-0350 | *Sandstorm Lightbringer*: exhaust to move a chosen allied unit to the Main Theater or Reserves, the zone chosen on placement (wave C card) | done |
 | T-0351 | *Redlined Brawler*: when it deploys, you may discard 2 cards; if you do, it moves to the Main Theater (wave C card) | done |
 | T-0352 | *Piston Fist Prototype*: Aggressive 9, and after it attacks it moves to your Reserves (wave C card) | done |
+| T-0353 | *Consuming Earth*: kill chosen opposing unit with power up to your structures' total Requisition yield (wave C card) | done |
