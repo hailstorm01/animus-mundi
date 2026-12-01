@@ -100,6 +100,7 @@ IDs continue from the [M2 survey](m2_starter_set_ability_survey.md) §4, which e
 
 **Noted but unreachable** (defaults, no ruling needed for M3):
 - *Piston Fist Prototype*, when its Attack fizzles and it survives: no after-attack trigger. No card lets a defender leave in Step 2 while the attacker stays.
+- *Piston Fist Prototype*, destroyed in its own Attack: its after-attack trigger still fires, as combat-kill triggers do (`SVY-R56`), and its only clause, which moves itself, does nothing (`FR-ZON-004`). No card can tell the difference (T-0345).
 - *Gemstone Titan*, gone before its trigger resolves: its last-known power, as `SVY-R10`.
 - *Hurricane Outrigger*, deployed on an opponent's turn ("until the end of your turn"): nothing deploys a Concordia unit then. It is modeled as until end of turn.
 - *NO-AH-5*, gone before its ability resolves: the asset is killed and nothing is tucked. The killed card never enters a discard pile when it is tucked, so enter-discard abilities don't see it until the host leaves.
