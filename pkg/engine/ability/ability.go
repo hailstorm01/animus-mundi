@@ -481,7 +481,7 @@ const (
 	OpDiscard                    // its controller discards Amount cards of their choice from their own hand (FR-MOD-001 §1, §6; SVY-R16)
 	OpModifyStat                 // the Subject gets +Amount to Step.Stat (power, or Maximum Health) for Step.Until (Layer 5, FR-LAY-001, FR-LAY-002, FR-LAY-003)
 	OpKill                       // destroy the Subject at once, into its owner's discard pile (FR-LAY-002, FR-ZON-002); a Headquarters is skipped (no M2 card kills one)
-	OpMoveZone                   // move each Subject unit to Step.To, in its controller's battlefield, keeping its state (FR-ZON-002, FR-ZON-004). A unit already there, a Structure and a Headquarters don't move
+	OpMoveZone                   // move each Subject unit to Step.To, in its controller's battlefield, keeping its state (FR-ZON-002, FR-ZON-004); Step.ChooseTo chooses Step.To on placement (SVY-R62). A unit already there, a Structure and a Headquarters don't move
 	OpSearchDeck                 // its controller chooses a card from their deck, the rest is shuffled and the card goes to their hand (FR-DEK-001, SVY-R37, SVY-R38). An empty deck is still shuffled
 	OpDeployFree                 // put each Subject card, still in its discard pile, onto the battlefield for free under the ability's controller, with no stack item and no costs (FR-TRN-003a, FR-CST-001): into Step.To if set, else its printed zone, chosen by the controller when it prints both Reserves and the Main Theater (SVY-R43)
 	OpMorphScratch               // turn each Subject unit face down in place: it becomes the 1/1/1/1 Infantry Scratch Company whose only ability is Deploys Exhausted, and keeps its zone, controller, readiness, damage, Armor and Layer 5 modifiers (FR-ENT-103). A unit already face down, a Structure and a Headquarters are skipped
@@ -515,7 +515,7 @@ type Step struct {
 	Filter            Filter   // SubjectAll: which assets. SubjectPick: which assets, or which cards in a discard pile (Filter.InPile). OpLookTop: the card-level criteria a deployed card must meet
 	UpTo              int      // SubjectPick, OpLookTop: 0 picks exactly one; N > 0 picks up to N distinct entities (assets or cards), possibly none
 	Dealer            int      // OpDealDamage only. 0: the ability's source deals the damage. k > 0: the asset chosen for the exactly-one slot Effect.Targets[k-1] deals it, and ValueSourcePower reads that asset's power (SVY-R27)
-	To                Zone     // OpMoveZone: ZoneReserves or ZoneMainTheater, the unit's controller's. OpDeployFree: ZoneReserves or ZoneMainTheater overrides the card's printed Deployment Zones (FR-TRN-003a 2). OpLookTop: the same override
+	To                Zone     // OpMoveZone: ZoneReserves or ZoneMainTheater, the unit's controller's, or with ChooseTo chosen on placement. OpDeployFree: ZoneReserves or ZoneMainTheater overrides the card's printed Deployment Zones (FR-TRN-003a 2). OpLookTop: the same override
 	Keywords          Keywords // OpGrantKeyword only: the keywords granted
 	IfDone            bool     // runs only if the step just before it did at least one thing ("if you do", SVY-R14, SVY-R15)
 	ControllerChooses bool     // OpDiscard only: the ability's controller, not each step player, chooses the cards from each step player's hand; with SubjectOpponents the opponent's hand, revealed to the controller for the choice, so always asked even with one card (FR-MOD-001 §3, SVY-R50). False: each step player chooses from their own hand. LoadCards rejects it on any other op
@@ -524,6 +524,7 @@ type Step struct {
 	Until             Duration // OpModifyStat, OpGrantKeyword: how long the modifier lasts; the zero value is until end of turn
 	IfHandEmpty       bool     // runs only if the ability's controller has no cards in hand when the step resolves ("if you have no cards in hand")
 	IfKilled          bool     // runs only if the step just before it, an OpDealDamage step, made at least one asset it acted on lethal: its damage reduced that asset's Current Health to 0 or below, whether or not the death sweep then destroys it ("if the chosen unit is killed this way", FR-LAY-002). LoadCards rejects it anywhere else
+	ChooseTo          bool     // OpMoveZone only, with To ZoneAny: the ability's controller chooses To on placement, after the targets, between their Reserves and their Main Theater, both always offered, Reserves listed first so a timeout takes it (SVY-R62). LoadCards rejects it anywhere else
 }
 
 // DealerSlot returns the Effect.Targets index of the step's chosen dealer, and

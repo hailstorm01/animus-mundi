@@ -36,7 +36,7 @@
 //     neither asked nor placed (couldDoNothing, SVY-R48), as is one whose X is
 //     "discard N cards" (every later step IfDone) when its controller has fewer than N cards in hand (SVY-R63).
 //   - Per-seat Chooser decisions with timeout fallbacks (FR-MOD-001), including
-//     choosing from a hand, your own or an opponent's revealed one (DecideHand, SVY-R16, SVY-R50), and from your own deck (DecideSearch, SVY-R37, SVY-R38), the zone of a free deploy (DecideZone, SVY-R43) and a look at the top cards of your own deck (DecideLook, SVY-R41–SVY-R43).
+//     choosing from a hand, your own or an opponent's revealed one (DecideHand, SVY-R16, SVY-R50), and from your own deck (DecideSearch, SVY-R37, SVY-R38), the zone of a free deploy or of a move's destination (DecideZone, SVY-R43, SVY-R62) and a look at the top cards of your own deck (DecideLook, SVY-R41–SVY-R43).
 //     Each decision names the card whose Deploy, Maneuver or ability is being
 //     placed or resolved as it is asked, as both seats see it (Decision.Source,
 //     FR-ZON-005), from the scope askFor opens, and its match record carries

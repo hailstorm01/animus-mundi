@@ -118,6 +118,9 @@ func checkStepReads(steps []ability.Step) error {
 		if s.Split && (s.Op != ability.OpAddArmor || s.Subject != ability.SubjectPick || s.UpTo != 0 || s.Filter.InPile()) {
 			return fmt.Errorf("Step.Split is read only for OpAddArmor over SubjectPick assets with UpTo 0")
 		}
+		if s.ChooseTo && (s.Op != ability.OpMoveZone || s.To != ability.ZoneAny) {
+			return fmt.Errorf("Step.ChooseTo is read only for OpMoveZone with To ZoneAny")
+		}
 		if s.ControllerChooses && s.Op != ability.OpDiscard {
 			return fmt.Errorf("Step.ControllerChooses is read only for OpDiscard")
 		}
