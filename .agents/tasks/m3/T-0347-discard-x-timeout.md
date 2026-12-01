@@ -4,7 +4,7 @@ title: "A timed-out discard X choice discards nothing (wave C shape G13, part 2,
 kind: shape
 tier: sonnet
 wave: C
-status: tests
+status: tests-review
 branch: m3/autoloop-wave-c/T-0347-discard-x-timeout
 depends_on: [T-0346]
 claims: [shape:the discard X hand choice's timeout (FR-MOD-001 §6, SVY-R14, SVY-R63), shape:Decision.NoneOnTimeout (a decision whose timeout or invalid answer picks none, though a valid answer has Min picks)]
@@ -69,3 +69,4 @@ Before the implementation, tests 1 and 2 fail (today the fallback discards B and
 ## Log
 - 2026-11-30 lead-architect (wave C run, session 6): Queued with T-0346 (D2.4), in T-0346's commit. Written in full when T-0346 is `done`.
 - 2026-11-30 lead-architect (wave C run, session 7): Written in full against `autoloop/m3-wave-c` 973a701a, wave C's sixth shape task (survey §2 row C, G13 part 2; G9 to G12 and G13 part 1 are T-0342 to T-0346, done). Board directives first (D2.0): #187 is `open: before` the *Sandstorm Lightbringer* and *Redlined Brawler* tasks; (4)'s timeout test applies here, (1) in the G14 task. #182 is the *Dread Manifestation* card task's, and #198 (a ruling, asked before the *Cathedral of Self* card task) is not reached. No waiting trigger has fired (#6, #7: mode `serial`; #15 (2): no draw or end-of-turn hook; #71: no each-player effect; #91 (2): no cost on a mode; #106: no deck search; #142: no tuck; #183 (2): no pile round trip; #184: no `needsRework` row; #197, #199: no *Gemstone Titan*). No existing equivalent: an up-to choice also times out to none, but through `Min` 0, which a discard X can't use, because a valid answer must be exactly N; `NoneOnTimeout` is the one place that says a decision's timeout picks none while its answers need `Min` picks, and `handPick` replaces `upTo bool` rather than sitting beside it. The M2 design note's `Step` line gains the timeout in this commit. `main` has no commits the run branch lacks. Status `tests` on `m3/autoloop-wave-c/T-0347-discard-x-timeout`, from `autoloop/m3-wave-c`.
+- 2026-11-30 rules-test-author: Tests written at the end of `pkg/engine/discard_x_test.go` (plus a shared check, `wantDiscardXUntouched`): `TestFR_MOD_001_DiscardXTimeoutDiscardsNothing`, `TestFR_MOD_001_InvalidDiscardXAnswerDiscardsNothing` (two subtests: one pick, out-of-range pick), `TestFR_MOD_001_MandatoryDiscardTimeoutStillDiscardsTheNewest` (two subtests). The first two fail before the implementation (the fallback discards C and B, and Y Scratches 1); the third passes and pins the unchanged fallback. Helpers requested: none. Cases left out: none. `go vet` and `cardtown lint rules` pass.

@@ -140,3 +140,83 @@ func TestFR_TGT_001_MandatoryDiscardWithTooFewCardsDiscardsWhatItCan(t *testing.
 		s.wantScratches(0, 1, "the Scratch is not conditional on the discard (SVY-R63)")
 	})
 }
+
+// Tests for T-0347: a discard X whose hand choice times out, or is answered
+// invalidly, discards nothing (SVY-R14, SVY-R63); a discard that is no X keeps
+// the most-recently-added fallback (SVY-R16).
+
+// wantDiscardXUntouched checks that three cards stay in player 0's hand, the
+// discard pile is empty and Y did nothing.
+func wantDiscardXUntouched(s *scene, insts []*Instance) {
+	s.t.Helper()
+	p := s.g.Players[0]
+	for i, in := range insts {
+		if !inHand(p, in) {
+			s.t.Errorf("card %d stays in hand: the discard X selected none (SVY-R14, FR-MOD-001 sec. 6)", i)
+		}
+	}
+	if len(p.Discard) != 0 {
+		s.t.Errorf("player 0's discard pile is empty: got %v (SVY-R14)", discardNames(p))
+	}
+	s.wantScratches(0, 0, "X was not carried out, so Y does nothing (SVY-R14)")
+}
+
+func TestFR_MOD_001_DiscardXTimeoutDiscardsNothing(t *testing.T) {
+	// Covers: SVY-R14, SVY-R63
+	s, insts := discardScene(t, []string{"A", "B", "C"})
+	s.script(0, yes, Answer{Timeout: true})
+	s.iydDeploy(xThenScratch())
+	asks := s.asked(0)
+	if len(asks) != 2 || asks[0].Kind != DecideOptional || asks[1].Kind != DecideHand {
+		t.Fatalf("a 'you may' and then a hand decision are asked: got %d decisions (SVY-R63)", len(asks))
+	}
+	if asks[1].Min != 2 || asks[1].Max != 2 {
+		t.Errorf("the hand decision picks exactly 2: Min/Max = %d/%d (SVY-R63)", asks[1].Min, asks[1].Max)
+	}
+	wantDiscardXUntouched(s, insts)
+}
+
+func TestFR_MOD_001_InvalidDiscardXAnswerDiscardsNothing(t *testing.T) {
+	// Covers: SVY-R14, SVY-R63
+	for _, tc := range []struct {
+		name string
+		ans  Answer
+	}{
+		{"one pick for a discard of 2", Answer{Picks: []int{0}}},
+		{"an out-of-range pick", Answer{Picks: []int{0, 7}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, insts := discardScene(t, []string{"A", "B", "C"})
+			s.script(0, yes, tc.ans)
+			s.iydDeploy(xThenScratch())
+			wantDiscardXUntouched(s, insts)
+		})
+	}
+}
+
+func TestFR_MOD_001_MandatoryDiscardTimeoutStillDiscardsTheNewest(t *testing.T) {
+	// Covers: SVY-R16, SVY-R63
+	check := func(t *testing.T, s *scene, insts []*Instance) {
+		t.Helper()
+		p := s.g.Players[0]
+		if !inDiscardPile(p, insts[1]) || !inDiscardPile(p, insts[2]) {
+			t.Errorf("a timed-out discard that is no X discards the 2 most recently added cards, B and C: got %v (SVY-R16)", discardNames(p))
+		}
+		if !inHand(p, insts[0]) {
+			t.Errorf("A stays in hand (SVY-R16)")
+		}
+	}
+	t.Run("alone", func(t *testing.T) {
+		s, insts := discardScene(t, []string{"A", "B", "C"})
+		s.script(0, Answer{Timeout: true})
+		s.runDiscardSource(discardN(2))
+		check(t, s, insts)
+	})
+	t.Run("followed by a step that is not IfDone", func(t *testing.T) {
+		s, insts := discardScene(t, []string{"A", "B", "C"})
+		s.script(0, Answer{Timeout: true})
+		s.runDiscardSource(discardN(2), scratchN(1))
+		check(t, s, insts)
+		s.wantScratches(0, 1, "the Scratch is not conditional on the discard (SVY-R63)")
+	})
+}
