@@ -4,7 +4,7 @@ title: "HookAfterAttack: an asset's trigger fires after its own Attack exchanges
 kind: shape
 tier: sonnet
 wave: C
-status: tests
+status: tests-review
 branch: m3/autoloop-wave-c/T-0345-after-attack-hook
 depends_on: []
 claims: [shape:ability.HookAfterAttack (a self hook fired from the declared attacker at the end of combat Step 3, after both combat damage instances and before the death sweep; never on a fizzled Attack)]
@@ -75,3 +75,4 @@ No existing test changes. Before the implementation, the new test file fails to 
 
 ## Log
 - 2026-11-30 lead-architect (wave C run, session 5): Written in full against `autoloop/m3-wave-c` 5bad3515, wave C's fourth shape task (survey §2 row C, G12; G9 to G11 are T-0342 to T-0344, done). Board directives first (D2.0): nothing is `open: before` this task; #182 and #187 are the *Dread Manifestation*, *Sandstorm Lightbringer* and *Redlined Brawler* card tasks', and #198 (a ruling, asked before the *Cathedral of Self* card task) is not reached. No waiting trigger has fired (#6, #7: mode `serial`; #15 (2): no draw or end-of-turn hook; #71: no each-player effect; #91 (2): no cost on a mode; #106: no deck search; #142: no tuck; #183 (2): no pile round trip; #184: no `needsRework` row; #197, #199: no *Gemstone Titan*). No existing equivalent: no hook fires after an Attack's Step 3 (`HookAttacks` is Step 2, `HookCombatKill` only on a kill), and the new firer goes through the one `fireHook`, so no second gate path. *Piston Fist Prototype*'s definition stays in its card task: with it, `Allowed Files` would exceed four non-test files (D2.4). The survey's *"Noted but unreachable"* list gains the attacker-dies reading, and the M2 design note's `Hook` line gains the hook, in this commit. FRD 02's hook table gains `HookAfterAttack` by sync handoff to `pm-frd-drafter` once this merges (not dispatched in a wave run, D7.7). `main` has no commits the run branch lacks. Status `tests` on `m3/autoloop-wave-c/T-0345-after-attack-hook`, from `autoloop/m3-wave-c`.
+- 2026-11-30 rules-test-author: Wrote `pkg/engine/after_attack_test.go` with the six tests the Tests section names: `TestFR_CBT_002_AfterAttackTriggerResolvesAfterCombatDamage`, `..._FiresWhetherOrNotTheDefenderDies` (two subtests), `..._DoesNotFireWhenTheAttackFizzles`, `..._DoesNotFireForTheDefender`, `..._FiresWhenTheAttackerDiesInTheExchange`, and `TestFR_TRG_003_AfterAttackTriggerAndTheDefendersDeathTriggerAreAPNAP`. Also the file-local helper `afterAttackTrigger` and var `moveSelfToReserves`. Helpers requested: none. Cases left out: none. `go vet` fails only on the missing `ability.HookAfterAttack`; `cardtown lint rules` passes. Status `tests-review`.
