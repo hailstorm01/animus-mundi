@@ -40,4 +40,4 @@ Active and queued tasks only. When a task reaches `done`, the lead moves its fil
 
 | id | title | status |
 | :--- | :--- | :--- |
-| T-0347 | A timed-out discard X choice discards nothing (wave C shape G13, part 2) | queued |
+| T-0347 | A timed-out discard X choice discards nothing (wave C shape G13, part 2) | tests |
