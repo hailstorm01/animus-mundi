@@ -33,13 +33,42 @@ func (pl placement) stackItem(kind StackKind) *StackItem {
 
 // chooseOnPlacement chooses what e needs on placement, in rules order: its
 // modes first, if it has any, then the targets of the effect that leaves
-// (FR-MOD-001 §5, SVY-R3). It returns the effect the stack item resolves and
-// the chosen targets, one slice of Refs per target slot.
+// (FR-MOD-001 §5, SVY-R3), then the destination of each ChooseTo step
+// (SVY-R62). It returns the effect the stack item resolves, with those
+// destinations chosen, and the chosen targets, one slice of Refs per target slot.
 func (g *Game) chooseOnPlacement(pl placement, e ability.Effect) (ability.Effect, [][]int) {
 	if len(e.Modes) > 0 {
 		e = g.chooseModes(pl, e)
 	}
-	return e, g.chooseTargets(pl, e)
+	chosen := g.chooseTargets(pl, e)
+	return g.chooseDestinations(pl, e), chosen
+}
+
+// chooseDestinations asks pl's controller the zone of each ChooseTo step of e,
+// in step order, between Reserves and the Main Theater, Reserves first so a
+// timeout takes it (SVY-R62). It returns e unchanged when no step has ChooseTo,
+// and otherwise e with a copy of its steps whose chosen steps have To set: a
+// definition's Steps are never written to.
+func (g *Game) chooseDestinations(pl placement, e ability.Effect) ability.Effect {
+	var steps []ability.Step
+	for i, s := range e.Steps {
+		if !s.ChooseTo {
+			continue
+		}
+		if steps == nil {
+			steps = slices.Clone(e.Steps)
+		}
+		to := g.chooseZone(pl.controller, pl.label+": choose the zone to move to", []Zone{ZoneReserves, ZoneMainTheater})
+		if to == ZoneReserves {
+			steps[i].To = ability.ZoneReserves
+		} else {
+			steps[i].To = ability.ZoneMainTheater
+		}
+	}
+	if steps != nil {
+		e.Steps = steps
+	}
+	return e
 }
 
 // declare runs the declare sequence for an effect declared by a manual action,
