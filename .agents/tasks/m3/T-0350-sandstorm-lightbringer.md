@@ -4,7 +4,7 @@ title: "Sandstorm Lightbringer: exhaust to move a chosen allied unit to the Main
 kind: card
 tier: flash
 wave: C
-status: tests
+status: tests-review
 branch: m3/autoloop-wave-c/T-0350-sandstorm-lightbringer
 depends_on: [T-0349]
 claims: [card:Sandstorm Lightbringer]
@@ -70,3 +70,4 @@ A new file, `pkg/engine/cards_concordia_lightbringer_test.go` (one file per Conc
 
 ## Log
 - 2026-12-01 lead-architect (wave C run, row 11's session): Written in full against `autoloop/m3-wave-c` 33b80c54, where every wave C shape (G9 to G14, T-0342 to T-0349) is `done`. The first wave C card task, in the order the last row gave. `main` has no commits the run branch lacks. Board read (D2.0, and again before this commit): no directive is due here (#181, #182, #185 (4), #188 and #189 name other tasks; #198 is asked before the *Cathedral of Self* task), and no waiting trigger has fired: no each-player effect (#71), no cost on a mode (#91 (2)), no deck search (#106), no tuck (#142), no draw or end-of-turn hook (#15 (2)), no pile round trip (#183 (2)), no `needsRework` row (#184; `git grep -i '"true"' data/cards` finds none), no *Gemstone Titan* (#197, #199), and the mode is still `serial` (#6, #7). Searched `pkg/engine` and the task archive: every part of the Definition exists (`CostExhaustSelf`, the allied-unit slot, `OpMoveZone` with T-0349's `ChooseTo`), so no kernel change and no duplicate. Lead probe of the Definition, since reverted: `go test ./pkg/cardcheck ./pkg/engine/cards`, `go tool task check`, `go tool task sim` (P0 58.5% / P1 39.5% / draws 2.0%, unchanged) and `go tool task sim-matrix` all exit 0; `sim-compare` differs only in the stress logs, which now play the card. Status `tests` on `m3/autoloop-wave-c/T-0350-sandstorm-lightbringer`, from `autoloop/m3-wave-c`.
+- 2026-12-01 rules-test-author: Wrote pkg/engine/cards_concordia_lightbringer_test.go: TestCard_SandstormLightbringer_ DeploysToReservesAsOneFour, MovesAnAlliedUnitFromReservesToTheMainTheater, MovesAnAlliedUnitFromTheMainTheaterToReserves, MayMoveItself, OffersEveryAlliedUnitAndNothingElse, ChoosingTheUnitsOwnZoneMovesNothing (two subtests), ZoneTimeoutTakesReserves, ControlledUnitGoesToItsControllersReserves, NotOfferedWhileExhausted, TargetGoneMovesNothing. Helpers requested: none (reuses mdChooser, mdReserves, mdMain). Cases left out: none. go vet clean, lint rules passes, tests fail as expected (card not yet defined). Note: the Lightbringer is itself a legal target, so the target is asked whenever another allied unit exists.
