@@ -4,7 +4,7 @@ title: "One `chooseZone` asks a choice between battlefield zones, and the free d
 kind: harness
 tier: flash
 wave: C (ahead of G14, the chosen move destination, T-0349)
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-c/T-0348-one-choose-zone
 depends_on: []
 claims: [func:engine.chooseZone]
