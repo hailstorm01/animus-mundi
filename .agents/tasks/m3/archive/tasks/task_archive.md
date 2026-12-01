@@ -59,3 +59,4 @@ Completed task rows moved from [`../../BOARD.md`](../../BOARD.md). Each task's f
 | T-0346 | A discard X is all or nothing: "you may discard N. If you do" discards nothing with fewer than N cards, and isn't asked then (wave C shape G13, part 1) | done |
 | T-0347 | A timed-out discard X choice discards nothing: `Decision.NoneOnTimeout` and `handPick` (wave C shape G13, part 2) | done |
 | T-0348 | One `chooseZone` asks a choice between battlefield zones, and the free deploy calls it (wave C harness) | done |
+| T-0349 | A move's destination chosen on placement with the target (wave C shape G14, sonnet) | done |
