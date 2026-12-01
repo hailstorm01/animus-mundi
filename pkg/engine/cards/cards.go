@@ -71,7 +71,6 @@ var NotYetExecutable = []string{
 	"Reverberating Terror",
 	"Rift",
 	"Samsara, Living Tempest",
-	"Sandstorm Lightbringer",
 	"Screaming Palisade",
 	"Stardust Colossus",
 	"Tempest Surge",
