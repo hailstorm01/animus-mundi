@@ -4,7 +4,7 @@ title: "A move's destination chosen on placement with the target, Reserves or th
 kind: shape
 tier: sonnet
 wave: C
-status: tests
+status: tests-review
 branch: m3/autoloop-wave-c/T-0349-chosen-move-destination
 depends_on: [T-0348]
 claims: [shape:Step.ChooseTo (an OpMoveZone whose destination is chosen on placement, SVY-R62), func:engine.chooseDestinations]
@@ -82,3 +82,4 @@ No existing test changes. Before the implementation, the new test file fails to 
 ## Log
 - 2026-11-30 lead-architect (wave C run, session 8): Queued with T-0348 (D2.4), in T-0348's commit. Applies #187 (1), the last part of #187 left. Written in full when T-0348 is `done`.
 - 2026-11-30 lead-architect (wave C run, session 10): Written in full against `autoloop/m3-wave-c` eddd1eed (T-0348 `done`, merge 247ef3b1, gave `chooseZone`). Board directives first (D2.0): nothing is `open: before` this task but #187, whose part (1) it applies; #182 is the *Dread Manifestation* card task's, and #198 (a ruling, asked before the *Cathedral of Self* card task) is not reached. No waiting trigger has fired (#6, #7: mode `serial`; #15 (2): no draw or end-of-turn hook; #71: no each-player effect; #91 (2): no cost on a mode; #106: no deck search; #142: no tuck; #183 (2): no pile round trip; #184: no `needsRework` row; #197, #199: no *Gemstone Titan*). No existing equivalent: the zone is asked through the one `chooseZone`, and `chooseDestinations` copies the steps as `shiftSlots` does, writing nothing to a definition. M2 design note `Step` line updated in this commit. `main` has no commits the run branch lacks. Status `tests` on `m3/autoloop-wave-c/T-0349-chosen-move-destination`, from `autoloop/m3-wave-c`.
+- 2026-12-01 rules-test-author: Wrote `pkg/engine/move_destination_test.go` (started from an unverified draft left by a cut-off run, each test checked against the Tests section, FRD 01 lines 431 and 460). Tests: `TestFR_TGT_001_MoveDestinationIsAskedOnPlacementAfterTheTarget`, `TestFR_ZON_002_ChosenDestinationMovesTheUnit`, `TestFR_ZON_002_ChoosingTheUnitsOwnZoneMovesNothing`, `TestFR_MOD_001_MoveDestinationTimeoutTakesReserves`, `TestFR_TGT_001_MoveDestinationIsNotAskedAgainOnResolution`, `TestFR_TGT_001_EachPlacementChoosesItsOwnDestination`, `TestLoadCards_ChooseToIsReadOnlyOnAMove`. Helpers requested: none (local `mdChooser` etc. live in the test file). `go vet` fails only on the missing `Step.ChooseTo`; `cardtown lint rules` passes. Nothing left out. Note: test 1 reads zone option labels for "reserves"/"main".
