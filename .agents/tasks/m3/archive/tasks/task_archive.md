@@ -57,3 +57,4 @@ Completed task rows moved from [`../../BOARD.md`](../../BOARD.md). Each task's f
 | T-0344 | `Trigger.Victim`: a combat-kill trigger fires only when the asset it killed matches a filter (wave C shape G11) | done |
 | T-0345 | `HookAfterAttack`: an asset's trigger fires after its own Attack exchanges combat damage (wave C shape G12) | done |
 | T-0346 | A discard X is all or nothing: "you may discard N. If you do" discards nothing with fewer than N cards, and isn't asked then (wave C shape G13, part 1) | done |
+| T-0347 | A timed-out discard X choice discards nothing: `Decision.NoneOnTimeout` and `handPick` (wave C shape G13, part 2) | done |
