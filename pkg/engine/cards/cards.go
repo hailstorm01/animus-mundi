@@ -67,7 +67,6 @@ var NotYetExecutable = []string{
 	"Rage's Wake",
 	"Railway Reinforcements",
 	"Redline Infusion",
-	"Redlined Brawler",
 	"Reverberating Terror",
 	"Rift",
 	"Samsara, Living Tempest",
