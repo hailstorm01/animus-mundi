@@ -4,7 +4,7 @@ title: "Piston Fist Prototype: Aggressive 9, and after it attacks it moves to yo
 kind: card
 tier: flash
 wave: C
-status: tests
+status: tests-review
 branch: m3/autoloop-wave-c/T-0352-piston-fist-prototype
 depends_on: [T-0345]
 claims: [card:Piston Fist Prototype]
@@ -64,3 +64,4 @@ A new file, `pkg/engine/cards_soulless_piston_fist_test.go` (one file per Soulle
 
 ## Log
 - 2026-12-01 lead-architect (wave C run, row 13's session): Written in full against `autoloop/m3-wave-c` dc05b3ec, the next wave C card in the order the last row gave. `main` has no commits the run branch lacks. Board read (D2.0, and again before this commit): no directive is due here (#181, #182, #185 (4), #188 and #189 name other tasks; #198 is asked before the *Cathedral of Self* task), and no waiting trigger has fired: no each-player effect (#71), no cost on a mode (#91 (2)), no deck search (#106), no tuck (#142), no draw or end-of-turn hook (#15 (2): `HookAfterAttack` is a combat hook), no pile round trip (#183 (2)), no `needsRework` row (#184; `git grep -i '"true"' data/cards` finds none), no *Gemstone Titan* (#197, #199), and the mode is still `serial` (#6, #7). Searched `pkg/engine` and the task archive: every part of the Definition exists (the Aggressive keyword line, T-0345's `HookAfterAttack`, `OpMoveZone` on `SubjectSelf` into the controller's Reserves), so no kernel change and no duplicate. Lead probe of the Definition, since reverted: `go test ./pkg/cardcheck ./pkg/engine/cards`, `go tool task check`, `go tool task sim` (P0 58.5% / P1 39.5% / draws 2.0%, unchanged) and `go tool task sim-matrix` all exit 0. Status `tests` on `m3/autoloop-wave-c/T-0352-piston-fist-prototype`, from `autoloop/m3-wave-c`.
+- 2026-12-01 rules-test-author: Wrote `pkg/engine/cards_soulless_piston_fist_test.go` (six tests: `TestCard_PistonFistPrototype_DeploysToReservesAsOneNine`, `_CannotAttackFromReserves`, `_AttacksAtTenThenMovesToReserves`, `_MovesWhetherOrNotTheDefenderDies`, `_DestroyedInItsAttackDoesNotMove`, `_ControlledUnitGoesToItsControllersReserves`). Helpers requested: none. Cases left out: none. Before the implementation, four fail (deploy rejected as not executable, and no move to Reserves); `_CannotAttackFromReserves` and `_DestroyedInItsAttackDoesNotMove` pass already because they pin negatives the kernel already honors. `go vet ./pkg/engine` is clean; `cardtown lint rules` passes. Status `tests-review`.
