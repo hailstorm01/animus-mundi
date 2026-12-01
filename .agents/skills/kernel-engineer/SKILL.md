@@ -2,7 +2,7 @@
 name: kernel-engineer
 description: >-
   Kernel Engineer. Implements one build task in pkg/engine: makes the task's pre-written failing tests
-  pass inside the task's allowed files, without editing those tests. Runs on Gemini Flash (tier: flash,
+  pass inside the task's allowed files, without editing those tests. Runs on Gemini 4 Carbon (tier: flash,
   card tasks and simple primitives) or Sonnet (tier: sonnet, shape tasks). Use on @kernel-engineer
   T-NNNN, or when lead-architect moves a task to status `ready` or `changes`.
 ---

@@ -51,7 +51,7 @@ cardtown lint --all                                            # every linter
 
 ## How Work Gets Done
 
-Each milestone is built by an agent task loop. The lead architect (Opus) writes tasks in `.agents/tasks/<milestone>/` and reviews every change. A rules test author writes the failing tests from FRD 01, without reading the engine code. A kernel engineer (Sonnet or Gemini Flash) makes them pass. Each task merges into the integration branch once `go tool task check` passes. The current milestone's [`BOARD.md`](.agents/tasks/m3/BOARD.md) holds the task list and the owner's directives for the lead. The loop runs **one task per human prompt**, except in a wave run (`go tool task wave-run`), which opens one fresh lead session per task on an `autoloop/` branch that only the user merges. Persona instructions are in `.agents/skills/`, and routing and guard rails are in `.agents/rules/AGENTS.md`.
+Each milestone is built by an agent task loop. The lead architect (Opus) writes tasks in `.agents/tasks/<milestone>/` and reviews every change. A rules test author writes the failing tests from FRD 01, without reading the engine code. A kernel engineer (Sonnet or Gemini 4 Carbon) makes them pass. Each task merges into the integration branch once `go tool task check` passes. The current milestone's [`BOARD.md`](.agents/tasks/m3/BOARD.md) holds the task list and the owner's directives for the lead. The loop runs **one task per human prompt**, except in a wave run (`go tool task wave-run`), which opens one fresh lead session per task on an `autoloop/` branch that only the user merges. Persona instructions are in `.agents/skills/`, and routing and guard rails are in `.agents/rules/AGENTS.md`.
 
 ## Repository Structure
 
