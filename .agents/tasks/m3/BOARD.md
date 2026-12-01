@@ -39,4 +39,3 @@ Active and queued tasks only. When a task reaches `done`, the lead moves its fil
 
 | id | title | status |
 | :--- | :--- | :--- |
-| [T-0350](T-0350-sandstorm-lightbringer.md) | *Sandstorm Lightbringer*: exhaust to move a chosen allied unit to the Main Theater or Reserves (wave C card) | tests |
