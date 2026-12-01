@@ -4,7 +4,7 @@ title: "Trigger.Victim: a combat-kill trigger fires only when the asset it kille
 kind: shape
 tier: sonnet
 wave: C
-status: tests
+status: tests-review
 branch: m3/autoloop-wave-c/T-0344-combat-kill-victim
 depends_on: []
 claims: [shape:Trigger.Victim (HookCombatKill only: the filter the killed defender must match, judged against the trigger's controller and source when the attacker's combat damage leaves the defender lethal; nil fires on any kill)]
@@ -83,3 +83,4 @@ No other existing test changes. Before the implementation, the test files fail t
 
 ## Log
 - 2026-11-30 lead-architect (wave C run, session 4): Written in full against `autoloop/m3-wave-c` 3fd90f9f, wave C's third shape task (survey §2 row C, G11; G9 and G10 are T-0342 and T-0343, done). Board directives first (D2.0): nothing is `open: before` this task; #182 and #187 are the *Dread Manifestation*, *Sandstorm Lightbringer* and *Redlined Brawler* card tasks', and #198 (a ruling, asked before the *Cathedral of Self* card task) is not reached. No waiting trigger has fired (#6, #7: mode `serial`; #15 (2): no draw or end-of-turn hook; #71: no each-player effect; #91 (2): no cost on a mode; #106: no deck search; #142: no tuck; #183 (2): no pile round trip; #184: no `needsRework` row; #197, #199: no *Gemstone Titan*). No existing equivalent: no trigger reads the combat-kill defender, and the gate reuses `matchesFilterAt` as the `Watch` gate does, inside the one `fireHook`, so no second gate path. `Victim` is a pointer so that `checkShapeReads` can tell it is set (a `Filter` holds a slice and can't be compared with its zero value). FRD 02 lines 173 and 199 gain `Victim` by sync handoff to `pm-frd-drafter` once this merges (not dispatched in a wave run, D7.7). The M2 design note's `Trigger` and `checkShapeReads` lines are updated in this commit. `main` has no commits the run branch lacks. Status `tests` on `m3/autoloop-wave-c/T-0344-combat-kill-victim`, from `autoloop/m3-wave-c`.
+- 2026-11-30 rules-test-author: Wrote tests 1-6 as specified. New file pkg/engine/combat_kill_victim_test.go: TestFR_CBT_002_CombatKillVictimFilterFiresOnAMatchingKill, ...SkipsAKillItDoesNotMatch, ...ReadsTheDefendersStats (two subtests), ...AllegianceIsRelativeToTheTriggersController, TestFR_TRN_001_CombatKillVictimMismatchDoesNotCountTowardMaxPerTurn. card_test.go: TestLoadCards_VictimOffCombatKillRejected. Authorized edit: decision_source_trigger_test.go fireHook call gains a fourth nil. Helpers requested: none. Cases left out: none. go vet fails only on the missing Trigger.Victim field; cardtown lint rules passes. Status tests-review.
