@@ -1,0 +1,266 @@
+package engine
+
+import "testing"
+
+// Tests for T-0351: Redlined Brawler (unit, Specialist, R6 T0, 7/6, Reserves):
+// "When this unit deploys, you may discard 2 cards. If you do, move this unit
+// to the Main Theater." The real card is loaded from data/cards. Player 0
+// deploys it from hand to Reserves with R6 T0 and is the active player. A hand
+// set with handOf is set before the Brawler is given, so it never counts the
+// Brawler, which has left the hand when its trigger is placed.
+
+// rbStays fails unless the Brawler is still in player 0's Reserves and no move
+// is logged.
+func rbStays(t *testing.T, s *scene, c *Card, why string) {
+	t.Helper()
+	a := assetOf(s.g, c)
+	if a == nil || a.Zone != ZoneReserves || !inAssets(s.g.Players[0].Reserves, a) || inAssets(s.g.Theater, a) {
+		t.Errorf("the Brawler stays in player 0's Reserves: %s (SVY-R14)", why)
+	}
+	if n := len(eventsOfKind(s.g.Log, EventMove)); n != 0 {
+		t.Errorf("no move is logged: %s, got %d (SVY-R14)", why, n)
+	}
+}
+
+// rbHandKept fails unless every card is still in player 0's hand and the
+// discard pile is empty.
+func rbHandKept(t *testing.T, s *scene, insts []*Instance, why string) {
+	t.Helper()
+	p := s.g.Players[0]
+	for i, in := range insts {
+		if !inHand(p, in) {
+			t.Errorf("card %d stays in hand: %s (SVY-R63)", i, why)
+		}
+	}
+	if len(p.Discard) != 0 {
+		t.Errorf("player 0's discard pile is empty: %s, got %v (SVY-R63)", why, discardNames(p))
+	}
+}
+
+// rbOnPlace calls f when a trigger is placed with the Brawler as its source.
+func rbOnPlace(s *scene, c *Card, f func(a *Asset)) {
+	s.g.obs = &recorder{onEvent: func(e Event) {
+		if e.Kind != EventPlace {
+			return
+		}
+		if a := assetOf(s.g, c); a != nil && e.Source == a.ID {
+			f(a)
+		}
+	}}
+}
+
+func TestCard_RedlinedBrawler_DeploysToReservesAsSevenSix(t *testing.T) {
+	// Covers: FR-TRN-003, FR-SET-004
+	s := newScene(t)
+	s.handOf(0, 0)
+	s.script(0)
+	c := s.card("Redlined Brawler")
+	s.deployPaid(0, c, ZoneReserves, 6, 0)
+	a := assetOf(s.g, c)
+	if a == nil || a.Zone != ZoneReserves || a.Controller != 0 || !inAssets(s.g.Players[0].Reserves, a) {
+		t.Fatalf("the Brawler is in player 0's Reserves after deploying (FR-TRN-003)")
+	}
+	if p := a.Printed(); p.Power != 7 || p.Health != 6 || p.Type != TypeUnit {
+		t.Errorf("the Brawler is a 7/6 unit: got %d/%d type %v", p.Power, p.Health, p.Type)
+	}
+	if a.Exhausted {
+		t.Errorf("a newly deployed unit enters Readied (FR-SET-004)")
+	}
+	if s.g.Players[0].Req != 0 || s.g.Players[0].Tac != 0 {
+		t.Errorf("the pool is empty after paying R6 T0: R%d T%d (FR-TRN-003)", s.g.Players[0].Req, s.g.Players[0].Tac)
+	}
+
+	s2 := newScene(t)
+	c2 := s2.card("Redlined Brawler")
+	inst2 := s2.givePaid(0, c2, 6, 0)
+	s2.reject(Action{Kind: ActDeploy, Player: 0, Card: inst2.ID, Zone: ZoneMainTheater})
+	if !inHand(s2.g.Players[0], inst2) || assetOf(s2.g, c2) != nil {
+		t.Errorf("deploying the Brawler to the Main Theater is rejected and the card stays in hand (FR-TRN-003)")
+	}
+}
+
+func TestCard_RedlinedBrawler_DiscardsTwoAndMovesToTheMainTheater(t *testing.T) {
+	// Covers: SVY-R14, SVY-R63, SVY-R9, FR-MOD-001, FR-ZON-002, FR-ZON-004
+	s := newScene(t)
+	insts := s.handOf(0, 2)
+	s.script(0, yes)
+	c := s.card("Redlined Brawler")
+	s.deployPaid(0, c, ZoneReserves, 6, 0)
+	asks := s.asked(0)
+	if len(asks) != 1 || asks[0].Kind != DecideOptional {
+		t.Fatalf("exactly one 'you may' is asked and no hand decision from a hand of exactly 2 (FR-MOD-001 sec. 1): got %v", kindsOf(asks))
+	}
+	p := s.g.Players[0]
+	for i, in := range insts {
+		if !inDiscardPile(p, in) || inHand(p, in) {
+			t.Errorf("card %d is discarded (SVY-R63)", i)
+		}
+	}
+	if len(p.Hand) != 0 {
+		t.Errorf("the hand is empty: %d cards (SVY-R63)", len(p.Hand))
+	}
+	a := assetOf(s.g, c)
+	if a == nil || a.Zone != ZoneMainTheater || !inAssets(s.g.Theater, a) || inAssets(p.Reserves, a) {
+		t.Fatalf("the Brawler is in the Main Theater and not in Reserves (SVY-R14, FR-ZON-002)")
+	}
+	if a.Exhausted {
+		t.Errorf("a moved unit keeps its state: the Brawler is still Readied (FR-ZON-004)")
+	}
+	moves := eventsOfKind(s.g.Log, EventMove)
+	discards := eventsOfKind(s.g.Log, EventDiscard)
+	if len(moves) != 1 || len(discards) != 2 {
+		t.Fatalf("two discard events and one move event: got %d and %d (SVY-R14)", len(discards), len(moves))
+	}
+	if moves[0].Target != a.ID && moves[0].Source != a.ID {
+		t.Errorf("the move event names the Brawler: %+v", moves[0])
+	}
+	for _, d := range discards {
+		if d.Seq >= moves[0].Seq {
+			t.Errorf("both discards happen before the move: discard seq %d, move seq %d (SVY-R14)", d.Seq, moves[0].Seq)
+		}
+	}
+}
+
+func TestCard_RedlinedBrawler_ChoosesWhichTwoToDiscard(t *testing.T) {
+	// Covers: SVY-R63, FR-MOD-001
+	s := newScene(t)
+	insts := s.handOf(0, 3)
+	s.script(0, yes, Answer{Picks: []int{0, 2}})
+	c := s.card("Redlined Brawler")
+	s.deployPaid(0, c, ZoneReserves, 6, 0)
+	asks := s.asked(0)
+	if len(asks) != 2 || asks[0].Kind != DecideOptional || asks[1].Kind != DecideHand {
+		t.Fatalf("a 'you may' and then a hand decision are asked: got %v (SVY-R63, FR-MOD-001 sec. 1)", kindsOf(asks))
+	}
+	if asks[1].Min != 2 || asks[1].Max != 2 {
+		t.Errorf("the hand decision picks exactly 2: Min/Max = %d/%d", asks[1].Min, asks[1].Max)
+	}
+	p := s.g.Players[0]
+	if !inDiscardPile(p, insts[0]) || !inDiscardPile(p, insts[2]) {
+		t.Errorf("the first and third cards are discarded (SVY-R63)")
+	}
+	if !inHand(p, insts[1]) || inDiscardPile(p, insts[1]) {
+		t.Errorf("the second card stays in hand (SVY-R63)")
+	}
+	if a := assetOf(s.g, c); a == nil || a.Zone != ZoneMainTheater {
+		t.Errorf("the Brawler is in the Main Theater (SVY-R14)")
+	}
+}
+
+func TestCard_RedlinedBrawler_NotAskedWithFewerThanTwoCards(t *testing.T) {
+	// Covers: SVY-R63, SVY-R48, FR-MOD-001
+	for _, tc := range []struct {
+		name string
+		n    int
+	}{
+		{"one card in hand", 1},
+		{"an empty hand", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := newScene(t)
+			insts := s.handOf(0, tc.n)
+			s.script(0)
+			c := s.card("Redlined Brawler")
+			s.deployPaid(0, c, ZoneReserves, 6, 0)
+			if n := len(s.asked(0)); n != 0 {
+				t.Errorf("a discard 2 X with %d cards could do nothing, so player 0 is asked nothing: asked %d (SVY-R63, FR-MOD-001 sec. 7)", tc.n, n)
+			}
+			if a := assetOf(s.g, c); a != nil {
+				if got := placedOrder(s, a); len(got) != 0 {
+					t.Errorf("the trigger could do nothing, so it is not placed: placed from %v (SVY-R48)", got)
+				}
+			}
+			rbHandKept(t, s, insts, "too few cards to discard")
+			if len(s.g.Players[0].Hand) != tc.n {
+				t.Errorf("the hand is unchanged: %d cards, want %d", len(s.g.Players[0].Hand), tc.n)
+			}
+			rbStays(t, s, c, "X could not be done")
+		})
+	}
+}
+
+func TestCard_RedlinedBrawler_DecliningKeepsItInReserves(t *testing.T) {
+	// Covers: SVY-R9, FR-MOD-001
+	for _, tc := range []struct {
+		name string
+		ans  Answer
+	}{
+		{"declined", no},
+		{"the 'you may' times out", Answer{Timeout: true}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := newScene(t)
+			insts := s.handOf(0, 2)
+			s.script(0, tc.ans)
+			c := s.card("Redlined Brawler")
+			s.deployPaid(0, c, ZoneReserves, 6, 0)
+			rbHandKept(t, s, insts, "the optional trigger was not accepted")
+			rbStays(t, s, c, "X was not carried out")
+		})
+	}
+}
+
+func TestCard_RedlinedBrawler_HandChoiceTimeoutDiscardsNothing(t *testing.T) {
+	// Covers: SVY-R14, SVY-R63, FR-MOD-001
+	s := newScene(t)
+	insts := s.handOf(0, 3)
+	s.script(0, yes, Answer{Timeout: true})
+	c := s.card("Redlined Brawler")
+	s.deployPaid(0, c, ZoneReserves, 6, 0)
+	rbHandKept(t, s, insts, "the hand choice timed out")
+	rbStays(t, s, c, "X was not carried out")
+}
+
+func TestCard_RedlinedBrawler_TooFewCardsOnResolutionDiscardsNothing(t *testing.T) {
+	// Covers: SVY-R63
+	s := newScene(t)
+	insts := s.handOf(0, 2)
+	s.script(0, yes)
+	c := s.card("Redlined Brawler")
+	rbOnPlace(s, c, func(*Asset) {
+		p := s.g.Players[0]
+		if len(p.Hand) == 2 {
+			taken := p.Hand[0]
+			p.Hand = p.Hand[1:]
+			p.Discard = append(p.Discard, taken)
+		}
+	})
+	s.deployPaid(0, c, ZoneReserves, 6, 0)
+	p := s.g.Players[0]
+	if !inDiscardPile(p, insts[0]) || len(p.Discard) != 1 {
+		t.Errorf("only the card the setup moved is in the discard pile: got %v (SVY-R63)", discardNames(p))
+	}
+	if !inHand(p, insts[1]) {
+		t.Errorf("the remaining card stays in hand: the discard 2 found one card and discards nothing (SVY-R63)")
+	}
+	rbStays(t, s, c, "X was not carried out")
+}
+
+func TestCard_RedlinedBrawler_GoneBrawlerStillDiscards(t *testing.T) {
+	// Covers: SVY-R14, SVY-R49, FR-ZON-004, FR-TRG-005
+	s := newScene(t)
+	insts := s.handOf(0, 2)
+	s.script(0, yes)
+	c := s.card("Redlined Brawler")
+	killed := false
+	rbOnPlace(s, c, func(a *Asset) {
+		killed = true
+		stormKill(s, a)
+	})
+	s.deployPaid(0, c, ZoneReserves, 6, 0)
+	if !killed {
+		t.Fatalf("setup: the Brawler's trigger was placed and the Brawler removed before resolution")
+	}
+	p := s.g.Players[0]
+	for i, in := range insts {
+		if !inDiscardPile(p, in) {
+			t.Errorf("card %d is still discarded: X does not need its source (SVY-R14, FR-TRG-005)", i)
+		}
+	}
+	if n := len(eventsOfKind(s.g.Log, EventMove)); n != 0 {
+		t.Errorf("nothing moves: Y does nothing for a gone source, got %d move events (SVY-R49, FR-ZON-004)", n)
+	}
+	if assetOf(s.g, c) != nil {
+		t.Errorf("the Brawler is not on the battlefield (FR-ZON-004)")
+	}
+}
