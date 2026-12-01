@@ -64,3 +64,4 @@ Completed task rows moved from [`../../BOARD.md`](../../BOARD.md). Each task's f
 | T-0351 | *Redlined Brawler*: when it deploys, you may discard 2 cards; if you do, it moves to the Main Theater (wave C card) | done |
 | T-0352 | *Piston Fist Prototype*: Aggressive 9, and after it attacks it moves to your Reserves (wave C card) | done |
 | T-0353 | *Consuming Earth*: kill chosen opposing unit with power up to your structures' total Requisition yield (wave C card) | done |
+| T-0354 | *Dread Manifestation*: when it attacks and kills another unit, you may move a chosen Main Theater unit to its controller's Reserves; opposing units in its zone have -2 power (wave C card, #182 (3)) | done |
