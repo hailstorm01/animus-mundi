@@ -1,6 +1,10 @@
 package engine
 
-import "testing"
+import (
+	"testing"
+
+	"animus-mundi/pkg/engine/ability"
+)
 
 // Tests for T-0351: Redlined Brawler (unit, Specialist, R6 T0, 7/6, Reserves):
 // "When this unit deploys, you may discard 2 cards. If you do, move this unit
@@ -82,6 +86,8 @@ func TestCard_RedlinedBrawler_DeploysToReservesAsSevenSix(t *testing.T) {
 func TestCard_RedlinedBrawler_DiscardsTwoAndMovesToTheMainTheater(t *testing.T) {
 	// Covers: SVY-R14, SVY-R63, SVY-R9, FR-MOD-001, FR-ZON-002, FR-ZON-004
 	s := newScene(t)
+	allyRes := s.put(0, ZoneReserves, unit("AllyRes", 1, 5, ability.Keywords{}))
+	allyMain := s.put(0, ZoneMainTheater, unit("AllyMain", 1, 5, ability.Keywords{}))
 	insts := s.handOf(0, 2)
 	s.script(0, yes)
 	c := s.card("Redlined Brawler")
@@ -118,6 +124,12 @@ func TestCard_RedlinedBrawler_DiscardsTwoAndMovesToTheMainTheater(t *testing.T) 
 		if d.Seq >= moves[0].Seq {
 			t.Errorf("both discards happen before the move: discard seq %d, move seq %d (SVY-R14)", d.Seq, moves[0].Seq)
 		}
+	}
+	if allyRes.Zone != ZoneReserves || !inAssets(p.Reserves, allyRes) || allyRes.Exhausted {
+		t.Errorf("another allied unit in Reserves stays there, Readied: 'move this unit' moves only its source (SVY-R14)")
+	}
+	if allyMain.Zone != ZoneMainTheater || !inAssets(s.g.Theater, allyMain) || allyMain.Exhausted {
+		t.Errorf("another allied unit in the Main Theater stays there, Readied: 'move this unit' moves only its source (SVY-R14)")
 	}
 }
 

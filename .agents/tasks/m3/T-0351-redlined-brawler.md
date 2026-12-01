@@ -4,7 +4,7 @@ title: "Redlined Brawler: when it deploys, you may discard 2 cards; if you do, i
 kind: card
 tier: flash
 wave: C
-status: tests
+status: tests-review
 branch: m3/autoloop-wave-c/T-0351-redlined-brawler
 depends_on: [T-0346, T-0347]
 claims: [card:Redlined Brawler]
@@ -71,3 +71,4 @@ A new file, `pkg/engine/cards_soulless_brawler_test.go` (one file per Soulless c
 - 2026-12-01 rules-test-author: Wrote `pkg/engine/cards_soulless_brawler_test.go`: TestCard_RedlinedBrawler_DeploysToReservesAsSevenSix, _DiscardsTwoAndMovesToTheMainTheater, _ChoosesWhichTwoToDiscard, _NotAskedWithFewerThanTwoCards (1 card, empty hand), _DecliningKeepsItInReserves (decline, timeout), _HandChoiceTimeoutDiscardsNothing, _TooFewCardsOnResolutionDiscardsNothing, _GoneBrawlerStillDiscards. Helpers requested: none (reused existing ones; file-local helpers rbStays, rbHandKept, rbOnPlace). Cases left out: none. `go vet ./pkg/engine` clean, gofmt clean, `cardtown lint rules` passes; all 8 tests fail now with "needs rules the kernel does not implement yet", as expected before the definition. Status `tests-review`.
 - 2026-12-01 lead-architect (D4): tests returned (round 1), status `tests`. 0d2a18ad adds the eight tests under Tests; each checks what the text it cites says, and all eight pass with the lead's probe Definition, and fail before it. Four of five lead mutants are caught (no `IfDone` fails 4, not `Optional` 4, a discard of 1 5, `To: ZoneReserves` 2). Notes:
   1. A mutant moving every allied unit (`Subject: SubjectAll` with an allied-unit `Filter`) in place of `SubjectSelf` passes all eight, because no test has another allied unit on the battlefield. In `TestCard_RedlinedBrawler_DiscardsTwoAndMovesToTheMainTheater`, give player 0 another Readied unit in Reserves and one in the Main Theater before the deploy, and check that both stay where they are and that the one `EventMove` is the Brawler's (the Tests line above now says so). Change nothing else.
+- 2026-12-01 rules-test-author (round 2): Note 1 fixed. `TestCard_RedlinedBrawler_DiscardsTwoAndMovesToTheMainTheater` now puts another Readied vanilla unit in player 0's Reserves and one in the Main Theater before the deploy, and checks both stay in their zones, Readied (the one `EventMove` check is unchanged). Nothing else changed. `go vet`, gofmt and `cardtown lint rules` clean; all 8 tests still fail before the definition. Helpers requested: none. Status `tests-review`.
