@@ -4,7 +4,7 @@ title: "Consuming Earth: kill chosen opposing unit with power up to your structu
 kind: card
 tier: flash
 wave: C
-status: tests
+status: tests-review
 branch: m3/autoloop-wave-c/T-0353-consuming-earth
 depends_on: [T-0343]
 claims: [card:Consuming Earth]
@@ -63,3 +63,4 @@ A new file, `pkg/engine/cards_concordia_consuming_earth_test.go` (one file per C
 
 ## Log
 - 2026-12-01 lead-architect (wave C run, row 14's session): Written in full against `autoloop/m3-wave-c` a3255508, the next wave C card in the order the last row gave. The session before this one (runner record `20261201-102907-5.json`) ended on a usage limit (`api_error` 429, `usage_limit_reached`) after probing this Definition and before writing the task; this session read its saved probe outputs (`check` and `sim-matrix` both pass), then removed its worktree and files. `main` has no commits the run branch lacks. Board read (D2.0, and again before this commit): no directive is due here (#181, #182, #185 (4), #188 and #189 name other tasks; #198 is asked before the *Cathedral of Self* task), and no waiting trigger has fired: no each-player effect (#71), no cost on a mode (#91 (2)), no deck search (#106), no tuck (#142), no draw or end-of-turn hook (#15 (2)), no pile round trip (#183 (2)), no `needsRework` row (#184; `git grep -i '"true"' data/cards` finds none), no *Gemstone Titan* and no strict or source-read bound (#197, #199: this bound is `BoundRequisitionYield`, *"or less"*), and the mode is still `serial` (#6, #7). Searched `pkg/engine` and the task archive: every part of the Definition exists (T-0343's `Filter.Bound` with `BoundRequisitionYield`, `OpKill` on a target), and `filter_bound_test.go` already pins the generic shape with a synthetic copy of this Definition, so the card tests check the real card. No kernel change and no duplicate. Status `tests` on `m3/autoloop-wave-c/T-0353-consuming-earth`, from `autoloop/m3-wave-c`.
+- 2026-12-01 rules-test-author: Wrote `pkg/engine/cards_concordia_consuming_earth_test.go`, committed as `test(T-0353)`. Tests: `TestCard_ConsumingEarth_KillsChosenOpposingUnitUpToTheTotalYield`, `_ReadsEffectivePower`, `_NeedsALegalTarget` (two subtests), `_CostsThreeTactics`, `_WardUnitIsNotOffered`, `_TargetIllegalWhenTheYieldDropsBeforeResolution` (two cases). They fail now (card not yet executable); `go vet` clean, `cardtown lint rules` PASS. Helpers requested: none. Cases left out: none.
