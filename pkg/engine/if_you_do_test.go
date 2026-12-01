@@ -305,7 +305,7 @@ func TestFR_TRG_004_DeathTriggersOfAnXKillArePlacedAfterTheTriggerFinishes(t *te
 }
 
 func TestFR_TRG_005_IfYouDoFollowsADiscardCount(t *testing.T) {
-	// Covers: SVY-R14, SVY-R15
+	// Covers: SVY-R14, SVY-R15, SVY-R63
 	disc := ability.Step{Op: ability.OpDiscard, Amount: ability.Value{N: 1}}
 	t.Run("a card in hand", func(t *testing.T) {
 		s, insts := discardScene(t, []string{"Card"})
@@ -320,8 +320,14 @@ func TestFR_TRG_005_IfYouDoFollowsADiscardCount(t *testing.T) {
 	t.Run("an empty hand", func(t *testing.T) {
 		s, _ := discardScene(t, nil)
 		v := s.put(1, ZoneMainTheater, unit("Victim", 0, 5, ability.Keywords{}))
-		s.scriptPlan(0, nil, []Answer{yes})
+		s.scriptPlan(0, nil, nil)
 		s.iydDeploy(iydTrigger(true, iydOneOpp, disc, iydIfDone(dmgTo(2, 0))))
+		if n := len(s.asked(0)); n != 0 {
+			t.Errorf("a discard 1 X from an empty hand could do nothing, so nothing is asked: %d (SVY-R63)", n)
+		}
+		if got := placedOrder(s, s.g.Players[0].Reserves[0]); len(got) != 0 {
+			t.Errorf("the trigger could do nothing, so it is not placed: placed from %v (SVY-R63, SVY-R48)", got)
+		}
 		s.wantDamage(v, 0)
 	})
 }

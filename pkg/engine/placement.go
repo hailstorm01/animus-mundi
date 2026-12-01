@@ -260,8 +260,14 @@ func (g *Game) legalCounts(pl placement, e ability.Effect) []int {
 // entity now, judged by the same Options chooseTargets would offer
 // (targetDecision). Only an optional trigger reads it, so a "you may" that
 // could do nothing is neither asked nor placed (SVY-R48, FR-MOD-001 §7); a
-// mandatory trigger is placed anyway (SVY-R30).
+// mandatory trigger is placed anyway (SVY-R30). It is also true for a trigger
+// whose first step is a discard X of a fixed N cards from its controller's
+// hand (discardX), every later step IfDone, when that hand holds fewer than N
+// cards now: accepting could do nothing (SVY-R63).
 func (g *Game) couldDoNothing(pl placement, e ability.Effect) bool {
+	if len(e.Modes) == 0 && g.discardXShort(pl, e) {
+		return true
+	}
 	if len(e.Modes) > 0 || len(e.Targets) == 0 {
 		return false
 	}
@@ -276,6 +282,26 @@ func (g *Game) couldDoNothing(pl placement, e ability.Effect) bool {
 		}
 	}
 	return true
+}
+
+// discardXShort reports whether e is a discard X trigger (SVY-R63) its
+// controller's hand can't fill: e's first step is a discard X of a fixed N on
+// the controller's own hand, every later step has IfDone, and the hand holds
+// fewer than N cards.
+func (g *Game) discardXShort(pl placement, e ability.Effect) bool {
+	if len(e.Steps) == 0 || !discardX(e.Steps, 0) {
+		return false
+	}
+	st := e.Steps[0]
+	if st.Subject == ability.SubjectOpponents || st.Amount.From != ability.ValueSourceFixed {
+		return false
+	}
+	for _, s := range e.Steps[1:] {
+		if !s.IfDone {
+			return false
+		}
+	}
+	return len(g.Players[pl.controller].Hand) < st.Amount.N
 }
 
 // legalModes returns the indices of e's legal modes, in printed order. A mode

@@ -33,7 +33,8 @@
 //     may be modal ("choose N" modes, chosen on placement before its targets,
 //     FR-MOD-001 §5). An optional trigger that could do nothing if accepted
 //     (every step acts on a target slot, and no slot has a legal entity) is
-//     neither asked nor placed (couldDoNothing, SVY-R48).
+//     neither asked nor placed (couldDoNothing, SVY-R48), as is one whose X is
+//     "discard N cards" (every later step IfDone) when its controller has fewer than N cards in hand (SVY-R63).
 //   - Per-seat Chooser decisions with timeout fallbacks (FR-MOD-001), including
 //     choosing from a hand, your own or an opponent's revealed one (DecideHand, SVY-R16, SVY-R50), and from your own deck (DecideSearch, SVY-R37, SVY-R38), the zone of a free deploy (DecideZone, SVY-R43) and a look at the top cards of your own deck (DecideLook, SVY-R41–SVY-R43).
 //     Each decision names the card whose Deploy, Maneuver or ability is being
@@ -46,7 +47,7 @@
 //     FR-ZON-004) and SubjectOpponents. A later step on a pile slot acts on the asset an earlier
 //     OpDeployFree of the same resolution made of its card. SubjectPick is an untargeted pick made as the
 //     step resolves (SVY-R3), asked as a DecidePick and not a target (Step.Split makes a pick step's Amount a pool split among the matches as it resolves, SVY-R51, SVY-R52), and a step with IfDone
-//     runs only if the step before it did something ("if you do", SVY-R14), and a step with
+//     runs only if the step before it did something ("if you do", SVY-R14; a discard step before it is all or nothing, SVY-R63), and a step with
 //     IfHandEmpty runs only if its controller has no cards in hand when it resolves, and a step with
 //     IfKilled runs only if the damage step before it made an asset lethal ("killed this way", FR-LAY-002). A damage
 //     step with Step.Dealer has an asset chosen for one of its slots deal the damage (SVY-R27).
