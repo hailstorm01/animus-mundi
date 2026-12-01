@@ -11,7 +11,7 @@ Read a skill only when its trigger fires. Do not load persona skills for unrelat
 - **Technical Architecture (`lead-architect`):** On `@lead-architect`, when a milestone starts and needs a design note, when a technical decision needs a decision record, or when the user asks for a structural review of the code or to decide one's findings (`@lead-architect decide structural review …`, Runbook E). Read `.agents/skills/lead-architect`.
 - **Build Loop Lead (`lead-architect` Runbook D):** When asked to plan, start, continue or review build tasks in `.agents/tasks/`. Always Opus, in the main Claude Code session. Read `.agents/skills/lead-architect`.
 - **Rules Test Author (`rules-test-author`):** On `@rules-test-author T-NNNN`, or when a task file is at `status: tests`. Sonnet. Read `.agents/skills/rules-test-author`.
-- **Kernel Engineer (`kernel-engineer`):** On `@kernel-engineer T-NNNN`, or when a task file is at `status: ready` or `changes`. Gemini Flash for `tier: flash` (the lead runs it headless with `agy -p`, Runbook D3), Sonnet for `tier: sonnet`. Read `.agents/skills/kernel-engineer`.
+- **Kernel Engineer (`kernel-engineer`):** On `@kernel-engineer T-NNNN`, or when a task file is at `status: ready` or `changes`. Gemini 4 Carbon (High) for `tier: flash` (the lead runs it headless with `agy -p`, Runbook D3), Sonnet for `tier: sonnet`. Read `.agents/skills/kernel-engineer`.
 - **Card Town Verification (`cardtown-linter`):** When auditing specifications, engine scenario tests, or CSV balance sheets. Read `.agents/skills/cardtown-linter`.
 
 ## Source of Truth
