@@ -8,6 +8,28 @@ func init() {
 
 // concordiaDefs holds ability definitions for Concordia cards.
 var concordiaDefs = map[string]*ability.Def{
+	"Consuming Earth": {
+		Text: []string{"Kill chosen opposing unit with power less than or equal to the total Requisition yield of all structures you control."},
+		Effect: ability.Effect{
+			Targets: []ability.Target{
+				{
+					Filter: ability.Filter{
+						Allegiance: ability.AllegianceOpposing,
+						Kinds:      ability.KindUnit,
+						Stat:       ability.StatPower,
+						Bound:      ability.BoundRequisitionYield,
+					},
+				},
+			},
+			Steps: []ability.Step{
+				{
+					Op:      ability.OpKill,
+					Subject: ability.SubjectTarget,
+					Target:  0,
+				},
+			},
+		},
+	},
 	"Echoing Nightmare": {
 		Text: []string{"When this unit deploys, return chosen opposing unit in the Main Theater to its owner's hand. If a unit is returned this way, move this unit to the Main Theater."},
 		Triggers: []ability.Trigger{

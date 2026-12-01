@@ -44,7 +44,6 @@ var NotYetExecutable = []string{
 	"Cathedral of Self",
 	"Command Barge",
 	"Comms Relay",
-	"Consuming Earth",
 	"Dolus Infusion",
 	"Dominator Warsuit",
 	"Dread Manifestation",
