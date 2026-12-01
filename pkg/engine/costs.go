@@ -144,9 +144,9 @@ func (g *Game) chooseCostDiscards(pl placement) []*Instance {
 		}
 		found = true
 		if c.UpTo == 0 {
-			picked = g.chooseHandCards(pl.controller, pl.controller, 1, false)
+			picked = g.chooseHandCards(pl.controller, pl.controller, 1, handExactly)
 		} else {
-			picked = g.chooseHandCards(pl.controller, pl.controller, c.UpTo, true)
+			picked = g.chooseHandCards(pl.controller, pl.controller, c.UpTo, handUpTo)
 		}
 	}
 	return picked

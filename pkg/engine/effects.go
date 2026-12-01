@@ -357,10 +357,15 @@ func discardX(steps []ability.Step, i int) bool {
 // (discardFromHand): of their own choice, or with st.ControllerChooses of the
 // ability controller's choice. It returns how many cards they discarded. A
 // discard X (discardX) is all or nothing: a player with fewer than Amount
-// cards discards none (SVY-R63); any other discard takes as many as it can.
+// cards discards none (SVY-R63), and one whose choice times out or is answered
+// invalidly discards none (SVY-R14); any other discard takes as many as it can.
 func (g *Game) stepDiscard(r *resolution, st ability.Step) int {
 	n, total := g.value(r, st.Amount, nil), 0
 	x := discardX(r.it.Effect.Steps, r.at)
+	pick := handExactly
+	if x {
+		pick = handX
+	}
 	for _, pid := range stepPlayers(r.it, st) {
 		if x && len(g.Players[pid].Hand) < n {
 			continue
@@ -369,7 +374,7 @@ func (g *Game) stepDiscard(r *resolution, st ability.Step) int {
 		if st.ControllerChooses {
 			chooser = r.it.Controller
 		}
-		total += len(g.discardFromHand(chooser, pid, n, false))
+		total += len(g.discardFromHand(chooser, pid, n, pick))
 	}
 	return total
 }
