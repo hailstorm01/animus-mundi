@@ -4,7 +4,7 @@ title: "Sandstorm Lightbringer: exhaust to move a chosen allied unit to the Main
 kind: card
 tier: flash
 wave: C
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-c/T-0350-sandstorm-lightbringer
 depends_on: [T-0349]
 claims: [card:Sandstorm Lightbringer]
