@@ -4,7 +4,7 @@ title: "HookAfterAttack: an asset's trigger fires after its own Attack exchanges
 kind: shape
 tier: sonnet
 wave: C
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-c/T-0345-after-attack-hook
 depends_on: []
 claims: [shape:ability.HookAfterAttack (a self hook fired from the declared attacker at the end of combat Step 3, after both combat damage instances and before the death sweep; never on a fizzled Attack)]
