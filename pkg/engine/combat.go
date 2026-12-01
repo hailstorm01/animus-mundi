@@ -107,6 +107,9 @@ func (g *Game) resolveAttack(it *StackItem) {
 		"%s (%d) and %s (%d) exchange combat damage", att, attPower, def, defPower)
 	g.dealDamage(att, def, attPower, true)
 	g.dealDamage(def, att, defPower, true)
+	// After-attack triggers fire on every Attack that exchanged damage, kill or not,
+	// attacker alive or not: the sweep comes after the item (FR-CBT-002 Step 3).
+	g.fireAfterAttack(att)
 	// Only the declared attacker fires, and only for the defender: a
 	// retaliation kill does not count (FR-CBT-002 Step 3). The trigger waits on the
 	// sweep destroying the defender: a replaced death is no kill (SVY-R19).

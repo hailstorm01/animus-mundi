@@ -118,6 +118,13 @@ func (g *Game) fireDamaged(a *Asset) { g.fireHook(assetSource(a), ability.HookDa
 // fireExhausted buffers a's own exhaust triggers. exhaust calls it after a becomes Exhausted.
 func (g *Game) fireExhausted(a *Asset) { g.fireHook(assetSource(a), ability.HookExhausted, nil, nil) }
 
+// fireAfterAttack buffers att's own after-attack triggers. resolveAttack calls it
+// after both combat damage instances; the controller is att's controller now, kept
+// if att then dies.
+func (g *Game) fireAfterAttack(att *Asset) {
+	g.fireHook(assetSource(att), ability.HookAfterAttack, nil, nil)
+}
+
 // fireCombatKill buffers att's own combat-kill triggers. resolveAttack calls it when
 // the attacker's combat damage left def lethal; the triggers wait on def's
 // destruction, because a replaced death is not a kill (SVY-R19).
