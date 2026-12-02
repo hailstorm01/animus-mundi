@@ -162,14 +162,14 @@ func TestCard_HourglassDiviner_EmptyDeckAsksNothing(t *testing.T) {
 	s := newScene(t)
 	s.g.Players[0].Deck = nil
 	c := s.card("Hourglass Diviner")
-	before := len(s.g.Players[0].Hand) // includes the Diviner
+	before := len(s.g.Players[0].Hand) // the Diviner is not in hand yet: deployPaid gives it, and the deploy takes it out again
 	s.deployPaid(0, c, ZoneReserves, 2, 0)
 	hdWantDiviner(t, s, c)
 	if n := len(ltLooks(s)); n != 0 {
 		t.Errorf("with no cards in the deck no look is asked: %d (FR-MOD-001 4)", n)
 	}
-	if got := len(s.g.Players[0].Hand); got != before-1 {
-		t.Errorf("nothing is added to the hand (only the Diviner left it): %d cards, want %d", got, before-1)
+	if got := len(s.g.Players[0].Hand); got != before {
+		t.Errorf("nothing is added to the hand (only the Diviner passed through it): %d cards, want %d", got, before)
 	}
 	if len(s.g.Players[0].Deck) != 0 {
 		t.Errorf("the deck is still empty: %d cards", len(s.g.Players[0].Deck))
