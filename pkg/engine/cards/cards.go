@@ -64,7 +64,6 @@ var NotYetExecutable = []string{
 	"Redline Infusion",
 	"Reverberating Terror",
 	"Rift",
-	"Samsara, Living Tempest",
 	"Screaming Palisade",
 	"Stardust Colossus",
 	"Tempest Surge",

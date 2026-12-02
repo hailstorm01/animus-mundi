@@ -259,6 +259,34 @@ var concordiaDefs = map[string]*ability.Def{
 			},
 		},
 	},
+	"Samsara, Living Tempest": {
+		Text: []string{"Whenever this unit attacks, look at the top 2 cards of your deck. Put one into your hand and the other into your discard pile. If the card put into your discard pile this way was a maneuver card, deal 2 damage to chosen asset."},
+		Triggers: []ability.Trigger{
+			{
+				Hook: ability.HookAttacks,
+				Effect: ability.Effect{
+					Targets: []ability.Target{{}},
+					Steps: []ability.Step{
+						{
+							Op:     ability.OpLookTop,
+							Amount: ability.Value{N: 2},
+							Look: []ability.LookPart{
+								{To: ability.LookHand},
+								{To: ability.LookDiscard},
+							},
+						},
+						{
+							Op:          ability.OpDealDamage,
+							Amount:      ability.Value{N: 2},
+							Subject:     ability.SubjectTarget,
+							Target:      0,
+							IfDiscarded: &ability.Filter{Kinds: ability.KindManeuver},
+						},
+					},
+				},
+			},
+		},
+	},
 	"Sandstorm Lightbringer": {
 		Text: []string{"Exhaust: Move chosen allied unit to the Main Theater or Reserves."},
 		Activated: []ability.Activated{

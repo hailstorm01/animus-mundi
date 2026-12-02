@@ -49,7 +49,9 @@
 //     step resolves (SVY-R3), asked as a DecidePick and not a target (Step.Split makes a pick step's Amount a pool split among the matches as it resolves, SVY-R51, SVY-R52), and a step with IfDone
 //     runs only if the step before it did something ("if you do", SVY-R14; a discard step before it is all or nothing, SVY-R63), and a step with
 //     IfHandEmpty runs only if its controller has no cards in hand when it resolves, and a step with
-//     IfKilled runs only if the damage step before it made an asset lethal ("killed this way", FR-LAY-002). A damage
+//     IfKilled runs only if the damage step before it made an asset lethal ("killed this way", FR-LAY-002), and a step with
+//     IfDiscarded runs only if the look before it put a matching card into the discard pile ("if the card put
+//     into your discard pile this way was a maneuver card", FR-MOD-001 §4). A damage
 //     step with Step.Dealer has an asset chosen for one of its slots deal the damage (SVY-R27).
 //   - Target slots that choose once for each card the placement's discard cost
 //     discarded (Target.PerDiscard, SVY-R4) or once for every k assets its counted
