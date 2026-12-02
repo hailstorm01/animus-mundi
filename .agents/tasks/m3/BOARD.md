@@ -38,6 +38,5 @@ Active and queued tasks only. When a task reaches `done`, the lead moves its fil
 
 | id | title | status |
 | :--- | :--- | :--- |
-| [T-0358](T-0358-partitioned-look.md) | A look is one partitioned DecideLook (wave D shape G15, ADR 0010, sonnet) | tests |
 | [T-0359](T-0359-look-hand-and-discard.md) | A look puts cards into hand or the discard pile, limits in printed order (SVY-R60); Hourglass Diviner (wave D shape G15, sonnet) | queued |
 | [T-0360](T-0360-play-partition-hint.md) | cardtown play says what a partition answer is (harness, flash) | queued |

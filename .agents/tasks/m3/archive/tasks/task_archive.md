@@ -68,3 +68,4 @@ Completed task rows moved from [`../../BOARD.md`](../../BOARD.md). Each task's f
 | T-0355 | *Cathedral of Self*: T1, exhaust: deal damage equal to its Current Health to a chosen unit; a damage amount below 0 counts as 0 (wave C card, #200 (1)) | done |
 | T-0356 | A departed source's Current Health from its last-known record, `resolution.at` as the one record of the running step, and `discardXFits` (#201 to #203; wave C cleanup, flash) | done |
 | T-0357 | `atPlace` is the one way a test acts at a placement; `cathOnPlace`, `rbOnPlace` and `dreadMoves` go (#204; wave C cleanup, flash) | done |
+| T-0358 | A look is one partitioned DecideLook (wave D shape G15, ADR 0010, sonnet) | done |
