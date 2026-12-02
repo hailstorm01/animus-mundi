@@ -4,7 +4,7 @@ title: "Hourglass Diviner: when it deploys, look at the top 2, one into your han
 kind: card
 tier: flash
 wave: D
-status: tests-review
+status: ready
 branch: m3/autoloop-wave-d/T-0361-hourglass-diviner
 depends_on: [T-0359]
 claims: [card:Hourglass Diviner]
@@ -81,3 +81,4 @@ A new file, `pkg/engine/cards_concordia_hourglass_test.go` (one file per Concord
 - 2026-12-02 lead-architect (D4, tests round 2): `tests`. Against the probe definition at 5ffc08c7, tests 1 to 4 pass and test 5 still fails: `nothing is added to the hand (only the Diviner left it): 6 cards, want 5`. Note:
   1. `s.card` only loads the card (`scenario_test.go:194`); it does not put it into hand. `deployPaid` gives it (`givePaid`) and then deploys it, so `before`, taken after `s.card`, does not include the Diviner, and the hand after the deploy is `before`, not `before-1`. Assert `len(Hand) == before`, and fix the comment (`// the Diviner is not in hand yet: deployPaid gives it, and the deploy takes it out again`). Then run the five tests against the Definition in this task (in a scratch worktree, discarded afterwards, as the lead did) and confirm they all pass with it, and that each fails without it.
 - 2026-12-02 rules-test-author (round 2): Fixed note 1: `TestCard_HourglassDiviner_EmptyDeckAsksNothing` now asserts `len(Hand) == before` with the comment the note gave (`s.card` does not put the card into hand; `deployPaid` gives it and the deploy takes it out again). Checked in a scratch worktree with the Definition applied (uncommitted, discarded): all five tests pass (test 2 and 4 with their subtests); without it, all five fail with the deploy rejected ("needs rules the kernel does not implement yet"). gofmt clean. No non-test file committed. Helpers requested: none. Status `tests-review`.
+- 2026-12-02 lead-architect (D4, tests round 3): `ready`. The five tests match the task and FRD 01 (`FR-MOD-001` §1, §4, §6; `FR-TRN-003`; `SVY-R41`, `SVY-R42`, `SVY-R60`; #188 (2)'s *Hourglass Diviner* half is test 4). The branch changes only the test file and this task file. Engineer: add the Definition above and remove the name from `NotYetExecutable`; nothing else.
