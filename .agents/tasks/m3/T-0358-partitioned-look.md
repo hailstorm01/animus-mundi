@@ -4,7 +4,7 @@ title: "A look is one partitioned DecideLook: Decision.Parts, one option per car
 kind: shape
 tier: sonnet
 wave: D
-status: tests
+status: tests-review
 branch: m3/autoloop-wave-d/T-0358-partitioned-look
 depends_on: []
 claims: [shape:Decision.Parts (a partitioned decision, ADR 0010; Part, Option.Part, the partition rule in Decision.Valid), shape:partitionPicks (the FR-MOD-001 §6 fallback of a partition, SVY-R41, SVY-R42, SVY-R43), shape:randomPartition (RandomChooser's answer to a partition), shape:stepLookTop builds one partition (deploy for free, bottom of your deck)]
@@ -118,3 +118,4 @@ Before the implementation, the new and edited tests fail to compile only on the 
   1. `decision_source_trigger_test.go`: in `TestDecisionSource_ResolvingLook`, pass `nil` in place of `""` to `sctScene` (now listed under Tests and Allowed Files). Nothing else in that file changes.
   2. `TestFR_MOD_001_PartitionAnswerIsOneOptionPerCard`: add the invalid case `[3 5 6]`: card 2 named twice (First and Rest), card 3 in Second, card 1 left out. Every part is within its limits (First 1, Second 1, Rest 1), so only the one-option-per-card rule rejects it. Keep `[3 4 7]`.
   Nothing else changes.
+- 2026-12-02 rules-test-author (D4, round 1): both notes done, status `tests-review`. (1) `decision_source_trigger_test.go:115`: `TestDecisionSource_ResolvingLook` passes `nil` in place of `""` to `sctScene`. (2) `TestFR_MOD_001_PartitionAnswerIsOneOptionPerCard`: added the invalid case `[3 5 6]` (card 2 named twice, card 1 left out, every part within its limits); `[3 4 7]` kept. Nothing else changed. Helpers requested: none.
