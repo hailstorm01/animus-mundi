@@ -4,7 +4,7 @@ title: "Cathedral of Self: T1, exhaust: deal damage equal to its Current Health 
 kind: card
 tier: flash
 wave: C
-status: tests
+status: tests-review
 branch: m3/autoloop-wave-c/T-0355-cathedral-of-self
 depends_on: [T-0342]
 claims: [card:Cathedral of Self]
@@ -92,3 +92,4 @@ In `pkg/engine/health_value_test.go`, add after `TestFR_ZON_004_HealthValueIsThe
 - 2026-12-01 rules-test-author (round 2): Applied notes 1-3. (1) `cathDestroyedBefore` is now `cathDamagedAtPlace`: asserts the damage event comes before the Cathedral's destroy event and that it is in player 0's discard pile afterwards; test 5 renamed `TestCard_CathedralOfSelf_AtZeroHealthDealsZero`; both `// Covers:` lines fixed (`FR-ZON-004` out, `FR-LAY-002` in); case numbers unchanged. (2) `TestFR_REP_004_DamageAmountBelowZeroCountsAsZero` has a fourth case (`selfNine`, `OpKill` on `SubjectSelf`, `healthDamageStep`; `Resistant -1` victim takes 1, `Raw` 0) and `SVY-R10`, `FR-ZON-004` on its `// Covers:` line. (3) Dropped the redundant `s.script` line in test 2. Helpers requested: none. Nothing left out. `cardtown lint rules` passes; the card tests fail now on the name still in `NotYetExecutable`, and test 7 fails in all four cases before the clamp.
 - 2026-12-01 lead-architect (D4): tests returned (round 2), status `tests`. 1408e4c6 applies notes 1 to 4 as asked, but the lead's note 3 was wrong: the dropped `s.script(0, …)` line was what made `s.asks` a map, so test 2 now panics (`assignment to entry in nil map`, `cards_concordia_cathedral_test.go:94`) with the probe Definition. Note:
   1. Test 2: replace the inline `s.g.choosers[0] = func…` chooser with `chooseAsset(s, chosen)` ([cards_path_maneuvers_test.go:18](../../../pkg/engine/cards_path_maneuvers_test.go)), which is the same chooser (records each decision, picks the option whose `Ref` is the asset, fails the test if it isn't offered) and sets up `s.asks`. Nothing else changes. The lead checked this one change in a scratch copy: with the probe Definition and clamp every test passes, and seven lead mutants are caught (no clamp fails `_HealthBelowZeroCountsAsZero` and test 7; a fixed amount of 7 fails 4 tests; an opposing-only or a Main-Theater-only target, test 2; units and structures as targets, 5 tests; a T2 cost, 5; no exhaust cost, tests 2 and 3).
+- 2026-12-01 rules-test-author (round 3): Applied the one note. Test 2 (`TestCard_CathedralOfSelf_DealsItsCurrentHealthToAChosenUnit`) now calls `chooseAsset(s, chosen)` in place of the inline chooser; nothing else changed. `go vet ./pkg/engine` and `gofmt -l pkg/engine` are clean. Helpers requested: none. Nothing left out.
