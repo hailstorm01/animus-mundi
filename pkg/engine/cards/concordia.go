@@ -168,6 +168,26 @@ var concordiaDefs = map[string]*ability.Def{
 			},
 		},
 	},
+	"Hourglass Diviner": {
+		Text: []string{"When this unit deploys, look at the top 2 cards of your deck. Put one into your hand and the other on the bottom of your deck."},
+		Triggers: []ability.Trigger{
+			{
+				Hook: ability.HookDeploy,
+				Effect: ability.Effect{
+					Steps: []ability.Step{
+						{
+							Op:     ability.OpLookTop,
+							Amount: ability.Value{N: 2},
+							Look: []ability.LookPart{
+								{To: ability.LookHand},
+								{To: ability.LookBottom},
+							},
+						},
+					},
+				},
+			},
+		},
+	},
 	"Hurricane Outrigger": {
 		Text: []string{"When this unit deploys, your Headquarters gets +1 power until the end of your turn."},
 		Triggers: []ability.Trigger{
