@@ -90,16 +90,7 @@ func TestCard_CathedralOfSelf_DealsItsCurrentHealthToAChosenUnit(t *testing.T) {
 			}
 			s.put(1, ZoneMainTheater, structure("FoeWall", 0, 20, ability.Keywords{}))
 			chosen := units[i]
-			s.g.choosers[0] = func(_ *Game, d Decision) Answer {
-				s.asks[0] = append(s.asks[0], d)
-				for j, o := range d.Options {
-					if o.Ref == chosen.ID {
-						return Answer{Picks: []int{j}}
-					}
-				}
-				t.Errorf("the chosen unit is not among the options %v (FR-TGT-001)", refs(d))
-				return Answer{Timeout: true}
-			}
+			chooseAsset(s, chosen)
 			from := len(s.g.Log)
 			s.do(activate(cat, 0))
 			asked := s.asked(0)
