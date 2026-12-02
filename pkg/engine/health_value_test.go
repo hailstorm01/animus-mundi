@@ -153,7 +153,7 @@ func TestFR_ZON_004_HealthValueIsTheSourcesNotTheTargets(t *testing.T) {
 }
 
 func TestFR_REP_004_DamageAmountBelowZeroCountsAsZero(t *testing.T) {
-	// Covers: SVY-R66, FR-REP-004, FR-LAY-002
+	// Covers: SVY-R66, FR-REP-004, FR-LAY-002, SVY-R10, FR-ZON-004
 	// The first step leaves the structure on the battlefield (deaths wait for the
 	// item's sweep) at Current Health -2 when the second step reads it.
 	selfNine := ability.Step{Op: ability.OpDealDamage, Amount: ability.Value{N: 9}, Subject: ability.SubjectSelf}
@@ -162,16 +162,19 @@ func TestFR_REP_004_DamageAmountBelowZeroCountsAsZero(t *testing.T) {
 		resistant int
 		before    int
 		want      int
+		steps     []ability.Step
 	}{
-		{"Resistant -1 takes 1, not 0", -1, 0, 1},
-		{"no Resistant keeps its damage: damage never heals", 0, 2, 0},
-		{"Resistant -3 takes 3, not 1", -3, 0, 3},
+		{"Resistant -1 takes 1, not 0", -1, 0, 1, []ability.Step{selfNine, healthDamageStep}},
+		{"no Resistant keeps its damage: damage never heals", 0, 2, 0, []ability.Step{selfNine, healthDamageStep}},
+		{"Resistant -3 takes 3, not 1", -3, 0, 3, []ability.Step{selfNine, healthDamageStep}},
+		{"last-known Health -2 after the structure is destroyed inline: Resistant -1 takes 1", -1, 0, 1,
+			[]ability.Step{selfNine, {Op: ability.OpKill, Subject: ability.SubjectSelf}, healthDamageStep}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			s := newScene(t)
 			cc := structure("Test Cathedral", 0, 7, ability.Keywords{})
-			cc.Ability = &ability.Def{Activated: []ability.Activated{actAbility([]ability.Cost{actExhaust}, selfNine, healthDamageStep)}}
+			cc.Ability = &ability.Def{Activated: []ability.Activated{actAbility([]ability.Cost{actExhaust}, c.steps...)}}
 			cc.Ability.Activated[0].Effect.Targets = []ability.Target{{Filter: ability.Filter{Kinds: ability.KindUnit}}}
 			cat := s.put(0, ZoneMainTheater, cc)
 			victim := s.put(1, ZoneMainTheater, unit("Victim", 1, 20, ability.Keywords{Resistant: c.resistant}))

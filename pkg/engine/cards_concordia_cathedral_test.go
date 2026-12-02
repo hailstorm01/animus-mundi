@@ -90,7 +90,6 @@ func TestCard_CathedralOfSelf_DealsItsCurrentHealthToAChosenUnit(t *testing.T) {
 			}
 			s.put(1, ZoneMainTheater, structure("FoeWall", 0, 20, ability.Keywords{}))
 			chosen := units[i]
-			s.script(0, Answer{Picks: []int{0}})
 			s.g.choosers[0] = func(_ *Game, d Decision) Answer {
 				s.asks[0] = append(s.asks[0], d)
 				for j, o := range d.Options {
@@ -196,11 +195,13 @@ func TestCard_CathedralOfSelf_ReadsItsHealthAsTheAbilityResolves(t *testing.T) {
 	}
 }
 
-// cathDestroyedBefore runs the ability with the Cathedral's Damage set to dmg at
-// the place event, so the sweep destroys it before resolution, and checks the
-// victim's damage, the damage event (Raw 0, Amount wantAmount, source the
-// Cathedral) and the destroy-before-damage order.
-func cathDestroyedBefore(t *testing.T, dmg, resistant, preDamage, wantAmount int) {
+// cathDamagedAtPlace runs the ability with the Cathedral's Damage set to dmg at
+// the place event. It is still on the battlefield when the step reads its
+// Current Health (no sweep runs between placing and resolving), and is destroyed
+// by the sweep after. It checks the victim's damage, the damage event (Raw 0,
+// Amount wantAmount, source the Cathedral), the damage-before-destroy order and
+// the Cathedral in player 0's discard pile.
+func cathDamagedAtPlace(t *testing.T, dmg, resistant, preDamage, wantAmount int) {
 	t.Helper()
 	s, cat := cathScene(t)
 	foe := s.put(1, ZoneMainTheater, unit("Foe", 1, 20, ability.Keywords{Resistant: resistant}))
@@ -212,7 +213,7 @@ func cathDestroyedBefore(t *testing.T, dmg, resistant, preDamage, wantAmount int
 		t.Fatalf("setup: the ability was never placed on the stack")
 	}
 	if s.alive(cat) || !inDiscard(s.g.Players[0], cat.Inst) {
-		t.Fatalf("setup: the Cathedral should be destroyed and in player 0's discard pile (alive %v) (FR-LAY-002)", s.alive(cat))
+		t.Errorf("the Cathedral is destroyed by the sweep after resolution and is in player 0's discard pile (alive %v) (FR-LAY-002)", s.alive(cat))
 	}
 	s.wantDamage(foe, preDamage+wantAmount)
 	ev := cathOneDamage(t, s, from)
@@ -229,30 +230,30 @@ func cathDestroyedBefore(t *testing.T, dmg, resistant, preDamage, wantAmount int
 			damageAt = i
 		}
 	}
-	if destroyAt < 0 || damageAt < 0 || destroyAt > damageAt {
-		t.Errorf("the Cathedral's destroy event (at %d) comes before the damage event (at %d) (FR-ZON-004)", destroyAt, damageAt)
+	if destroyAt < 0 || damageAt < 0 || damageAt > destroyAt {
+		t.Errorf("the damage event (at %d) comes before the Cathedral's destroy event (at %d): it reads its Current Health on the battlefield (FR-LAY-002)", damageAt, destroyAt)
 	}
 }
 
-func TestCard_CathedralOfSelf_DestroyedInResponseAtZeroHealthDealsZero(t *testing.T) {
-	// Covers: FR-ZON-004, FR-REP-004, FR-LAY-002
+func TestCard_CathedralOfSelf_AtZeroHealthDealsZero(t *testing.T) {
+	// Covers: FR-LAY-002, FR-REP-004
 	t.Run("no Resistant: 0 damage", func(t *testing.T) {
-		cathDestroyedBefore(t, 7, 0, 2, 0)
+		cathDamagedAtPlace(t, 7, 0, 2, 0)
 	})
 	t.Run("Resistant -1: negative Resistant amplifies 0 to 1", func(t *testing.T) {
-		cathDestroyedBefore(t, 7, -1, 0, 1)
+		cathDamagedAtPlace(t, 7, -1, 0, 1)
 	})
 }
 
 func TestCard_CathedralOfSelf_HealthBelowZeroCountsAsZero(t *testing.T) {
-	// Covers: SVY-R66, FR-REP-004, FR-ZON-004, FR-LAY-002
+	// Covers: SVY-R66, FR-REP-004, FR-LAY-002
 	t.Run("Resistant -1 takes 1, not 0", func(t *testing.T) {
-		cathDestroyedBefore(t, 9, -1, 0, 1)
+		cathDamagedAtPlace(t, 9, -1, 0, 1)
 	})
 	t.Run("no Resistant keeps its 2 damage: damage never heals", func(t *testing.T) {
-		cathDestroyedBefore(t, 9, 0, 2, 0)
+		cathDamagedAtPlace(t, 9, 0, 2, 0)
 	})
 	t.Run("Resistant -3 takes 3, not 1", func(t *testing.T) {
-		cathDestroyedBefore(t, 9, -3, 0, 3)
+		cathDamagedAtPlace(t, 9, -3, 0, 3)
 	})
 }

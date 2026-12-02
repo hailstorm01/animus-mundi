@@ -4,7 +4,7 @@ title: "Cathedral of Self: T1, exhaust: deal damage equal to its Current Health 
 kind: card
 tier: flash
 wave: C
-status: tests
+status: tests-review
 branch: m3/autoloop-wave-c/T-0355-cathedral-of-self
 depends_on: [T-0342]
 claims: [card:Cathedral of Self]
@@ -89,3 +89,4 @@ In `pkg/engine/health_value_test.go`, add after `TestFR_ZON_004_HealthValueIsThe
   2. Test 7: add the last-known case the task now lists (`selfNine`, an `OpKill` on `SubjectSelf`, then `healthDamageStep`; a `Resistant -1` victim takes 1, the damage event's `Raw` 0), and add `SVY-R10` and `FR-ZON-004` to its `// Covers:` line. The lead's probe: with the clamp the victim takes 1, without it 0.
   3. Test 2: drop the `s.script(0, Answer{Picks: []int{0}})` line, which the custom chooser replaces right after.
   4. Note on Done When: test 7's no-Resistant case fails before the clamp too, because it asserts `Raw` 0 (the event showed −2), as the test author reported. That is right; the Done When line is updated.
+- 2026-12-01 rules-test-author (round 2): Applied notes 1-3. (1) `cathDestroyedBefore` is now `cathDamagedAtPlace`: asserts the damage event comes before the Cathedral's destroy event and that it is in player 0's discard pile afterwards; test 5 renamed `TestCard_CathedralOfSelf_AtZeroHealthDealsZero`; both `// Covers:` lines fixed (`FR-ZON-004` out, `FR-LAY-002` in); case numbers unchanged. (2) `TestFR_REP_004_DamageAmountBelowZeroCountsAsZero` has a fourth case (`selfNine`, `OpKill` on `SubjectSelf`, `healthDamageStep`; `Resistant -1` victim takes 1, `Raw` 0) and `SVY-R10`, `FR-ZON-004` on its `// Covers:` line. (3) Dropped the redundant `s.script` line in test 2. Helpers requested: none. Nothing left out. `cardtown lint rules` passes; the card tests fail now on the name still in `NotYetExecutable`, and test 7 fails in all four cases before the clamp.
