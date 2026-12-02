@@ -2,6 +2,7 @@ package engine
 
 import (
 	"animus-mundi/pkg/engine/ability"
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -12,14 +13,14 @@ import (
 // deck in any order. Then, Scratch 1." (FR-MOD-001 4 and 6, FR-TRN-003a,
 // FR-KWD-002m, FR-ZON-004, SVY-R41, SVY-R42, SVY-R43, directive #140 (3)).
 
-// sctLabel is a DecideLook option label: "Deploy <name> to <zone>; bottom: ..."
-// (name "" is "Deploy nothing").
-func sctLabel(name string, zone Zone, bottom ...string) string {
-	deploy := "Deploy nothing"
-	if name != "" {
-		deploy = "Deploy " + name + " to " + zone.String()
-	}
-	return deploy + "; bottom: " + strings.Join(bottom, ", ")
+// sctDeploy and sctBottom are DecideLook option labels (ADR 0010): one option per
+// card and destination; k is the card's 1-based position from the top.
+func sctDeploy(k int, name string, zone Zone) string {
+	return fmt.Sprintf("Card %d, %s: deploy to %s", k, name, zone.String())
+}
+
+func sctBottom(k int, name string) string {
+	return fmt.Sprintf("Card %d, %s: bottom of your deck", k, name)
 }
 
 func sctLabels(d Decision) []string {
@@ -30,9 +31,10 @@ func sctLabels(d Decision) []string {
 	return out
 }
 
-// sctScript scripts seat 0: a DecideLook is answered with the option labelled
-// look (a timeout when look is empty); any other decision picks its first option.
-func sctScript(s *scene, look string) {
+// sctScript scripts seat 0: a DecideLook is answered with the options labelled
+// look, each picked in the order given (a timeout when look is empty); any other
+// decision picks its first option.
+func sctScript(s *scene, look []string) {
 	if s.asks == nil {
 		s.asks = map[PlayerID][]Decision{}
 	}
@@ -42,23 +44,32 @@ func sctScript(s *scene, look string) {
 		if d.Kind != DecideLook {
 			return Answer{Picks: []int{0}}
 		}
-		if look == "" {
+		if len(look) == 0 {
 			return Answer{Timeout: true}
 		}
-		for i, o := range d.Options {
-			if o.Label == look {
-				return Answer{Picks: []int{i}}
+		var picks []int
+		for _, l := range look {
+			found := false
+			for i, o := range d.Options {
+				if o.Label == l {
+					picks = append(picks, i)
+					found = true
+					break
+				}
+			}
+			if !found {
+				s.t.Errorf("no DecideLook option is labelled %q; options: %v", l, sctLabels(d))
+				return Answer{Timeout: true}
 			}
 		}
-		s.t.Errorf("no DecideLook option is labelled %q; options: %v", look, sctLabels(d))
-		return Answer{Timeout: true}
+		return Answer{Picks: picks}
 	}
 }
 
 // sctScene gives player 0 exactly the deck deckOf returns (first card on top)
 // and Scouting Party with exactly R0 T2, scripts the look, and enacts the card.
 // setup, if any, runs before the enactment.
-func sctScene(t *testing.T, deckOf func(s *scene) []*Card, look string, setup func(s *scene)) (*scene, []*Instance, *Instance) {
+func sctScene(t *testing.T, deckOf func(s *scene) []*Card, look []string, setup func(s *scene)) (*scene, []*Instance, *Instance) {
 	t.Helper()
 	s := newScene(t)
 	s.g.Players[0].Deck = nil
@@ -108,9 +119,9 @@ func sctWantScratch(t *testing.T, s *scene, inst *Instance, why string) {
 func TestCard_DevilhornScoutingParty_DeploysAUnitCostingThreeForFree(t *testing.T) {
 	// Covers: FR-MOD-001, FR-TRN-003a, FR-CST-001, FR-SET-004, FR-KWD-002m
 	s, insts, man := sctScene(t, sctReal("Chainbreaker Irregulars", "Devilhorn Guerrillas", "Devilhorn Sanction", "X"),
-		sctLabel("Chainbreaker Irregulars", ZoneReserves, "Devilhorn Guerrillas", "Devilhorn Sanction"), nil)
-	// 6 bottom orders deploying nothing + the Irregulars (Reserves only) x 2 orders.
-	ltOneLook(t, s, 8)
+		[]string{sctDeploy(1, "Chainbreaker Irregulars", ZoneReserves), sctBottom(2, "Devilhorn Guerrillas"), sctBottom(3, "Devilhorn Sanction")}, nil)
+	// The Irregulars (Reserves only) deploy or bottom, the Guerrillas and the Sanction bottom: 4.
+	ltOneLook(t, s, 3, 4)
 	sctNoZoneAsked(t, s)
 	a := ltAsset(s, insts[0])
 	if a == nil || a.Controller != 0 || a.Zone != ZoneReserves || a.FaceDown {
@@ -131,32 +142,31 @@ func TestCard_DevilhornScoutingParty_DeploysAUnitCostingThreeForFree(t *testing.
 
 func TestCard_DevilhornScoutingParty_OnlyUnitsCostingThreeOrLessAreOffered(t *testing.T) {
 	// Covers: FR-ZON-004, FR-TRN-003a
-	s, _, _ := sctScene(t, sctReal("Devilhorn Guerrillas", "Devilhorn Sanction", "Chainbreaker Sneak", "X"), "", nil)
-	d := ltOneLook(t, s, 8) // 6 orders deploying nothing + the Sneak to the Main Theater x 2 orders
-	nothing, sneak := 0, 0
+	s, _, _ := sctScene(t, sctReal("Devilhorn Guerrillas", "Devilhorn Sanction", "Chainbreaker Sneak", "X"), nil, nil)
+	d := ltOneLook(t, s, 3, 4) // the Guerrillas, the Sanction and the Sneak bottom, and the Sneak to the Main Theater
+	deploys := 0
 	for _, o := range d.Options {
-		switch {
-		case strings.HasPrefix(o.Label, "Deploy nothing"):
-			nothing++
-		case strings.HasPrefix(o.Label, "Deploy Chainbreaker Sneak to "+ZoneMainTheater.String()+";"):
-			sneak++
-		default:
+		if o.Part != 0 {
+			continue
+		}
+		deploys++
+		if o.Label != sctDeploy(3, "Chainbreaker Sneak", ZoneMainTheater) {
 			t.Errorf("option %q deploys a card that is not a unit costing 3 or less (the printed Requisition cost, FR-ZON-004)", o.Label)
 		}
 	}
-	if nothing != 6 || sneak != 2 {
-		t.Errorf("want 6 options deploying nothing and 2 deploying the Sneak to its only zone, got %d and %d", nothing, sneak)
+	if deploys != 1 {
+		t.Errorf("want one deploy option, the Sneak to its only zone, got %d", deploys)
 	}
 }
 
 func TestCard_DevilhornScoutingParty_NothingEligibleStillAsks(t *testing.T) {
 	// Covers: FR-MOD-001
 	s, insts, _ := sctScene(t, sctReal("Devilhorn Guerrillas", "Devilhorn Sanction", "Steel Rain", "X"),
-		sctLabel("", 0, "Steel Rain", "Devilhorn Guerrillas", "Devilhorn Sanction"), nil)
-	d := ltOneLook(t, s, 6) // a deck inspection has no single-option fast path (FR-MOD-001 1)
+		[]string{sctBottom(3, "Steel Rain"), sctBottom(1, "Devilhorn Guerrillas"), sctBottom(2, "Devilhorn Sanction")}, nil)
+	d := ltOneLook(t, s, 3, 3) // a deck inspection has no single-option fast path (FR-MOD-001 1)
 	for _, o := range d.Options {
-		if !strings.HasPrefix(o.Label, "Deploy nothing") {
-			t.Errorf("nothing is eligible, yet option %q deploys a card", o.Label)
+		if o.Part != 1 || !strings.HasSuffix(o.Label, ": bottom of your deck") {
+			t.Errorf("nothing is eligible, yet option %q is not a bottom", o.Label)
 		}
 	}
 	sctWantScratch(t, s, insts[3], "X is scratched after the look")
@@ -165,8 +175,8 @@ func TestCard_DevilhornScoutingParty_NothingEligibleStillAsks(t *testing.T) {
 
 func TestCard_DevilhornScoutingParty_TimeoutDeploysNothingAndStillScratches(t *testing.T) {
 	// Covers: SVY-R41, SVY-R42, FR-MOD-001
-	s, insts, _ := sctScene(t, sctReal("Chainbreaker Irregulars", "Chainbreaker Sneak", "Devilhorn Guerrillas", "X"), "", nil)
-	ltOneLook(t, s, 6+2+2) // 6 nothing + Irregulars (1 zone, 2 orders) + Sneak (1 zone, 2 orders); Guerrillas is R4
+	s, insts, _ := sctScene(t, sctReal("Chainbreaker Irregulars", "Chainbreaker Sneak", "Devilhorn Guerrillas", "X"), nil, nil)
+	ltOneLook(t, s, 3, 5) // the Irregulars and the Sneak (1 zone each) deploy or bottom; the Guerrillas (R4) bottom
 	for _, i := range []int{0, 1} {
 		if a := ltAsset(s, insts[i]); a != nil {
 			t.Errorf("a timed-out look deploys nothing, but card %d is on the battlefield (SVY-R41)", i)
@@ -179,8 +189,8 @@ func TestCard_DevilhornScoutingParty_TimeoutDeploysNothingAndStillScratches(t *t
 func TestCard_DevilhornScoutingParty_ChosenBottomOrderKept(t *testing.T) {
 	// Covers: FR-MOD-001, FR-KWD-002m
 	s, insts, _ := sctScene(t, sctReal("Devilhorn Guerrillas", "Devilhorn Sanction", "Steel Rain"),
-		sctLabel("", 0, "Devilhorn Sanction", "Steel Rain", "Devilhorn Guerrillas"), nil)
-	ltOneLook(t, s, 6)
+		[]string{sctBottom(2, "Devilhorn Sanction"), sctBottom(3, "Steel Rain"), sctBottom(1, "Devilhorn Guerrillas")}, nil)
+	ltOneLook(t, s, 3, 3)
 	sctWantScratch(t, s, insts[1], "the Sanction, the highest of the chosen bottom order, is scratched")
 	ltWantDeck(t, s, insts, "the deck is Steel Rain, Guerrillas", 2, 0)
 }
@@ -189,12 +199,12 @@ func TestCard_DevilhornScoutingParty_ZoneIsPartOfTheLook(t *testing.T) {
 	// Covers: SVY-R43, FR-TRN-003a
 	s, insts, _ := sctScene(t, func(*scene) []*Card {
 		return []*Card{ltEligible("Twin"), ltOther("M1"), ltOther("M2"), ltOther("X")}
-	}, sctLabel("Twin", ZoneMainTheater, "M1", "M2"), nil)
-	d := ltOneLook(t, s, 6+4) // 6 nothing + Twin x 2 zones x 2 orders
+	}, []string{sctDeploy(1, "Twin", ZoneMainTheater), sctBottom(2, "M1"), sctBottom(3, "M2")}, nil)
+	d := ltOneLook(t, s, 3, 5) // Twin to 2 zones or the bottom, M1 and M2 bottom
 	for _, z := range []Zone{ZoneReserves, ZoneMainTheater} {
 		found := false
 		for _, o := range d.Options {
-			if strings.HasPrefix(o.Label, "Deploy Twin to "+z.String()+";") {
+			if o.Label == sctDeploy(1, "Twin", z) {
 				found = true
 			}
 		}
@@ -214,7 +224,7 @@ func TestCard_DevilhornScoutingParty_DeployTriggerFires(t *testing.T) {
 	var enemy *Asset
 	s, insts, _ := sctScene(t, func(s *scene) []*Card {
 		return []*Card{s.card("Saboteur"), ltOther("M1"), ltOther("M2"), ltOther("X")}
-	}, sctLabel("Saboteur", ZoneReserves, "M1", "M2"), func(s *scene) {
+	}, []string{sctDeploy(1, "Saboteur", ZoneReserves), sctBottom(2, "M1"), sctBottom(3, "M2")}, func(s *scene) {
 		enemy = s.put(1, ZoneMainTheater, unit("Enemy", 1, 5, ability.Keywords{}))
 		s.put(0, ZoneReserves, unit("Ally", 1, 5, ability.Keywords{}))
 	})
@@ -237,7 +247,7 @@ func TestCard_DevilhornScoutingParty_DeployTriggerFires(t *testing.T) {
 
 func TestCard_DevilhornScoutingParty_EmptyDeck(t *testing.T) {
 	// Covers: FR-KWD-002m, FR-MOD-001
-	s, _, man := sctScene(t, sctReal(), "", nil)
+	s, _, man := sctScene(t, sctReal(), nil, nil)
 	if n := len(ltLooks(s)); n != 0 {
 		t.Errorf("an empty deck asks no DecideLook, got %d", n)
 	}
