@@ -315,8 +315,9 @@ func (g *Game) couldDoNothing(pl placement, e ability.Effect) bool {
 
 // discardXShort reports whether e is a discard X trigger (SVY-R63) its
 // controller's hand can't fill: e's first step is a discard X of a fixed N on
-// the controller's own hand, every later step has IfDone, and the hand holds
-// fewer than N cards.
+// the controller's own hand, every later step has IfDone, and the hand can't do
+// it (discardXFits). The preconditions decide when placement can predict the
+// outcome; discardXFits holds the hand-size rule.
 func (g *Game) discardXShort(pl placement, e ability.Effect) bool {
 	if len(e.Steps) == 0 || !discardX(e.Steps, 0) {
 		return false
@@ -330,7 +331,7 @@ func (g *Game) discardXShort(pl placement, e ability.Effect) bool {
 			return false
 		}
 	}
-	return len(g.Players[pl.controller].Hand) < st.Amount.N
+	return !g.discardXFits(pl.controller, st.Amount.N)
 }
 
 // legalModes returns the indices of e's legal modes, in printed order. A mode

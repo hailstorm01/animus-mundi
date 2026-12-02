@@ -21,8 +21,10 @@ type resolution struct {
 	chosen [][]*Asset
 	cards  [][]*Instance
 	done   []int
-	// at is the index of the step running now (set by runSteps), for a step
-	// that reads its neighbours (discardX).
+	// at is the index of the step running now, set by runSteps. It is the one
+	// record of the running step: every reader of a step's neighbours or of its
+	// entries in done and lethal (discardX, ValueSourceDone, IfKilled's count)
+	// indexes from it.
 	at int
 	// lethal is how many assets each step made lethal so far, one entry per
 	// step (IfKilled, FR-LAY-002); only a damage step counts any.
@@ -251,7 +253,7 @@ func (g *Game) stepDealDamage(r *resolution, st ability.Step) int {
 		was := g.IsLethal(a)
 		g.dealDamage(src, a, n, false)
 		if !was && g.IsLethal(a) {
-			r.lethal[len(r.lethal)-1]++
+			r.lethal[r.at]++
 		}
 	}
 	return len(as)
@@ -353,6 +355,13 @@ func discardX(steps []ability.Step, i int) bool {
 	return steps[i].Op == ability.OpDiscard && i+1 < len(steps) && steps[i+1].IfDone
 }
 
+// discardXFits reports whether pid's hand can do a discard X of n cards: a
+// hand with fewer than n cards can't, and its player discards none (SVY-R63).
+// Resolution (stepDiscard) and placement (discardXShort) both read it.
+func (g *Game) discardXFits(pid PlayerID, n int) bool {
+	return len(g.Players[pid].Hand) >= n
+}
+
 // stepDiscard has each step player discard Amount cards from their own hand
 // (discardFromHand): of their own choice, or with st.ControllerChooses of the
 // ability controller's choice. It returns how many cards they discarded. A
@@ -367,7 +376,7 @@ func (g *Game) stepDiscard(r *resolution, st ability.Step) int {
 		pick = handX
 	}
 	for _, pid := range stepPlayers(r.it, st) {
-		if x && len(g.Players[pid].Hand) < n {
+		if x && !g.discardXFits(pid, n) {
 			continue
 		}
 		chooser := pid
@@ -463,18 +472,18 @@ func (g *Game) slotAssets(r *resolution, i int) []*Asset {
 }
 
 // value reads v as a step resolves (SVY-R10), in resolution r. ValueSourceDone
-// is the count r.done holds for the step v.Back steps before this one (0 if out
-// of range), and ValueSourceHandSize is the size of the ability controller's
-// hand. ValueSourceHealth is the source's Current Health (FR-LAY-002, not
-// clamped), or its last-known Effective Maximum Health minus the damage it had
-// as it left (FR-ZON-004), else 0. With a nil dealer, source power is the source's effective
+// is the count r.done holds for the step v.Back steps before the running one
+// (r.at; 0 if out of range), and ValueSourceHandSize is the size of the ability
+// controller's hand. ValueSourceHealth is the source's Current Health
+// (FR-LAY-002, not clamped), or its last-known Current Health
+// (EffectiveState.CurrentHealth, FR-ZON-004), else 0. With a nil dealer, source power is the source's effective
 // power if it is on the battlefield, else the effective power recorded as it left
 // (FR-ZON-004), else 0. With a chosen dealer it is that asset's current power,
 // never a last-known value (SVY-R27).
 func (g *Game) value(r *resolution, v ability.Value, dealer *Asset) int {
 	switch v.From {
 	case ability.ValueSourceDone:
-		if i := len(r.done) - v.Back; i >= 0 && i < len(r.done) {
+		if i := r.at - v.Back; i >= 0 && i < len(r.done) {
 			return r.done[i]
 		}
 		return 0
@@ -484,8 +493,8 @@ func (g *Game) value(r *resolution, v ability.Value, dealer *Asset) int {
 		if a := g.Asset(r.it.Source); a != nil {
 			return g.CurrentHealth(a)
 		}
-		if k, a := g.LastKnownEffective(r.it.Source), g.LastKnown(r.it.Source); k != nil && a != nil {
-			return k.MaxHealth - a.Damage
+		if k := g.LastKnownEffective(r.it.Source); k != nil {
+			return k.CurrentHealth
 		}
 		return 0
 	case ability.ValueSourcePower:

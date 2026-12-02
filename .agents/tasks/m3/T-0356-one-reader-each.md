@@ -4,7 +4,7 @@ title: "A departed source's Current Health comes from its last-known record, `re
 kind: harness
 tier: flash
 wave: D (board directives #201 to #203, open before the next Deliverables task; design note Deliverable 5)
-status: ready
+status: review
 branch: m3/autoloop-wave-d/T-0356-one-reader-each
 depends_on: []
 claims: [field:EffectiveState.CurrentHealth, func:Game.discardXFits]
@@ -153,3 +153,7 @@ Edit with the file tool. Each edit replaces one unique block.
 
 ## Log
 - 2026-12-02 lead-architect: written in wave D session 1 for directives #201 to #203 (one task, as #203 allows), status `ready` (harness: no test step, and no test changes, so no `test(T-0356)` commit). Dry-run results and blobs are under Inputs. #204 (`atPlace`, test code only) is the next task; then #188 and wave D's decision record. No waiting trigger has fired.
+- 2026-12-02 kernel-engineer: implemented in commit `e4895ce5` (`layers.go` blob `754f470`, `effects.go` blob `596b598`, `placement.go` blob `baaee9f`, matching lead dry run), status `review`.
+  - **Changed:** (1) `pkg/engine/layers.go`: added `CurrentHealth int` to `EffectiveState` with updated doc comment (`FR-LAY-002`) and populated `CurrentHealth: g.CurrentHealth(a)` in `effectiveState` (#201). (2) `pkg/engine/effects.go`: updated `resolution.at` doc comment; indexed `stepDealDamage` lethal count as `r.lethal[r.at]++` and `value`'s `ValueSourceDone` as `r.at - v.Back` (#202); added `(*Game).discardXFits(pid PlayerID, n int) bool` (`len(g.Players[pid].Hand) >= n`) and switched `stepDiscard` to `!g.discardXFits(pid, n)` (#203); updated `value` doc comment and changed `ValueSourceHealth`'s departed-source branch to read `k.CurrentHealth` from `g.LastKnownEffective(r.it.Source)` (#201). (3) `pkg/engine/placement.go`: updated `discardXShort` doc comment and switched its return to `!g.discardXFits(pl.controller, st.Amount.N)` (#203). No test files added or edited.
+  - **Reused:** `Game.CurrentHealth` (`layers.go`), `Game.effectiveState` (`layers.go`, sole constructor of `EffectiveState` for `effects.go:stepRelocate` and `sweep.go:destroyAll`), `Game.LastKnownEffective` (`state.go`), `resolution.at` (`effects.go`, set in `runSteps` for stack and inline replacement resolutions), and `discardX` (`effects.go`). Searched `pkg/engine` for existing hand-size helpers (`costs.go:handCardsBesides` excludes the declared card for `CostDiscard`, so `discardXFits` is new).
+  - **Verified:** `gofmt -l pkg/engine` -> empty (exit 0); `go tool task check` -> exit 0 (fmt-check, `go vet`, all Go tests, `cardtown lint --all` PASS); `go tool task sim-compare -- autoloop/m3-wave-d` -> `[PASS] starter and stress sims match autoloop/m3-wave-d byte for byte, exit codes included` (exit 0); `git grep -n -F "MaxHealth - a.Damage" pkg/engine/effects.go` -> exit 1 (no matches); `git grep -n -F "len(r.done) - " pkg/engine` -> exit 1 (no matches); `git grep -n -F "len(r.lethal)-1" pkg/engine` -> exit 1 (no matches); `git grep -n -E 'Hand\) *[<>]=?' pkg/engine/effects.go pkg/engine/placement.go` -> 1 match (`pkg/engine/effects.go:362:	return len(g.Players[pid].Hand) >= n`).
