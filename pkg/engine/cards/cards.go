@@ -50,7 +50,6 @@ var NotYetExecutable = []string{
 	"Flickering Ember",
 	"Forgemaster's Resilience",
 	"Gemstone Titan",
-	"Hourglass Diviner",
 	"Land Fortress",
 	"Light of the World Soul",
 	"Macrocannon Barrage",
