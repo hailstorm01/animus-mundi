@@ -39,4 +39,4 @@ Active and queued tasks only. When a task reaches `done`, the lead moves its fil
 | id | title | status |
 | :--- | :--- | :--- |
 | [T-0360](T-0360-play-partition-hint.md) | cardtown play says what a partition answer is (harness, flash) | queued |
-| [T-0361](T-0361-hourglass-diviner.md) | Hourglass Diviner: look at the top 2, one into hand, the other on the bottom (SVY-R41, SVY-R60; wave D card, flash) | queued |
+| [T-0361](T-0361-hourglass-diviner.md) | Hourglass Diviner: look at the top 2, one into hand, the other on the bottom (SVY-R41, SVY-R60; wave D card, flash) | tests |

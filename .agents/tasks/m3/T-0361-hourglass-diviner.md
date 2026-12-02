@@ -4,20 +4,72 @@ title: "Hourglass Diviner: when it deploys, look at the top 2, one into your han
 kind: card
 tier: flash
 wave: D
-status: queued
+status: tests
 branch: m3/autoloop-wave-d/T-0361-hourglass-diviner
 depends_on: [T-0359]
 claims: [card:Hourglass Diviner]
 cards: [Hourglass Diviner]
-requirements: [FR-MOD-001]
+requirements: [FR-MOD-001, FR-TRN-003]
 ---
 
 ## Goal
-*Hourglass Diviner* executes: *"When this unit deploys, look at the top 2 cards of your deck. Put one into your hand and the other on the bottom of your deck."* (`data/cards/units-and-structures-concordia.csv`), a deploy trigger whose one step is T-0359's look with parts *into your hand* (exactly one) and *bottom of your deck* (the rest).
+*Hourglass Diviner* (Concordia unit, Sands, Mage, R2 T0, 1/3, Reserves only, yields 1/1, Uncommon, 3 copies in `data/decks/concordia-starter.txt`) executes: *"When this unit deploys, look at the top 2 cards of your deck. Put one into your hand and the other on the bottom of your deck."* It combines shapes that are `done`: a `HookDeploy` trigger (as *Hurricane Outrigger*) whose one step is T-0359's look (`Step.Look`) with the parts *into your hand* (exactly one, `UpTo` 0) and *bottom of your deck* (the rest). No kernel change. It leaves `cards.NotYetExecutable`, the first of wave D's three cards.
 
-Covers (Inputs, Tests and Allowed Files written against the code of the day before it leaves `queued`):
-- Its definition in `pkg/engine/cards/concordia.go`, and its name off `cards.NotYetExecutable` (`pkg/engine/cards/cards.go`).
-- Card tests: the player's choice is carried out (one card into hand, the other on the bottom); a timeout puts the top card into hand and the other on the bottom (`SVY-R41`); directive #188 (2), the *Hourglass Diviner* half: with one card left in the deck, it goes into hand, and the look is still asked (`TestFR_MOD_001_LookTopIsHiddenSoNoFastPath` still applies, `FR-MOD-001` §1); with an empty deck nothing is asked.
+It also applies directive #188 (2), the *Hourglass Diviner* half (`SVY-R60`): with one card left in the deck, it goes into hand, and the look is still asked (`FR-MOD-001` §1: a deck inspection takes no fast path). The *Samsara* half stays with that card's task, and (3) with *Light of the World Soul*'s.
+
+Covers:
+- The definition in `concordiaDefs` (`pkg/engine/cards/concordia.go`), as under Definition below.
+- The name off `cards.NotYetExecutable` (`pkg/engine/cards/cards.go`).
+
+## Inputs
+- Card (`data/cards/units-and-structures-concordia.csv` line 9): Concordia unit, Sands, Mage, Requisition 2, Tactics 0, Reserves, power 1, Health 3, yields 1/1, Uncommon, `needsRework` `false`.
+- Survey: `docs/design/survey/m3_full_catalog_ability_survey.md` §6 row (line 144: triggered, deploy → look 2: 1 hand, 1 bottom; `SVY-R41`; G15, `SVY-R60`), §3 G15 (line 69), §2 wave D row (line 38), §4 R60 (line 94).
+- FRD 01 (`docs/frd/01_Game_Rules_FRD.md`, v3.33): `FR-MOD-001` §1 (line 452: no fast path when inspecting hidden cards in a deck), §4 (line 455: one prompt partitions the looked cards; line 456, `SVY-R60`: with too few cards the destinations fill in printed order, so with one card left *Hourglass Diviner* puts it into hand), §6 (line 460, `SVY-R41`, `SVY-R42`: a timeout takes the first eligible card for a required pick, so *Hourglass Diviner* puts the top card into hand, and the rest go to the bottom in the order seen, top first); `FR-TRN-003` (line 396: deployment zones and costs).
+- Decision record: [ADR 0010](../../../docs/architecture/decisions/0010-partitioned-looks-are-one-decision.md) (a look is one `DecideLook` with one option per card and destination, `Decision.Parts`).
+- Board directives: #188 is `open: before T-0361`; its part (2)'s *Hourglass Diviner* half is applied here (test 4). No other directive is due, and no waiting trigger fires (see Log).
+- Ruling outcome: `docs/design/outcomes/2026-11-24-m3-survey-rulings-r57-r65.md` (`Status: applied: FRD 01 v3.32`).
+- Design note: `docs/architecture/m3-full-catalog.md`, Boundaries (`pkg/engine/cards`), Deliverable 5 (deck-card waves).
+- The code, at `autoloop/m3-wave-d` 06d19342:
+  - `ability.LookPart` and `ability.LookDest` ([ability.go:508-523](../../../pkg/engine/ability/ability.go)): `UpTo` 0 is exactly one card when one can go there; the last part takes the rest.
+  - `stepLookTop` ([freedeploy.go:75](../../../pkg/engine/freedeploy.go)): looks at `min(amount, deck size)` cards and returns without asking when that is 0; one `DecideLook` (`Hidden`, `Min` = `Max` = cards looked at), options card by card from the top, and within a card part by part, labelled `Card <k>, <name>: into your hand` and `Card <k>, <name>: bottom of your deck`; part labels `Into your hand` and `Bottom of your deck`.
+  - The definition's shape: *Hurricane Outrigger* (`concordia.go`, a `HookDeploy` trigger) and *Devilhorn Scouting Party* (`pkg/engine/cards/path.go`, an `OpLookTop` with `Look`).
+  - Existing tests of the generic shape: `look_parts_test.go` (T-0359: `lpParts`, `lpInHand`, `lpHandOne`, `lpBottom`, `TestFR_MOD_001_LookTooFewCardsFillsPartsInPrintedOrder`), `look_top_test.go` (`ltLooks`, `ltLookEvent`, `ltWantDeck`, `ltOther`, `TestFR_MOD_001_LookTopIsHiddenSoNoFastPath`).
+  - Test helpers: `s.card`, `s.onTop`, `s.give`, `s.setPool`, `s.deployPaid`, `s.reject`, `s.script`, `s.asked`, `assetOf`, `inHand`.
+
+### Definition (the engineer adds it to `concordiaDefs`, between *Growing Legion* and *Hurricane Outrigger*)
+- `"Hourglass Diviner"`, `Text`: `[]string{"When this unit deploys, look at the top 2 cards of your deck. Put one into your hand and the other on the bottom of your deck."}`.
+- `Triggers`: one, `Hook: ability.HookDeploy` (not optional), whose `Effect` has one step: `{Op: ability.OpLookTop, Amount: ability.Value{N: 2}, Look: []ability.LookPart{{To: ability.LookHand}, {To: ability.LookBottom}}}`.
+
+A lead probe with this definition, and the name off `NotYetExecutable`, on the run branch at 06d19342 passed `go tool task check` (every linter `PASS`), `go tool task sim` (P0 61.0% / P1 38.0% / draws 1.0%, unchanged: Animus vs Path has no Concordia card) and `go tool task sim-matrix` (exit 0, both halves `[PASS]`).
+
+## Tests (shape and card tasks: written by rules-test-author; engineers never edit these)
+A new file, `pkg/engine/cards_concordia_hourglass_test.go` (one file per Concordia card), from the CSV text, loading the real card (`s.card("Hourglass Diviner")`), in the style of `cards_concordia_outrigger_test.go`. Player 0 deploys it to Reserves with pool R2 T0 and is the active player. Unless a test says otherwise, player 0's deck is set to exactly the cards listed (`s.g.Players[0].Deck = nil`, then `s.onTop(0, …)`, the first listed on top), synthetic cards that do nothing (`ltOther`). Script player 0's answer before deploying. Check where each looked card ends (`lpInHand`, `ltWantDeck`), not only the hand size. Each test names its `// Covers:` line.
+
+1. `TestCard_HourglassDiviner_DeploysToReservesAsOneThree` (`FR-TRN-003`): with a deck of two cards and a scripted timeout, `s.deployPaid(0, c, ZoneReserves, 2, 0)` puts a Readied 1/3 unit in player 0's Reserves, and the pool is empty. With fresh scenes, deploying it to the Main Theater with R2 is rejected, and deploying it to Reserves with R1 is rejected; in both the card stays in hand.
+2. `TestCard_HourglassDiviner_PutsTheChosenCardIntoHand` (`FR-MOD-001` §4, ADR 0010): deck A, B, C. Player 0 is asked exactly one `DecideLook` (`ltLooks`): `Hidden`, `Min` = `Max` = 2, `Parts` `[{Into your hand 1 1} {Bottom of your deck 1 1}]` (`lpParts`), and exactly the options `Card 1, A: into your hand` (part 0), `Card 1, A: bottom of your deck` (part 1), `Card 2, B: into your hand` (part 0), `Card 2, B: bottom of your deck` (part 1), in that order. C is not offered. Cases: (a) B into hand, A on the bottom (picks 1, 2): B is in player 0's hand, A is not, and the deck is C, A; (b) A into hand, B on the bottom (picks 0, 3): A is in hand, B is not, and the deck is C, B. In each, the Diviner is on the battlefield and player 1's deck is unchanged (the look is its controller's).
+3. `TestCard_HourglassDiviner_TimeoutPutsTheTopCardIntoHand` (`SVY-R41`, `SVY-R42`): deck A, B, C, and a timeout: A is in hand, and the deck is C, B.
+4. `TestCard_HourglassDiviner_OneCardLeftGoesIntoHand` (#188 (2), `SVY-R60`, `FR-MOD-001` §1): deck A only. The one `DecideLook` has `Parts` `[{Into your hand 1 1} {Bottom of your deck 0 0}]` and exactly one option, `Card 1, A: into your hand`. Cases: (a) answered (picks 0): its decision record (`ltLookEvent`) has `How` `answer`, not a fast path, because a deck inspection is hidden; A is in hand and the deck is empty; (b) a timeout: A is in hand and the deck is empty.
+5. `TestCard_HourglassDiviner_EmptyDeckAsksNothing` (`FR-MOD-001` §4): player 0's deck is empty. The Diviner deploys to Reserves, player 0 is asked no `DecideLook`, nothing is added to the hand (only the Diviner left it), and the deck is still empty.
+
+- **Existing tests:** every other test passes unchanged, including `TestCards_Executable` and `TestDefs_MatchRulesText` with the name removed from `NotYetExecutable`, and T-0359's `look_parts_test.go` tests.
+
+## Helpers Needed (engineer adds these to pkg/engine/scenario_test.go)
+- None expected.
+
+## Allowed Files
+- `pkg/engine/cards/concordia.go` (the definition)
+- `pkg/engine/cards/cards.go` (remove the name from `NotYetExecutable`)
+- Tests (the `test(T-0361)` commit only): `pkg/engine/cards_concordia_hourglass_test.go` (new)
+
+## Done When
+- [ ] The tests above are committed as `test(T-0361): …`, and the card tests fail before the implementation (the card is not executable yet)
+- [ ] The card tests pass: `go test ./pkg/engine -run TestCard_HourglassDiviner`
+- [ ] `go test ./pkg/cardcheck` passes with the name removed
+- [ ] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
+- [ ] `go tool task sim` runs clean on the starter decks
+- [ ] `go tool task sim-matrix` exits 0 (just over two minutes: use a timeout above the two-minute default)
+- [ ] The card loads with no unsupported lines
 
 ## Log
 - 2026-12-02 lead-architect (wave D run, session 4): Split off T-0359 (D2.4): the shape's three files and its two reference updates leave no room for the card's two. Holds #188 (2)'s *Hourglass Diviner* half.
+- 2026-12-02 lead-architect (wave D run, session 5): Written against `autoloop/m3-wave-d` at 06d19342. Directives first (D2.0): #188 is `open: before T-0361`, and its part (2)'s *Hourglass Diviner* half is test 4 here. `main` had no commits to sync. No waiting trigger has fired (#6, #7 (mode `serial`), #15 (2) (a deploy hook, not a draw or end-of-turn one), #71, #91 (2), #106, #142, #183 (2) (the look moves cards out of the deck, not out of a discard pile and back), #184 (no `needsRework` `true` row), #197, #199, #200 (2)). No shape is added (a card task, D2.2), and no existing equivalent is kept (D2.3): the definition reuses T-0359's look. Probe as above. Status `tests`.
