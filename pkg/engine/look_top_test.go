@@ -9,8 +9,8 @@ import (
 
 // Tests for T-0222 (FR-MOD-001 4 and 6, FR-TRN-003a, FR-CST-001, wave F):
 // OpLookTop has its controller look at the top N cards of their deck and, in
-// one hidden DecideLook prompt, choose which are deployed for free (up to UpTo,
-// each meeting Filter), the zone of each, and the order the rest go to the
+// one hidden DecideLook prompt, choose which are deployed for free (up to the deploy part's UpTo,
+// each meeting the part's Filter), the zone of each, and the order the rest go to the
 // bottom (SVY-R41, SVY-R42, SVY-R43). The look is a partition (ADR 0010,
 // Decision.Parts: Deploy for free, Bottom of your deck): one option per card
 // and destination, listed card by card in look order, a card's deploy options
@@ -34,6 +34,12 @@ func ltOther(name string) *Card {
 	return maneuver(name, 0, 0, ability.Effect{})
 }
 
+// ltLook is a look at amount cards whose parts are deploy for free (up to
+// upTo, each meeting ltFilter) and the bottom.
+func ltLook(amount, upTo int) ability.Step {
+	return ability.Step{Op: ability.OpLookTop, Amount: ability.Value{N: amount}, Look: []ability.LookPart{{To: ability.LookDeploy, UpTo: upTo, Filter: ltFilter}, {To: ability.LookBottom}}}
+}
+
 // ltScene makes the deck exactly cards (cards[0] on top) and enacts a Maneuver
 // whose steps are the look (amount cards, upTo, ltFilter), then any extra
 // steps given before the closing Scratch 1. Seat 0 is scripted with answers.
@@ -42,7 +48,7 @@ func ltScene(t *testing.T, amount, upTo int, cards []*Card, mid []ability.Step, 
 	s := newScene(t)
 	s.g.Players[0].Deck = nil
 	insts := s.onTop(0, cards...)
-	look := ability.Step{Op: ability.OpLookTop, Amount: ability.Value{N: amount}, Filter: ltFilter, UpTo: upTo}
+	look := ltLook(amount, upTo)
 	ss := append([]ability.Step{look}, mid...)
 	ss = append(ss, scratchN(1))
 	man := s.give(0, maneuver("Look Top", 0, 0, ability.Effect{Steps: ss}))
@@ -257,7 +263,7 @@ func TestFR_TRN_003a_LookTopDeployCountsForIfDone(t *testing.T) {
 		s := newScene(t)
 		s.g.Players[0].Deck = nil
 		s.onTop(0, deck...)
-		look := ability.Step{Op: ability.OpLookTop, Amount: ability.Value{N: 3}, Filter: ltFilter, UpTo: 1}
+		look := ltLook(3, 1)
 		man := s.give(0, maneuver("Look Top", 0, 0, ability.Effect{Steps: []ability.Step{look, draw, scratchN(1)}}))
 		s.script(0, Answer{Picks: answer})
 		before := len(s.g.Players[0].Hand)
@@ -282,7 +288,7 @@ func TestFR_TRN_003a_LookTopDeployFiresDeployTriggers(t *testing.T) {
 	s := newScene(t)
 	s.g.Players[0].Deck = nil
 	insts := s.onTop(0, deck...)
-	look := ability.Step{Op: ability.OpLookTop, Amount: ability.Value{N: 3}, Filter: ltFilter, UpTo: 1}
+	look := ltLook(3, 1)
 	man := s.give(0, maneuver("Look Top", 0, 0, ability.Effect{Steps: []ability.Step{look}}))
 	s.script(0, Answer{Picks: []int{0, 3, 4}})
 	before := len(s.g.Players[0].Hand)
