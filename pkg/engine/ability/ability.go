@@ -543,6 +543,7 @@ type Step struct {
 	IfKilled          bool       // runs only if the step just before it, an OpDealDamage step, made at least one asset it acted on lethal: its damage reduced that asset's Current Health to 0 or below, whether or not the death sweep then destroys it ("if the chosen unit is killed this way", FR-LAY-002). LoadCards rejects it anywhere else
 	Look              []LookPart // OpLookTop only: the look's destinations in printed order, the last taking every card left (FR-MOD-001 §4). LoadCards rejects it anywhere else
 	ChooseTo          bool       // OpMoveZone only, with To ZoneAny: the ability's controller chooses To on placement, after the targets, between their Reserves and their Main Theater, both always offered, Reserves listed first so a timeout takes it (SVY-R62). LoadCards rejects it anywhere else
+	IfDiscarded       *Filter    // runs only if the step just before it, an OpLookTop step with a LookDiscard part, put at least one card meeting this filter's card-level criteria into the discard pile ("if the card put into your discard pile this way was a maneuver card", FR-MOD-001 §4). Nil: no gate. LoadCards rejects it anywhere else
 }
 
 // DealerSlot returns the Effect.Targets index of the step's chosen dealer, and

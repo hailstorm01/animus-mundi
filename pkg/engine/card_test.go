@@ -324,6 +324,8 @@ func TestLoadCards_ShapeReadsWhereReadLoad(t *testing.T) {
 			{Op: ability.OpDraw, Amount: ability.Value{N: 1}, IfKilled: true},
 			{Op: ability.OpDiscard, Amount: ability.Value{From: ability.ValueSourceHandSize}},
 			{Op: ability.OpScratch, Amount: ability.Value{From: ability.ValueSourceDone, Back: 1}},
+			{Op: ability.OpLookTop, Amount: ability.Value{N: 2}, Look: []ability.LookPart{{To: ability.LookHand}, {To: ability.LookDiscard}}},
+			{Op: ability.OpDraw, Amount: ability.Value{N: 1}, IfDiscarded: &ability.Filter{Kinds: ability.KindManeuver}},
 		}},
 		Statics: []ability.Static{{Kind: ability.StaticAura, Power: 1}},
 	})
@@ -434,6 +436,29 @@ func TestLoadCards_LookShapeRejected(t *testing.T) {
 	for _, r := range rows {
 		t.Run(r.name, func(t *testing.T) {
 			wantLoadError(t, shapeDef(r.def), "Test Unit", r.field)
+		})
+	}
+}
+
+func TestLoadCards_IfDiscardedOnTheFirstStepRejected(t *testing.T) {
+	wantLoadError(t, shapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{
+		{Op: ability.OpDraw, Amount: ability.Value{N: 1}, IfDiscarded: &ability.Filter{}},
+	}}}), "Test Unit", "Step.IfDiscarded")
+}
+
+func TestLoadCards_IfDiscardedAfterAStepThatPutsNoCardIntoADiscardPileRejected(t *testing.T) {
+	gated := ability.Step{Op: ability.OpDraw, Amount: ability.Value{N: 1}, IfDiscarded: &ability.Filter{}}
+	befores := map[string]ability.Step{
+		"discard step":     {Op: ability.OpDiscard, Amount: ability.Value{N: 1}},
+		"look, no discard": {Op: ability.OpLookTop, Amount: ability.Value{N: 2}, Look: []ability.LookPart{lpHandOne, lpBottom}},
+	}
+	for name, before := range befores {
+		ss := []ability.Step{before, gated}
+		t.Run(name+" in an effect", func(t *testing.T) {
+			wantLoadError(t, shapeDef(ability.Def{Effect: ability.Effect{Steps: ss}}), "Test Unit", "Step.IfDiscarded")
+		})
+		t.Run(name+" in a replacement", func(t *testing.T) {
+			wantLoadError(t, shapeDef(ability.Def{Replacements: []ability.Replacement{{Steps: ss}}}), "Test Unit", "Step.IfDiscarded")
 		})
 	}
 }
