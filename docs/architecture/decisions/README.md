@@ -35,3 +35,4 @@ What becomes easier, what becomes harder, and what would make us revisit this.
 - [0007. A move or rename updates every reference; no aliases or forwarding shims](0007-moves-update-every-reference.md)
 - [0008. The keyword set lives in package `ability`](0008-keywords-live-in-ability.md)
 - [0009. Cards are identified by their printed name through M4](0009-cards-identified-by-printed-name.md)
+- [0010. A partitioned look is one Decision with one option per card and destination](0010-partitioned-looks-are-one-decision.md)
