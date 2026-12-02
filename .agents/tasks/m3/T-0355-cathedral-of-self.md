@@ -4,7 +4,7 @@ title: "Cathedral of Self: T1, exhaust: deal damage equal to its Current Health 
 kind: card
 tier: flash
 wave: C
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-c/T-0355-cathedral-of-self
 depends_on: [T-0342]
 claims: [card:Cathedral of Self]
