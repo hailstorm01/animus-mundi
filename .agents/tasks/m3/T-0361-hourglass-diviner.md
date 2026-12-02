@@ -4,7 +4,7 @@ title: "Hourglass Diviner: when it deploys, look at the top 2, one into your han
 kind: card
 tier: flash
 wave: D
-status: tests-review
+status: tests
 branch: m3/autoloop-wave-d/T-0361-hourglass-diviner
 depends_on: [T-0359]
 claims: [card:Hourglass Diviner]
@@ -78,3 +78,5 @@ A new file, `pkg/engine/cards_concordia_hourglass_test.go` (one file per Concord
   1. `TestCard_HourglassDiviner_EmptyDeckAsksNothing` asserts `len(s.g.Players[0].Hand) == 0`, but `newScene` deals player 0 a hand (6 cards remain after the Diviner leaves it), so the test fails against a correct implementation. Compare with the hand as it was: record the hand size after `s.give` and before the deploy (or `len(Hand)` before `hdDeploy`'s deploy, minus the Diviner), and assert it changed by exactly −1, or that the hand holds exactly the cards it held before the Diviner was given. Keep the other three checks. The test must still fail before the implementation (it does: the deploy is rejected).
   No other change: tests 1 to 4 match the task and FRD 01 (`FR-MOD-001` §1, §4, §6; `SVY-R41`, `SVY-R42`, `SVY-R60`).
 - 2026-12-02 rules-test-author (round 1): Fixed note 1: `TestCard_HourglassDiviner_EmptyDeckAsksNothing` now records the hand size after `s.card` (Diviner included) and asserts it is exactly one less after the deploy, instead of asserting an empty hand. It does not use `hdDeploy` any more (inline scene). No other change; helpers requested: none. gofmt, `go vet` and `cardtown lint rules` clean; the test still fails before the implementation (deploy rejected). Status `tests-review`.
+- 2026-12-02 lead-architect (D4, tests round 2): `tests`. Against the probe definition at 5ffc08c7, tests 1 to 4 pass and test 5 still fails: `nothing is added to the hand (only the Diviner left it): 6 cards, want 5`. Note:
+  1. `s.card` only loads the card (`scenario_test.go:194`); it does not put it into hand. `deployPaid` gives it (`givePaid`) and then deploys it, so `before`, taken after `s.card`, does not include the Diviner, and the hand after the deploy is `before`, not `before-1`. Assert `len(Hand) == before`, and fix the comment (`// the Diviner is not in hand yet: deployPaid gives it, and the deploy takes it out again`). Then run the five tests against the Definition in this task (in a scratch worktree, discarded afterwards, as the lead did) and confirm they all pass with it, and that each fails without it.
