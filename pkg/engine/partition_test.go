@@ -70,6 +70,7 @@ func TestFR_MOD_001_PartitionAnswerIsOneOptionPerCard(t *testing.T) {
 		{[]int{4, 7, 2}, true, "the second zone of card 2, and Rest takes two"},
 		{[]int{7, 0, 5}, true, "the picks may come in any order"},
 		{[]int{3, 4, 7}, false, "card 2 twice and card 1 missing"},
+		{[]int{3, 5, 6}, false, "card 2 twice and card 1 missing, every part within its limits"},
 		{[]int{1, 5, 7}, false, "First is under its Min"},
 		{[]int{0, 3, 7}, false, "First is over its Max"},
 		{[]int{0, 0, 7}, false, "an index repeated"},
