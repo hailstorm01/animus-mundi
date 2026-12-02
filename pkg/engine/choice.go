@@ -20,7 +20,7 @@ const (
 	DecideReplacement                     // choose which of several replacements applies to one event (FR-REP-001, SVY-R23), asked of the affected asset's controller: same fallback as DecideTarget, the first source in fixed order (SVY-R16), a source's own replacements in listed (printed) order
 	DecideSearch                          // choose a card from your own deck (FR-DEK-001): must choose (SVY-R37), a deck inspection so no fast path; fallback takes the first listed, the top card (SVY-R38)
 	DecideZone                            // choose a battlefield zone through chooseZone, such as the zone a free-deployed card enters (FR-TRN-003a 1): fallback takes the first listed, which each caller lists as Reserves (SVY-R43)
-	DecideLook                            // a look at the top cards of your own deck (FR-MOD-001 §4): each option is a whole outcome; a deck inspection, so no fast path; fallback takes the first listed (SVY-R41, SVY-R42, SVY-R43)
+	DecideLook                            // a look at the top cards of your own deck (FR-MOD-001 §4): a partition (Decision.Parts, ADR 0010), one option per card and destination; a deck inspection, so no fast path; the fallback is partitionPicks (SVY-R41, SVY-R42, SVY-R43)
 )
 
 func (k DecisionKind) String() string {
@@ -31,6 +31,14 @@ func (k DecisionKind) String() string {
 type Option struct {
 	Label string // for logs and cardtown play
 	Ref   int    // the asset or card instance ID it refers to, or 0
+	Part  int    // in a partition (Decision.Parts), the index of the part this option puts its card (Ref) into
+}
+
+// Part is one destination of a partitioned decision (Decision.Parts,
+// ADR 0010): the label a client shows, and how many cards it takes.
+type Part struct {
+	Label    string
+	Min, Max int
 }
 
 // Decision is one question to one player. Options holds only legal options.
@@ -42,6 +50,13 @@ type Decision struct {
 	Min, Max int  // how many picks a valid answer has
 	Hidden   bool // the choice inspects hidden cards in a Hand or Deck (no fast path, and the play log keeps it from the other seat)
 	Repeats  bool // the same option may be picked more than once (FR-MOD-001 §5)
+	// Parts, when non-empty, makes d a partition (ADR 0010): the destinations
+	// in printed order, the last taking the rest. Every option names a card
+	// (Ref) and a part (Part). A valid answer picks one option per card, each
+	// part takes Min to Max cards, and the order of the picks within a part is
+	// the order the cards go there (on the bottom of a deck, the first named
+	// ends highest).
+	Parts []Part
 	// NoneOnTimeout makes a timeout, a nil chooser or an invalid answer pick
 	// none, though a valid answer has Min to Max picks as usual: the selection
 	// for X in "you may X. If you do, Y" is optional and selects none, so X is
@@ -64,7 +79,7 @@ type Answer struct {
 // Chooser answers decisions for one seat.
 type Chooser func(g *Game, d Decision) Answer
 
-// Valid reports whether picks is a legal answer to d: Min to Max picks, each an index into Options, with no repeats unless Repeats (FR-MOD-001). The kernel applies the same rule to every Chooser answer.
+// Valid reports whether picks is a legal answer to d: Min to Max picks, each an index into Options, with no repeats unless Repeats (FR-MOD-001). For a partition (Parts) it also needs one pick per card (no two name the same Ref, and every card with an option is named) and each part's count within its Min and Max (ADR 0010). The kernel applies the same rule to every Chooser answer.
 func (d Decision) Valid(picks []int) bool {
 	if len(picks) < d.Min || len(picks) > d.Max {
 		return false
@@ -75,6 +90,36 @@ func (d Decision) Valid(picks []int) bool {
 			return false
 		}
 		seen[p] = true
+	}
+	if len(d.Parts) > 0 {
+		return d.validPartition(picks)
+	}
+	return true
+}
+
+// validPartition checks the partition rules of Valid (ADR 0010).
+func (d Decision) validPartition(picks []int) bool {
+	cards := make(map[int]bool)
+	for _, o := range d.Options {
+		cards[o.Ref] = true
+	}
+	named := make(map[int]bool, len(picks))
+	counts := make([]int, len(d.Parts))
+	for _, p := range picks {
+		o := d.Options[p]
+		if named[o.Ref] || o.Part < 0 || o.Part >= len(d.Parts) {
+			return false
+		}
+		named[o.Ref] = true
+		counts[o.Part]++
+	}
+	if len(picks) != len(cards) {
+		return false
+	}
+	for i, part := range d.Parts {
+		if counts[i] < part.Min || counts[i] > part.Max {
+			return false
+		}
 	}
 	return true
 }
@@ -159,6 +204,9 @@ func (g *Game) fallbackPicks(d Decision) []int {
 	if d.NoneOnTimeout {
 		return nil
 	}
+	if len(d.Parts) > 0 {
+		return partitionPicks(d)
+	}
 	switch d.Kind {
 	case DecideTarget, DecidePick, DecideReplacement:
 		return g.fixedOrderPicks(d)
@@ -168,6 +216,80 @@ func (g *Game) fallbackPicks(d Decision) []int {
 		return g.handPicks(d)
 	}
 	return nil
+}
+
+// partitionOrder returns the cards of a partition in look order (the Refs in
+// order of first appearance in d.Options) and, for each, its option indexes
+// by part.
+func partitionOrder(d Decision) (refs []int, opts map[int]map[int][]int) {
+	opts = map[int]map[int][]int{}
+	for i, o := range d.Options {
+		if opts[o.Ref] == nil {
+			opts[o.Ref] = map[int][]int{}
+			refs = append(refs, o.Ref)
+		}
+		opts[o.Ref][o.Part] = append(opts[o.Ref][o.Part], i)
+	}
+	return refs, opts
+}
+
+// partitionPicks is the FR-MOD-001 §6 answer to a partition (SVY-R41,
+// SVY-R42, SVY-R43): each part but the last, in printed order, takes its Min
+// cards from the top that have an option in it, each with its first option
+// there; the last part takes every card left in the order seen. The picks are
+// grouped by part in printed order. It draws nothing from g.rng.
+func partitionPicks(d Decision) []int {
+	refs, opts := partitionOrder(d)
+	taken := map[int]bool{}
+	var picks []int
+	last := len(d.Parts) - 1
+	for pi, part := range d.Parts {
+		n := 0
+		for _, ref := range refs {
+			if taken[ref] || len(opts[ref][pi]) == 0 || (pi != last && n >= part.Min) {
+				continue
+			}
+			taken[ref] = true
+			picks = append(picks, opts[ref][pi][0])
+			n++
+		}
+	}
+	return picks
+}
+
+// randomPartition draws a valid partition from r: each part but the last, in
+// printed order, takes a count from its Min to min(Max, the cards left that
+// have an option in it) of those cards chosen at random, each with a random
+// option of that part; the last takes every card left in a random order. If
+// the result is not valid it is partitionPicks. It draws only from r.
+func randomPartition(r *rand.Rand, d Decision) []int {
+	refs, opts := partitionOrder(d)
+	taken := map[int]bool{}
+	var picks []int
+	last := len(d.Parts) - 1
+	for pi, part := range d.Parts {
+		var avail []int
+		for _, ref := range refs {
+			if !taken[ref] && len(opts[ref][pi]) > 0 {
+				avail = append(avail, ref)
+			}
+		}
+		r.Shuffle(len(avail), func(i, j int) { avail[i], avail[j] = avail[j], avail[i] })
+		if pi != last {
+			hi := min(part.Max, len(avail))
+			lo := min(part.Min, hi)
+			avail = avail[:lo+r.IntN(hi-lo+1)]
+		}
+		for _, ref := range avail {
+			taken[ref] = true
+			o := opts[ref][pi]
+			picks = append(picks, o[r.IntN(len(o))])
+		}
+	}
+	if !d.Valid(picks) {
+		return partitionPicks(d)
+	}
+	return picks
 }
 
 // listedOrder returns d's option indexes in the order d lists them.
@@ -268,6 +390,9 @@ func RandomChooser(seed uint64) Chooser {
 	return func(_ *Game, d Decision) Answer {
 		if !d.satisfiable() {
 			return Answer{Timeout: true}
+		}
+		if len(d.Parts) > 0 {
+			return Answer{Picks: randomPartition(r, d)}
 		}
 		hi := d.Max
 		if !d.Repeats && hi > len(d.Options) {
