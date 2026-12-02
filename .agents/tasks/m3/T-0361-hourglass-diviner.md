@@ -4,7 +4,7 @@ title: "Hourglass Diviner: when it deploys, look at the top 2, one into your han
 kind: card
 tier: flash
 wave: D
-status: tests
+status: tests-review
 branch: m3/autoloop-wave-d/T-0361-hourglass-diviner
 depends_on: [T-0359]
 claims: [card:Hourglass Diviner]
@@ -73,3 +73,4 @@ A new file, `pkg/engine/cards_concordia_hourglass_test.go` (one file per Concord
 ## Log
 - 2026-12-02 lead-architect (wave D run, session 4): Split off T-0359 (D2.4): the shape's three files and its two reference updates leave no room for the card's two. Holds #188 (2)'s *Hourglass Diviner* half.
 - 2026-12-02 lead-architect (wave D run, session 5): Written against `autoloop/m3-wave-d` at 06d19342. Directives first (D2.0): #188 is `open: before T-0361`, and its part (2)'s *Hourglass Diviner* half is test 4 here. `main` had no commits to sync. No waiting trigger has fired (#6, #7 (mode `serial`), #15 (2) (a deploy hook, not a draw or end-of-turn one), #71, #91 (2), #106, #142, #183 (2) (the look moves cards out of the deck, not out of a discard pile and back), #184 (no `needsRework` `true` row), #197, #199, #200 (2)). No shape is added (a card task, D2.2), and no existing equivalent is kept (D2.3): the definition reuses T-0359's look. Probe as above. Status `tests`.
+- 2026-12-02 rules-test-author: Wrote `pkg/engine/cards_concordia_hourglass_test.go`: `TestCard_HourglassDiviner_DeploysToReservesAsOneThree`, `_PutsTheChosenCardIntoHand` (subtests BIntoHand, AIntoHand), `_TimeoutPutsTheTopCardIntoHand`, `_OneCardLeftGoesIntoHand` (Answered, TimedOut; applies #188 (2) Hourglass Diviner half), `_EmptyDeckAsksNothing`. Local helper `hdDeploy` lives in the test file. Helpers requested: none. Cases left out: none. `go vet` clean, `cardtown lint rules` PASS; the card tests fail now with "needs rules the kernel does not implement yet". Status `tests-review`.
