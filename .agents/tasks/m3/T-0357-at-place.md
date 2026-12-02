@@ -4,7 +4,7 @@ title: "`atPlace` is the one way a test acts at a placement; `cathOnPlace`, `rbO
 kind: harness
 tier: flash
 wave: D (board directive #204, wave C cleanup, open before the next Deliverables task; design note Deliverable 5)
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-d/T-0357-at-place
 depends_on: [T-0356]
 claims: [func:scene.atPlace]
