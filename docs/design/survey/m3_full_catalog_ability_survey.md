@@ -19,7 +19,7 @@ FRD 01 is the rules source. This document names requirement IDs and never restat
   The drafts prove that the shapes fit. They are not tests of the cards' behavior, which each card task still writes.
 - **29 need something new:** 18 deck cards and 11 non-deck cards. Three of the 11 (*Command Barge*, *Rift*, *Encampment*) need only the mandatory discard cost that *Enclave* brings.
 - **FRD 01 reach:** the deck waves reach all four unpinned requirements: `FR-KWD-002n` (wave B), and `FR-KWD-002p`, `FR-TRG-006` and `FR-ENT-102` (wave E).
-- **Rulings:** all nine questions (§4, R57 to R65) were ruled on 2026-11-24 and are in FRD 01 v3.32 as `SVY-R57` to `SVY-R65`. No ruling is open, and no wave waits for one.
+- **Rulings:** all questions (§4, R57 to R66) are ruled (R57 to R65 on 2026-11-24, R66 on 2026-12-01) and are in FRD 01 v3.33 as `SVY-R57` to `SVY-R66`. No ruling is open, and no wave waits for one.
 - **Matrix:** `KIM-C01` stays unreachable. None of the 67 cards prints Cornered.
 - **Waiting directives no M3 card reaches:** #71 (a step on each player), #91 (2) (a cost on a mode), and the draw-hook half of #15 (2).
 - **Pile round trip (#183):** re-checked for every wave, and none reaches it (§2).
