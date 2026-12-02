@@ -65,3 +65,4 @@ Completed task rows moved from [`../../BOARD.md`](../../BOARD.md). Each task's f
 | T-0352 | *Piston Fist Prototype*: Aggressive 9, and after it attacks it moves to your Reserves (wave C card) | done |
 | T-0353 | *Consuming Earth*: kill chosen opposing unit with power up to your structures' total Requisition yield (wave C card) | done |
 | T-0354 | *Dread Manifestation*: when it attacks and kills another unit, you may move a chosen Main Theater unit to its controller's Reserves; opposing units in its zone have -2 power (wave C card, #182 (3)) | done |
+| T-0355 | *Cathedral of Self*: T1, exhaust: deal damage equal to its Current Health to a chosen unit; a damage amount below 0 counts as 0 (wave C card, #200 (1)) | done |
