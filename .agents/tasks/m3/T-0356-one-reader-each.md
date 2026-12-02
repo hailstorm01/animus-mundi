@@ -4,7 +4,7 @@ title: "A departed source's Current Health comes from its last-known record, `re
 kind: harness
 tier: flash
 wave: D (board directives #201 to #203, open before the next Deliverables task; design note Deliverable 5)
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-d/T-0356-one-reader-each
 depends_on: []
 claims: [field:EffectiveState.CurrentHealth, func:Game.discardXFits]
