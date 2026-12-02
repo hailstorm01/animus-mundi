@@ -234,14 +234,12 @@ func TestCard_InspiredSalvage_OneTargetLeftThePileTheOtherStillReturns(t *testin
 	inst := s.givePaid(0, s.card("Inspired Salvage"), 2, 2)
 	isChoose(s, leaves, stays)
 	moved := false
-	s.g.obs = &recorder{onEvent: func(e Event) {
-		if e.Kind == "place" && !moved {
-			moved = true
-			if s.g.takeCard(leaves) {
-				s.g.putCard(leaves, ZoneDeck, true)
-			}
+	s.atPlace(nil, func() {
+		moved = true
+		if s.g.takeCard(leaves) {
+			s.g.putCard(leaves, ZoneDeck, true)
 		}
-	}}
+	})
 	s.do(enactAction(inst))
 	if !moved {
 		t.Fatalf("the Maneuver was placed on the stack")

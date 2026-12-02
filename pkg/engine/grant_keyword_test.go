@@ -245,14 +245,12 @@ func TestFR_TGT_003_LaterStepWithoutTheDeployDoesNothing(t *testing.T) {
 		man := s.give(0, gkLater(gkLaterSteps(gkDeploy)...))
 		s.script(0)
 		moved := false
-		s.g.obs = &recorder{onEvent: func(e Event) {
-			if e.Kind == "place" && !moved {
-				moved = true
-				if s.g.takeCard(inst) {
-					s.g.putCard(inst, ZoneHand, false)
-				}
+		s.atPlace(nil, func() {
+			moved = true
+			if s.g.takeCard(inst) {
+				s.g.putCard(inst, ZoneHand, false)
 			}
-		}}
+		})
 		from := len(s.g.Log)
 		s.do(enactAction(man))
 		if !moved {

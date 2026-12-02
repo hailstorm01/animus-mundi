@@ -131,6 +131,20 @@ func (s *scene) handOf(p PlayerID, n int) []*Instance {
 	return out
 }
 
+// atPlace makes the game's observer a recorder that runs f once, at the first
+// place event that match accepts (a nil match accepts any): the moment an item
+// goes on the stack, so f acts in response, before the item resolves.
+func (s *scene) atPlace(match func(Event) bool, f func()) {
+	done := false
+	s.g.obs = &recorder{onEvent: func(e Event) {
+		if done || e.Kind != EventPlace || (match != nil && !match(e)) {
+			return
+		}
+		done = true
+		f()
+	}}
+}
+
 func (s *scene) do(a Action) {
 	s.t.Helper()
 	if err := s.g.Apply(a); err != nil {

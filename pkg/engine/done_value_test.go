@@ -159,13 +159,7 @@ func TestFR_TGT_003_DoneValueStillCountsWhenTheTargetIsGone(t *testing.T) {
 	s := newScene(t)
 	u := s.put(0, ZoneMainTheater, unit("Warrior", 2, 9, ability.Keywords{}))
 	hand := s.handOf(0, 2)
-	r := &recorder{}
-	r.onEvent = func(e Event) {
-		if e.Kind == "place" && e.Card == "Total War" && s.alive(u) {
-			s.g.removeFromBattlefield(u)
-		}
-	}
-	s.g.obs = r
+	s.atPlace(func(e Event) bool { return e.Card == "Total War" }, func() { s.g.removeFromBattlefield(u) })
 	p := s.g.Players[0]
 	before := dvScratchCompanies(p)
 	chooseAsset(s, u)

@@ -96,14 +96,10 @@ func TestFR_ZON_004_HealthValueIsReadWhenTheStepResolves(t *testing.T) {
 	// Covers: SVY-R10, FR-ZON-004
 	s, cat, victim := healthScene(t, 20)
 	done := false
-	r := &recorder{}
-	r.onEvent = func(e Event) {
-		if e.Kind == "place" && !done {
-			done = true
-			cat.Damage += 2
-		}
-	}
-	s.g.obs = r
+	s.atPlace(nil, func() {
+		done = true
+		cat.Damage += 2
+	})
 	s.do(activate(cat, 0))
 	if !done {
 		t.Fatalf("setup: the ability was never placed on the stack")

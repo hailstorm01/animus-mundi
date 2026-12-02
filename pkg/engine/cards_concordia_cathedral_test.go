@@ -24,20 +24,6 @@ func cathScene(t *testing.T) (*scene, *Asset) {
 	return s, c
 }
 
-// cathOnPlace runs f once, at the first place event (the ability going on the stack).
-func cathOnPlace(s *scene, f func()) *bool {
-	done := false
-	r := &recorder{}
-	r.onEvent = func(e Event) {
-		if e.Kind == "place" && !done {
-			done = true
-			f()
-		}
-	}
-	s.g.obs = r
-	return &done
-}
-
 // cathOneDamage returns the only damage event from index from, failing otherwise.
 func cathOneDamage(t *testing.T, s *scene, from int) Event {
 	t.Helper()
@@ -171,10 +157,11 @@ func TestCard_CathedralOfSelf_ReadsItsHealthAsTheAbilityResolves(t *testing.T) {
 	// Covers: SVY-R10, FR-ZON-004
 	s, cat := cathScene(t)
 	foe := s.put(1, ZoneMainTheater, unit("Foe", 1, 20, ability.Keywords{}))
-	done := cathOnPlace(s, func() { cat.Damage += 2 })
+	placed := false
+	s.atPlace(nil, func() { placed = true; cat.Damage += 2 })
 	from := len(s.g.Log)
 	s.do(activate(cat, 0))
-	if !*done {
+	if !placed {
 		t.Fatalf("setup: the ability was never placed on the stack")
 	}
 	if !s.alive(cat) {
@@ -197,10 +184,11 @@ func cathDamagedAtPlace(t *testing.T, dmg, resistant, preDamage, wantAmount int)
 	s, cat := cathScene(t)
 	foe := s.put(1, ZoneMainTheater, unit("Foe", 1, 20, ability.Keywords{Resistant: resistant}))
 	foe.Damage = preDamage
-	done := cathOnPlace(s, func() { cat.Damage = dmg })
+	placed := false
+	s.atPlace(nil, func() { placed = true; cat.Damage = dmg })
 	from := len(s.g.Log)
 	s.do(activate(cat, 0))
-	if !*done {
+	if !placed {
 		t.Fatalf("setup: the ability was never placed on the stack")
 	}
 	if s.alive(cat) || !inDiscard(s.g.Players[0], cat.Inst) {

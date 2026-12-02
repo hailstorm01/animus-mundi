@@ -141,13 +141,7 @@ func TestCard_ConsumingEarth_TargetIllegalWhenTheYieldDropsBeforeResolution(t *t
 			target := s.put(1, ZoneMainTheater, unit("Target", c.power, 9, ability.Keywords{}))
 			inst := s.givePaid(0, s.card("Consuming Earth"), 0, 3)
 			chooseAsset(s, target)
-			r := &recorder{}
-			r.onEvent = func(e Event) {
-				if e.Kind == "place" && e.Card == "Consuming Earth" && s.alive(lost) {
-					s.g.removeFromBattlefield(lost)
-				}
-			}
-			s.g.obs = r
+			s.atPlace(func(e Event) bool { return e.Card == "Consuming Earth" }, func() { s.g.removeFromBattlefield(lost) })
 			from := len(s.g.Log)
 			s.do(enactAction(inst))
 			if s.alive(lost) {

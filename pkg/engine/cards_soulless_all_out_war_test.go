@@ -219,13 +219,7 @@ func TestCard_AllOutWar_TargetGoneSkipsOnlyThePowerClause(t *testing.T) {
 	p := s.g.Players[0]
 	before := aowFaceDown(p)
 	chooseAsset(s, u)
-	r := &recorder{}
-	r.onEvent = func(e Event) {
-		if e.Kind == EventPlace && e.Card == aowName && s.alive(u) {
-			stormKill(s, u)
-		}
-	}
-	s.g.obs = r
+	s.atPlace(func(e Event) bool { return e.Card == aowName }, func() { stormKill(s, u) })
 	from := len(s.g.Log)
 	s.do(enactAction(m))
 	if s.alive(u) {

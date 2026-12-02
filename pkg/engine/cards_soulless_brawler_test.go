@@ -41,16 +41,12 @@ func rbHandKept(t *testing.T, s *scene, insts []*Instance, why string) {
 	}
 }
 
-// rbOnPlace calls f when a trigger is placed with the Brawler as its source.
-func rbOnPlace(s *scene, c *Card, f func(a *Asset)) {
-	s.g.obs = &recorder{onEvent: func(e Event) {
-		if e.Kind != EventPlace {
-			return
-		}
-		if a := assetOf(s.g, c); a != nil && e.Source == a.ID {
-			f(a)
-		}
-	}}
+// rbSourced accepts a place event whose source is the Brawler on the battlefield.
+func rbSourced(s *scene, c *Card) func(Event) bool {
+	return func(e Event) bool {
+		a := assetOf(s.g, c)
+		return a != nil && e.Source == a.ID
+	}
 }
 
 func TestCard_RedlinedBrawler_DeploysToReservesAsSevenSix(t *testing.T) {
@@ -229,7 +225,7 @@ func TestCard_RedlinedBrawler_TooFewCardsOnResolutionDiscardsNothing(t *testing.
 	insts := s.handOf(0, 2)
 	s.script(0, yes)
 	c := s.card("Redlined Brawler")
-	rbOnPlace(s, c, func(*Asset) {
+	s.atPlace(rbSourced(s, c), func() {
 		p := s.g.Players[0]
 		if len(p.Hand) == 2 {
 			taken := p.Hand[0]
@@ -255,9 +251,9 @@ func TestCard_RedlinedBrawler_GoneBrawlerStillDiscards(t *testing.T) {
 	s.script(0, yes)
 	c := s.card("Redlined Brawler")
 	killed := false
-	rbOnPlace(s, c, func(a *Asset) {
+	s.atPlace(rbSourced(s, c), func() {
 		killed = true
-		stormKill(s, a)
+		stormKill(s, assetOf(s.g, c))
 	})
 	s.deployPaid(0, c, ZoneReserves, 6, 0)
 	if !killed {
