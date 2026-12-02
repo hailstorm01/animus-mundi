@@ -64,7 +64,8 @@ func loadCards(dir string, defs map[string]*ability.Def) (map[string]*Card, erro
 // HookAttacks (fireHook), Trigger.Victim only for HookCombatKill (fireHook), Step.Split only for an OpAddArmor SubjectPick over
 // assets with UpTo 0 (stepAddArmor), Step.ControllerChooses only for OpDiscard
 // (stepDiscard), Step.IfKilled only right after an OpDealDamage step
-// (stepDealDamage), Step.Look only for an OpLookTop step with two or more
+// (stepDealDamage), Step.IfDiscarded only right after an OpLookTop step with a
+// LookDiscard part (stepLookTop), Step.Look only for an OpLookTop step with two or more
 // well-formed parts, and Step.UpTo, Step.Filter and Step.To never on an OpLookTop step (stepLookTop reads Step.Look), and Value.Back only with ValueSourceDone and within its own step list, and
 // ValueSourceHandSize never on a SubjectOpponents step, and an aura's
 // Filter.Stat stays StatNone (Game.Power would recurse through auras). A shape task that adds a new reader of one of these
@@ -120,6 +121,9 @@ func checkStepReads(steps []ability.Step) error {
 		if s.IfKilled && (i == 0 || steps[i-1].Op != ability.OpDealDamage) {
 			return fmt.Errorf("Step.IfKilled is read only on a step right after an OpDealDamage step")
 		}
+		if s.IfDiscarded != nil && (i == 0 || !putsInDiscard(steps[i-1])) {
+			return fmt.Errorf("Step.IfDiscarded is read only on a step right after an OpLookTop step with a LookDiscard part")
+		}
 		if s.Split && (s.Op != ability.OpAddArmor || s.Subject != ability.SubjectPick || s.UpTo != 0 || s.Filter.InPile()) {
 			return fmt.Errorf("Step.Split is read only for OpAddArmor over SubjectPick assets with UpTo 0")
 		}
@@ -140,6 +144,19 @@ func checkStepReads(steps []ability.Step) error {
 		}
 	}
 	return nil
+}
+
+// putsInDiscard reports whether s is an OpLookTop step with a LookDiscard part.
+func putsInDiscard(s ability.Step) bool {
+	if s.Op != ability.OpLookTop {
+		return false
+	}
+	for _, p := range s.Look {
+		if p.To == ability.LookDiscard {
+			return true
+		}
+	}
+	return false
 }
 
 // checkLookReads rejects a look written any way but Step.Look (stepLookTop)

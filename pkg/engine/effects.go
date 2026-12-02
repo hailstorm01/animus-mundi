@@ -29,6 +29,9 @@ type resolution struct {
 	// lethal is how many assets each step made lethal so far, one entry per
 	// step (IfKilled, FR-LAY-002); only a damage step counts any.
 	lethal []int
+	// discarded is the cards each step put into a discard pile so far, one
+	// entry per step (IfDiscarded); only a look step records any.
+	discarded [][]*Instance
 	// replaced is the asset whose event a replacement replaces: SubjectReplaced (replace.go).
 	replaced *Asset
 	// became is, per pile slot, the assets that cards deployed by an earlier
@@ -70,6 +73,7 @@ func (g *Game) runSteps(r *resolution) {
 		n := 0
 		r.at = i
 		r.lethal = append(r.lethal, 0)
+		r.discarded = append(r.discarded, nil)
 		if g.stepRuns(r, i, st) {
 			n = g.runStep(r, st)
 		}
@@ -91,6 +95,22 @@ func (g *Game) stepRuns(r *resolution, i int, st ability.Step) bool {
 	// "If the chosen unit is killed this way": the damage step just before it must have made an asset lethal.
 	if st.IfKilled && (i == 0 || r.lethal[i-1] == 0) {
 		return false
+	}
+	// "If the card put into your discard pile this way was a maneuver card": the look just before it must have put a matching card there.
+	if st.IfDiscarded != nil {
+		if i == 0 {
+			return false
+		}
+		met := false
+		for _, c := range r.discarded[i-1] {
+			if g.cardMeets(r.it.Controller, r.it.Inst, *st.IfDiscarded, c) {
+				met = true
+				break
+			}
+		}
+		if !met {
+			return false
+		}
 	}
 	return true
 }

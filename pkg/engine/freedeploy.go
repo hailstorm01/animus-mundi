@@ -71,7 +71,8 @@ func freeDeployZones(c *Card, to ability.Zone) []Zone {
 // deploy through deployCard, so deploy triggers fire (SVY-R1), a hand or
 // discard card through putCard (a discard card fires its enter-discard
 // triggers, FR-ZON-004), a bottom card through putCard. It returns how many
-// cards it deployed.
+// cards it deployed, and records the cards it put into the discard pile in
+// r.discarded (IfDiscarded).
 func (g *Game) stepLookTop(r *resolution, st ability.Step) int {
 	ctl := r.it.Controller
 	p := g.Players[ctl]
@@ -162,6 +163,7 @@ func (g *Game) stepLookTop(r *resolution, st ability.Step) int {
 				g.putCard(inst, ZoneHand, false)
 			case ability.LookDiscard:
 				g.putCard(inst, ZoneDiscard, false)
+				r.discarded[r.at] = append(r.discarded[r.at], inst)
 			default:
 				g.putCard(inst, ZoneDeck, true)
 			}
