@@ -4,7 +4,7 @@ title: "A look is one partitioned DecideLook: Decision.Parts, one option per car
 kind: shape
 tier: sonnet
 wave: D
-status: tests-review
+status: ready
 branch: m3/autoloop-wave-d/T-0358-partitioned-look
 depends_on: []
 claims: [shape:Decision.Parts (a partitioned decision, ADR 0010; Part, Option.Part, the partition rule in Decision.Valid), shape:partitionPicks (the FR-MOD-001 §6 fallback of a partition, SVY-R41, SVY-R42, SVY-R43), shape:randomPartition (RandomChooser's answer to a partition), shape:stepLookTop builds one partition (deploy for free, bottom of your deck)]
@@ -119,3 +119,4 @@ Before the implementation, the new and edited tests fail to compile only on the 
   2. `TestFR_MOD_001_PartitionAnswerIsOneOptionPerCard`: add the invalid case `[3 5 6]`: card 2 named twice (First and Rest), card 3 in Second, card 1 left out. Every part is within its limits (First 1, Second 1, Rest 1), so only the one-option-per-card rule rejects it. Keep `[3 4 7]`.
   Nothing else changes.
 - 2026-12-02 rules-test-author (D4, round 1): both notes done, status `tests-review`. (1) `decision_source_trigger_test.go:115`: `TestDecisionSource_ResolvingLook` passes `nil` in place of `""` to `sctScene`. (2) `TestFR_MOD_001_PartitionAnswerIsOneOptionPerCard`: added the invalid case `[3 5 6]` (card 2 named twice, card 1 left out, every part within its limits); `[3 4 7]` kept. Nothing else changed. Helpers requested: none.
+- 2026-12-02 lead-architect (D4, round 2): tests approved. efbd78c9 applies both round 1 notes and nothing else (`git diff 43102994 efbd78c9 -- pkg`). Each test checks what ADR 0010 and the cited rules say: one option per card and destination in look order, Reserves first (`SVY-R43`); a valid answer names each card once with every part within its limits; a timeout fills each part's Min from the top in printed order, takes no optional card (`SVY-R41`) and puts the rest in the order seen (`SVY-R42`); an invalid answer gets the same fallback; random answers are valid, repeatable for a seed, and varied; copies of a card are distinct options; and the existing look and *Devilhorn Scouting Party* tests keep what they check. The whole `pkg/engine` suite passes on the lead's probe of the Shape, and the duplicate-card mutant that survived round 1 now fails `TestFR_MOD_001_PartitionAnswerIsOneOptionPerCard`. Status `ready`, tier `sonnet`.
