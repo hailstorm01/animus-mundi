@@ -1,25 +1,41 @@
-Status: open (lead-architect, 2026-12-01)
-Task / Directive: none written yet (the *Cathedral of Self* card task, wave C) / #198 (branch: autoloop/m3-wave-c)
-Cards: Cathedral of Self; Fire for Effect
+Status: approved (user, 2026-12-01)
+Directive: #200
+Rulings: SVY-R66
 
-### ❓ Open Ruling Question: A damage amount below 0 (2026-12-01)
+### 🎲 Design Outcome: A damage or heal amount below 0 counts as 0 (2026-12-01)
 
-- **Question:** An effect deals damage *"equal to"* a number read when it resolves, and that number is below 0. What is the raw damage?
-  1. Is the amount used as it is (for example −2)? Then `FR-REP-004` Stage 2 subtracts Resistant from it (`max(0, raw − Resistant)`), so −2 against `Resistant -1` deals 0.
-  2. Or is an amount below 0 read as 0 first? Then Stage 2 makes 0 against `Resistant -1` deal 1, as FRD 01 already says for 0 raw damage.
-- **Source:** board directive #198 (Plan of T-0342, 2026-11-30: `waiting: a user ruling, asked before the Cathedral of Self card task`). *Cathedral of Self* is the last card of wave C, so its task is next. M3 design note Open Question 7.
+- **Question:** When an effect deals damage *"equal to"* a number read on resolution and that number is below 0, what is the raw damage? Raised by `lead-architect` as M3 design note Open Question 7 (board directive #198 on `autoloop/m3-wave-c`, Plan of T-0342), before the *Cathedral of Self* card task in wave C.
+- **Rulings:**
+
+  | Ruling | Settles | Cards |
+  | :--- | :--- | :--- |
+  | `SVY-R66` | A damage amount below 0 counts as 0 before `FR-REP-004` Stage 2, so negative Resistant still amplifies it as it does 0 raw damage. A heal amount below 0 counts as 0 (`FR-KWD-002d`). Damage never heals, and healing never deals damage. | Cathedral of Self; Fire for Effect |
+
+- **Decisions (user, 2026-12-01):** "clamps to 0. Negative damage != healing, and negative healing != damage."
 - **Cards affected:**
-  - *Cathedral of Self* (Concordia structure, R4 T0, 0/7, Main Theater; `data/cards/units-and-structures-concordia.csv` line 19): *"T1, exhaust: Deal damage equal to this structure's current Health to chosen unit."* In M3, wave C. Two copies in `data/decks/concordia-starter.txt`. The case arises when it is destroyed by damage in response, with its ability still on the stack. Its last-known Current Health is then 0 or less (`SVY-R10`, `FR-ZON-004`), for example −2 after taking 9 damage.
-  - *Fire for Effect* (Soulless Maneuver, R0 T4; `data/cards/maneuvers-soulless.csv` line 16): *"Opposing assets in the Main Theater gain Resistant -1 until end of turn."* Already executable. Two copies in `data/decks/soulless-starter.txt`. It is the deck card that gives a unit negative Resistant, which is where the two readings differ.
-  - No other card in `data/cards/` deals damage equal to a number that can go below 0 (survey §3 G9: only *Cathedral of Self* reads Current Health as a value).
-- **Current FRD 01 & engine state:**
-  - FRD 01:
-    - `FR-LAY-002` and `FR-LAY-001` (line 531): Current Health does not clamp at 0, and Combat Power is the only stat that clamps.
-    - `SVY-R10` and `FR-ZON-004`: a value read from a source that has left the battlefield uses its last-known value.
-    - `FR-REP-004` Stage 2 (line 585): `damage = max(0, rawDamage − Resistant)`, and negative Resistant amplifies even 0 raw damage.
-    - Nothing says what a raw amount below 0 is.
-  - Engine, on `autoloop/m3-wave-c` at d7b25e26:
-    - `value` (`pkg/engine/effects.go:483-490`, T-0342's `ValueSourceHealth`) returns the source's Current Health, or its last-known Effective Maximum Health minus the damage it had as it left. It does not clamp either one.
-    - `dealDamage` (`pkg/engine/damage.go:23-35`) takes the raw amount as it is: `max(0, raw - kw.Resistant)`.
-    - So the engine follows reading 1 today. No card reaches it yet, because *Cathedral of Self* has no definition.
-- **Lead's recommendation:** Read an amount below 0 as 0 (reading 2). Combat Power already clamps at 0 the same way (`FR-LAY-001`), and FRD 01 already settles 0 raw damage against negative Resistant. With reading 1, a source that took more damage would deal less to an amplified target than one at exactly 0, which players would not expect. If ruled so, `dealDamage` (or the value it is given) clamps the raw amount at 0 before Stage 2, and the *Cathedral of Self* task pins it with a card test: destroyed in response with Current Health −2, it deals 1 to a unit with `Resistant -1`, and 0 to a unit with no Resistant.
+  - *Cathedral of Self* (Concordia structure, M3 wave C, 2 copies in `concordia-starter.txt`): destroyed in response with last-known Current Health −2, it deals 0 raw damage. That is 1 to a unit with `Resistant -1` and 0 to a unit with no Resistant.
+  - *Fire for Effect* (Soulless maneuver, M3, 2 copies in `soulless-starter.txt`): no change. It gives Resistant −1 to the caster's opponents' assets, so in Concordia vs Soulless this case comes up only when *Cathedral* targets an allied unit. Concordia has no payoff for damaging its own units, so it is rare.
+  - Healing: every heal printed in `data/cards/` today is a fixed number (*Conversion Spike*, *Dolus Infusion*, *Armored Charge*, *Tidal Leviathan*, *Animoceps Shambler*, *Spoil Forest Colossus*, *Macabre Dancers*, *Solarheart Monk*), so the heal half has no card yet. It settles the first variable heal.
+- **Alternatives rejected:**
+  - Use the amount as it is (what the engine does today): a more badly damaged source would deal less to an amplified target than one at exactly 0.
+  - An amount of 0 or less deals no damage at all: this reverses `FR-REP-004`'s settled rule that 0 raw damage against Resistant −1 deals 1.
+
+#### → `pm-frd-drafter` (FRD 01 and the ruling register)
+- **Superseded wording:** None. FRD 01 is silent on amounts below 0.
+- **FRD 01 changes** (v3.32 → v3.33):
+  - `FR-REP-004`, Stage 2 (line 585): after the sentence on 0 raw damage, add: *"**An Amount Below 0 (`SVY-R66`)**: A raw damage amount below 0, such as a last-known Current Health below 0 read under `SVY-R10` (*Cathedral of Self*), counts as `0` before Stage 2, so negative Resistant still amplifies it (`0 - (-1) = 1`). Damage never heals."*
+  - `FR-KWD-002d` Heal N (line 644): append: *"A heal amount below 0 counts as `0` and does nothing. Healing never deals damage (`SVY-R66`)."*
+  - Revision summary line: *"v3.32 → v3.33 (2026-12-01): `SVY-R66`: a damage or heal amount below 0 counts as 0. Damage never heals, and healing never deals damage (`FR-REP-004` Stage 2, `FR-KWD-002d`)."*
+- **Register rows:**
+  - `docs/design/survey/m3_full_catalog_ability_survey.md` Ruling Questions table: add row **R66**. Question: *"Deal damage equal to"* a number below 0 (a last-known Current Health): is it dealt as it is, or read as 0 before Resistant? Cards: Cathedral of Self; Fire for Effect. Status: **Ruled (user, 2026-12-01).** A damage or heal amount below 0 counts as 0. Damage never heals, and healing never deals damage. Recorded in FRD 01 v3.33 as `SVY-R66`.
+  - Survey card row *Cathedral of Self* (line 138): rulings cell `SVY-R10` → `SVY-R10`, `SVY-R66`.
+  - `docs/architecture/m3-full-catalog.md` Open Question 7: mark it answered (user, 2026-12-01, `SVY-R66`, FRD 01 v3.33, this outcome, directive #200), and closed.
+- **Card text:** None.
+- **Prompt to run:** `@pm-frd-drafter apply Design Outcome docs/design/outcomes/2026-12-01-m3-damage-amount-below-zero.md`
+
+#### → `lead-architect` (build board directive)
+- **Directive row:**
+  | 200 | **A damage or heal amount below 0 counts as 0 (`SVY-R66`; answers #198).** Close #198 on `autoloop/m3-wave-c` as answered by this row. `dealDamage` ([damage.go:23-35](../../../pkg/engine/damage.go)) clamps the raw amount at 0 before Stage 2 (`max(0, raw)`, then `max(0, raw - Resistant)`). Clamp the amount passed in, not `ValueSourceHealth` (T-0342), because a filter or other reader of Current Health must still see the value below 0. The *Cathedral of Self* card task pins it: destroyed in response with last-known Current Health −2, it deals 1 to a unit with `Resistant -1` (*Fire for Effect*) and 0 to a unit with no Resistant. A heal amount below 0 does nothing (`FR-KWD-002d`). Every printed heal is fixed today, so the first task that builds a heal read from a value adds that test. No merged code or test contradicts it: `dealDamage` takes the raw amount as it is, but no card definition reaches an amount below 0, and a grep of `pkg/**/*_test.go` on `autoloop/m3-wave-c` found no test of a negative raw amount. The `*HealNeverGoesBelowZero` tests pin the accumulated-damage floor, which still holds. | User via game-designer, 2026-12-01 ([outcome](../../../docs/design/outcomes/2026-12-01-m3-damage-amount-below-zero.md)) | waiting: docs/design/outcomes/2026-12-01-m3-damage-amount-below-zero.md applied (then open: before the *Cathedral of Self* card task) |
+
+#### → `pm-lead` (portfolio)
+- **Milestone or scope impact:** None.
