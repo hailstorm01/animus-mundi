@@ -19,7 +19,7 @@ FRD 01 is the rules source. This document names requirement IDs and never restat
   The drafts prove that the shapes fit. They are not tests of the cards' behavior, which each card task still writes.
 - **29 need something new:** 18 deck cards and 11 non-deck cards. Three of the 11 (*Command Barge*, *Rift*, *Encampment*) need only the mandatory discard cost that *Enclave* brings.
 - **FRD 01 reach:** the deck waves reach all four unpinned requirements: `FR-KWD-002n` (wave B), and `FR-KWD-002p`, `FR-TRG-006` and `FR-ENT-102` (wave E).
-- **Rulings:** all nine questions (§4, R57 to R65) were ruled on 2026-11-24 and are in FRD 01 v3.32 as `SVY-R57` to `SVY-R65`. No ruling is open, and no wave waits for one.
+- **Rulings:** all questions (§4, R57 to R66) are ruled (R57 to R65 on 2026-11-24, R66 on 2026-12-01) and are in FRD 01 v3.33 as `SVY-R57` to `SVY-R66`. No ruling is open, and no wave waits for one.
 - **Matrix:** `KIM-C01` stays unreachable. None of the 67 cards prints Cornered.
 - **Waiting directives no M3 card reaches:** #71 (a step on each player), #91 (2) (a cost on a mode), and the draw-hook half of #15 (2).
 - **Pile round trip (#183):** re-checked for every wave, and none reaches it (§2).
@@ -97,6 +97,7 @@ IDs continue from the [M2 survey](m2_starter_set_ability_survey.md) §4, which e
 | **R63** | "You may discard 2 cards. If you do, …" with fewer than 2 cards in hand: is X carried out in part, does it count as done, and is the "you may" asked? | Redlined Brawler | **Ruled (user, 2026-11-24).** "You may discard N. If you do": all or nothing, and not asked with fewer than N cards. Recorded in FRD 01 v3.32 as `SVY-R63`. |
 | **R64** | Can NO-AH-5 choose itself for "Kill chosen allied non-Headquarters asset and tuck it face down under this unit"? | NO-AH-5 | **Ruled (user, 2026-11-24).** NO-AH-5 can't choose itself. Recorded in FRD 01 v3.32 as `SVY-R64`. |
 | **R65** | "Move chosen opposing unit … to its owner's Reserves": whose Reserves, when the opponent controls a unit you own (*Rhapsody's Hollow*)? `FR-ZON-002` uses the controller's Reserves, *Dread Manifestation* prints "its controller's", and *Tempest City Ray* prints only "to Reserves". | Awaken Nightmare; Tempest City Ray (default: its controller's) | **Ruled (user, 2026-11-24).** A unit moved to Reserves goes to its controller's Reserves. Recorded in FRD 01 v3.32 as `SVY-R65`. |
+| **R66** | "Deal damage equal to" a number below 0 (a last-known Current Health): is it dealt as it is, or read as 0 before Resistant? | Cathedral of Self; Fire for Effect | **Ruled (user, 2026-12-01).** A damage or heal amount below 0 counts as 0. Damage never heals, and healing never deals damage. Recorded in FRD 01 v3.33 as `SVY-R66`. |
 
 **Noted but unreachable** (defaults, no ruling needed for M3):
 - *Piston Fist Prototype*, when its Attack fizzles and it survives: no after-attack trigger. No card lets a defender leave in Step 2 while the attacker stays.
@@ -136,7 +137,7 @@ IDs continue from the [M2 survey](m2_starter_set_ability_survey.md) §4, which e
 | Tempest Runner | B | Activated | exhaust: regroup another chosen allied unit in the same zone | `FR-KWD-002n`, `SVY-R34`, `SVY-R44` | G4. `SVY-R57` |
 | Enclave (HQ) | B | Activated | discard a card, exhaust: regroup up to 2 chosen allied units | `FR-KWD-002n` | G4, G6. `SVY-R57` |
 | Frostfire Breath | B | Maneuver | 2 to chosen exhausted non-Scratch unit; if killed this way, draw 1 | `FR-LAY-002` | G5, G7 |
-| Cathedral of Self | C | Activated | T1, exhaust: damage = own Current Health to chosen unit | `SVY-R10` | G9 |
+| Cathedral of Self | C | Activated | T1, exhaust: damage = own Current Health to chosen unit | `SVY-R10`, `SVY-R66` | G9 |
 | Consuming Earth | C | Maneuver | `OpKill` chosen opposing unit, power ≤ sum of own structures' Requisition yields | `FR-TGT-003` | G10 |
 | Dread Manifestation | C | Triggered + aura | combat kill of a unit (may) → chosen Main Theater unit → its controller's Reserves; opposing units in the same zone −2 power | `FR-CBT-002`, `SVY-R56` | G11. #182 gives its trade tests. `SVY-R19` too |
 | Sandstorm Lightbringer | C | Activated | exhaust: `OpMoveZone` chosen allied unit → chosen zone | `FR-ZON-002` | G14. `SVY-R62` |
