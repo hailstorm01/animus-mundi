@@ -4,7 +4,7 @@ title: "A look lists its destinations in printed order (Step.Look): deploy for f
 kind: shape
 tier: sonnet
 wave: D
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-d/T-0359-look-hand-and-discard
 depends_on: [T-0358]
 claims: [shape:look destinations (ability.LookPart, ability.LookDest, Step.Look: a look step lists its parts in printed order, deploy for free, hand, discard pile, bottom of your deck, the last taking the rest), shape:look limits in printed order (SVY-R60, directive #188 (1)), shape:the loader's look checks (checkStepReads)]
