@@ -8,6 +8,32 @@ func init() {
 
 // concordiaDefs holds ability definitions for Concordia cards.
 var concordiaDefs = map[string]*ability.Def{
+	"Cathedral of Self": {
+		Text: []string{"T1, exhaust: Deal damage equal to this structure's current Health to chosen unit."},
+		Activated: []ability.Activated{
+			{
+				Costs: []ability.Cost{
+					{Kind: ability.CostResources, Tac: 1},
+					{Kind: ability.CostExhaustSelf},
+				},
+				Effect: ability.Effect{
+					Targets: []ability.Target{
+						{
+							Filter: ability.Filter{Kinds: ability.KindUnit},
+						},
+					},
+					Steps: []ability.Step{
+						{
+							Op:      ability.OpDealDamage,
+							Amount:  ability.Value{From: ability.ValueSourceHealth},
+							Subject: ability.SubjectTarget,
+							Target:  0,
+						},
+					},
+				},
+			},
+		},
+	},
 	"Consuming Earth": {
 		Text: []string{"Kill chosen opposing unit with power less than or equal to the total Requisition yield of all structures you control."},
 		Effect: ability.Effect{

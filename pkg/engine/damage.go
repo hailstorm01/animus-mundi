@@ -16,11 +16,14 @@ type DamageResult struct {
 func (r DamageResult) Taken() bool { return r.Absorbed+r.Committed > 0 }
 
 // dealDamage routes one discrete damage instance through the 5-stage
-// mitigation sequence (FR-REP-004). It never destroys anything; destruction
-// waits for the state-based death sweep (FR-LAY-002). Stage 1 may move the damage
-// to another target (redirectDamage); then Stages 2 to 5, the damage event and the
-// damage-taken triggers all name the new target, and the source is unchanged.
+// mitigation sequence (FR-REP-004). An amount below 0 counts as 0 (SVY-R66).
+// It never destroys anything; destruction waits for the state-based death
+// sweep (FR-LAY-002). Stage 1 may move the damage to another target
+// (redirectDamage); then Stages 2 to 5, the damage event and the damage-taken
+// triggers all name the new target, and the source is unchanged.
 func (g *Game) dealDamage(source, target *Asset, raw int, combat bool) DamageResult {
+	// A damage amount below 0 counts as 0 before Stage 2 (SVY-R66).
+	raw = max(0, raw)
 	r := DamageResult{Raw: raw}
 
 	// Stage 1: target redirection.
