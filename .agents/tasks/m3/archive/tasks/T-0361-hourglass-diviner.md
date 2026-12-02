@@ -4,7 +4,7 @@ title: "Hourglass Diviner: when it deploys, look at the top 2, one into your han
 kind: card
 tier: flash
 wave: D
-status: review
+status: done
 branch: m3/autoloop-wave-d/T-0361-hourglass-diviner
 depends_on: [T-0359]
 claims: [card:Hourglass Diviner]
@@ -25,13 +25,13 @@ Covers:
 - Card (`data/cards/units-and-structures-concordia.csv` line 9): Concordia unit, Sands, Mage, Requisition 2, Tactics 0, Reserves, power 1, Health 3, yields 1/1, Uncommon, `needsRework` `false`.
 - Survey: `docs/design/survey/m3_full_catalog_ability_survey.md` §6 row (line 144: triggered, deploy → look 2: 1 hand, 1 bottom; `SVY-R41`; G15, `SVY-R60`), §3 G15 (line 69), §2 wave D row (line 38), §4 R60 (line 94).
 - FRD 01 (`docs/frd/01_Game_Rules_FRD.md`, v3.33): `FR-MOD-001` §1 (line 452: no fast path when inspecting hidden cards in a deck), §4 (line 455: one prompt partitions the looked cards; line 456, `SVY-R60`: with too few cards the destinations fill in printed order, so with one card left *Hourglass Diviner* puts it into hand), §6 (line 460, `SVY-R41`, `SVY-R42`: a timeout takes the first eligible card for a required pick, so *Hourglass Diviner* puts the top card into hand, and the rest go to the bottom in the order seen, top first); `FR-TRN-003` (line 396: deployment zones and costs).
-- Decision record: [ADR 0010](../../../docs/architecture/decisions/0010-partitioned-looks-are-one-decision.md) (a look is one `DecideLook` with one option per card and destination, `Decision.Parts`).
+- Decision record: [ADR 0010](../../../../../docs/architecture/decisions/0010-partitioned-looks-are-one-decision.md) (a look is one `DecideLook` with one option per card and destination, `Decision.Parts`).
 - Board directives: #188 is `open: before T-0361`; its part (2)'s *Hourglass Diviner* half is applied here (test 4). No other directive is due, and no waiting trigger fires (see Log).
 - Ruling outcome: `docs/design/outcomes/2026-11-24-m3-survey-rulings-r57-r65.md` (`Status: applied: FRD 01 v3.32`).
 - Design note: `docs/architecture/m3-full-catalog.md`, Boundaries (`pkg/engine/cards`), Deliverable 5 (deck-card waves).
 - The code, at `autoloop/m3-wave-d` 06d19342:
-  - `ability.LookPart` and `ability.LookDest` ([ability.go:508-523](../../../pkg/engine/ability/ability.go)): `UpTo` 0 is exactly one card when one can go there; the last part takes the rest.
-  - `stepLookTop` ([freedeploy.go:75](../../../pkg/engine/freedeploy.go)): looks at `min(amount, deck size)` cards and returns without asking when that is 0; one `DecideLook` (`Hidden`, `Min` = `Max` = cards looked at), options card by card from the top, and within a card part by part, labelled `Card <k>, <name>: into your hand` and `Card <k>, <name>: bottom of your deck`; part labels `Into your hand` and `Bottom of your deck`.
+  - `ability.LookPart` and `ability.LookDest` ([ability.go:508-523](../../../../../pkg/engine/ability/ability.go)): `UpTo` 0 is exactly one card when one can go there; the last part takes the rest.
+  - `stepLookTop` ([freedeploy.go:75](../../../../../pkg/engine/freedeploy.go)): looks at `min(amount, deck size)` cards and returns without asking when that is 0; one `DecideLook` (`Hidden`, `Min` = `Max` = cards looked at), options card by card from the top, and within a card part by part, labelled `Card <k>, <name>: into your hand` and `Card <k>, <name>: bottom of your deck`; part labels `Into your hand` and `Bottom of your deck`.
   - The definition's shape: *Hurricane Outrigger* (`concordia.go`, a `HookDeploy` trigger) and *Devilhorn Scouting Party* (`pkg/engine/cards/path.go`, an `OpLookTop` with `Look`).
   - Existing tests of the generic shape: `look_parts_test.go` (T-0359: `lpParts`, `lpInHand`, `lpHandOne`, `lpBottom`, `TestFR_MOD_001_LookTooFewCardsFillsPartsInPrintedOrder`), `look_top_test.go` (`ltLooks`, `ltLookEvent`, `ltWantDeck`, `ltOther`, `TestFR_MOD_001_LookTopIsHiddenSoNoFastPath`).
   - Test helpers: `s.card`, `s.onTop`, `s.give`, `s.setPool`, `s.deployPaid`, `s.reject`, `s.script`, `s.asked`, `assetOf`, `inHand`.
@@ -62,13 +62,13 @@ A new file, `pkg/engine/cards_concordia_hourglass_test.go` (one file per Concord
 - Tests (the `test(T-0361)` commit only): `pkg/engine/cards_concordia_hourglass_test.go` (new)
 
 ## Done When
-- [ ] The tests above are committed as `test(T-0361): …`, and the card tests fail before the implementation (the card is not executable yet)
-- [ ] The card tests pass: `go test ./pkg/engine -run TestCard_HourglassDiviner`
-- [ ] `go test ./pkg/cardcheck` passes with the name removed
-- [ ] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
-- [ ] `go tool task sim` runs clean on the starter decks
-- [ ] `go tool task sim-matrix` exits 0 (just over two minutes: use a timeout above the two-minute default)
-- [ ] The card loads with no unsupported lines
+- [x] The tests above are committed as `test(T-0361): …`, and the card tests fail before the implementation (the card is not executable yet)
+- [x] The card tests pass: `go test ./pkg/engine -run TestCard_HourglassDiviner`
+- [x] `go test ./pkg/cardcheck` passes with the name removed
+- [x] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
+- [x] `go tool task sim` runs clean on the starter decks
+- [x] `go tool task sim-matrix` exits 0 (just over two minutes: use a timeout above the two-minute default)
+- [x] The card loads with no unsupported lines
 
 ## Log
 - 2026-12-02 lead-architect (wave D run, session 4): Split off T-0359 (D2.4): the shape's three files and its two reference updates leave no room for the card's two. Holds #188 (2)'s *Hourglass Diviner* half.
@@ -83,3 +83,4 @@ A new file, `pkg/engine/cards_concordia_hourglass_test.go` (one file per Concord
 - 2026-12-02 rules-test-author (round 2): Fixed note 1: `TestCard_HourglassDiviner_EmptyDeckAsksNothing` now asserts `len(Hand) == before` with the comment the note gave (`s.card` does not put the card into hand; `deployPaid` gives it and the deploy takes it out again). Checked in a scratch worktree with the Definition applied (uncommitted, discarded): all five tests pass (test 2 and 4 with their subtests); without it, all five fail with the deploy rejected ("needs rules the kernel does not implement yet"). gofmt clean. No non-test file committed. Helpers requested: none. Status `tests-review`.
 - 2026-12-02 lead-architect (D4, tests round 3): `ready`. The five tests match the task and FRD 01 (`FR-MOD-001` §1, §4, §6; `FR-TRN-003`; `SVY-R41`, `SVY-R42`, `SVY-R60`; #188 (2)'s *Hourglass Diviner* half is test 4). The branch changes only the test file and this task file. Engineer: add the Definition above and remove the name from `NotYetExecutable`; nothing else.
 - 2026-12-02 kernel-engineer: Added `"Hourglass Diviner"` to `concordiaDefs` in `pkg/engine/cards/concordia.go` (between *Growing Legion* and *Hurricane Outrigger*) and removed `"Hourglass Diviner"` from `cards.NotYetExecutable` in `pkg/engine/cards/cards.go` (`bab93b80`). Reused `ability.HookDeploy` (as on *Hurricane Outrigger* in `concordia.go`) and T-0359's partitioned look (`ability.OpLookTop` with `Step.Look` parts `{To: ability.LookHand}` and `{To: ability.LookBottom}`, resolved by `stepLookTop` in `pkg/engine/freedeploy.go`); no kernel changes and no helpers added to `scenario_test.go`. Confirmed the five card tests failed before the implementation, then ran: `go test -v ./pkg/engine -run TestCard_HourglassDiviner` (PASS, all 5 tests and subtests), `go test -v ./pkg/cardcheck` (PASS, including `TestCards_Executable`, `TestDefs_MatchRulesText` and `TestDecks_StarterDecksValidate`), `go tool task check` (PASS: gofmt, `go vet`, all tests, `cardtown lint --all`), `go tool task sim` (PASS: P0 61.0% / P1 38.0% / draws 1.0%), and `go tool task sim-matrix` (PASS, exit 0 on all 24 starter runs and all 24 stress runs). Nothing unusual to flag for review. Status `review`.
+- 2026-12-02 lead-architect (D5, code round 1): approved, merged into `autoloop/m3-wave-d` as 316e74a6. Scope: only `concordia.go` and `cards.go` changed after the test commits, and the definition matches the lead's probe line for line. Fences: no card name in engine code, no new shape. Reuse: the look is T-0359's. Gates re-run by the lead in a scratch worktree of 5cb78451: `go tool task check` exit 0 (every linter `PASS`), `go tool task sim` P0 61.0% / P1 38.0% / draws 1.0% (unchanged), no monitor violation, `go tool task sim-matrix` exit 0 (both halves `[PASS]`). Directive #188 (2)'s *Hourglass Diviner* half applied (test 4); its *Samsara* half and (3) stay with those cards' tasks. Status `done`.

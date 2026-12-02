@@ -70,3 +70,4 @@ Completed task rows moved from [`../../BOARD.md`](../../BOARD.md). Each task's f
 | T-0357 | `atPlace` is the one way a test acts at a placement; `cathOnPlace`, `rbOnPlace` and `dreadMoves` go (#204; wave C cleanup, flash) | done |
 | T-0358 | A look is one partitioned DecideLook (wave D shape G15, ADR 0010, sonnet) | done |
 | T-0359 | A look lists its destinations in printed order (`Step.Look`): deploy, hand, discard pile, bottom; limits in printed order (SVY-R60); Devilhorn Scouting Party moves to it (wave D shape G15, sonnet) | done |
+| T-0361 | Hourglass Diviner: when it deploys, look at the top 2, one into hand, the other on the bottom (SVY-R41, SVY-R60, #188 (2); wave D card, flash) | done |
