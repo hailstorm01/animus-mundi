@@ -1,4 +1,4 @@
-Status: approved (user, 2026-12-01)
+Status: applied: FRD 01 v3.33, 2026-12-01
 Directive: #200
 Rulings: SVY-R66
 
