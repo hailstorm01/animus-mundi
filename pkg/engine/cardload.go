@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"strconv"
 	"strings"
@@ -63,7 +64,8 @@ func loadCards(dir string, defs map[string]*ability.Def) (map[string]*Card, erro
 // HookAttacks (fireHook), Trigger.Victim only for HookCombatKill (fireHook), Step.Split only for an OpAddArmor SubjectPick over
 // assets with UpTo 0 (stepAddArmor), Step.ControllerChooses only for OpDiscard
 // (stepDiscard), Step.IfKilled only right after an OpDealDamage step
-// (stepDealDamage), and Value.Back only with ValueSourceDone and within its own step list, and
+// (stepDealDamage), Step.Look only for an OpLookTop step with two or more
+// well-formed parts, and Step.UpTo, Step.Filter and Step.To never on an OpLookTop step (stepLookTop reads Step.Look), and Value.Back only with ValueSourceDone and within its own step list, and
 // ValueSourceHandSize never on a SubjectOpponents step, and an aura's
 // Filter.Stat stays StatNone (Game.Power would recurse through auras). A shape task that adds a new reader of one of these
 // fields widens the matching rule in the same task.
@@ -112,6 +114,9 @@ func checkEffectReads(e ability.Effect) error {
 
 func checkStepReads(steps []ability.Step) error {
 	for i, s := range steps {
+		if err := checkLookReads(s); err != nil {
+			return err
+		}
 		if s.IfKilled && (i == 0 || steps[i-1].Op != ability.OpDealDamage) {
 			return fmt.Errorf("Step.IfKilled is read only on a step right after an OpDealDamage step")
 		}
@@ -132,6 +137,43 @@ func checkStepReads(steps []ability.Step) error {
 		}
 		if s.Amount.From == ability.ValueSourceHandSize && s.Subject == ability.SubjectOpponents {
 			return fmt.Errorf("ValueSourceHandSize reads its controller's hand and is never read on a SubjectOpponents step")
+		}
+	}
+	return nil
+}
+
+// checkLookReads rejects a look written any way but Step.Look (stepLookTop)
+// and a Step.Look it can't read.
+func checkLookReads(s ability.Step) error {
+	if s.Op != ability.OpLookTop {
+		if s.Look != nil {
+			return fmt.Errorf("Step.Look is read only for OpLookTop")
+		}
+		return nil
+	}
+	if s.UpTo != 0 {
+		return fmt.Errorf("Step.UpTo is not read on an OpLookTop step: write it as a LookPart's UpTo in Step.Look")
+	}
+	if !reflect.DeepEqual(s.Filter, ability.Filter{}) {
+		return fmt.Errorf("Step.Filter is not read on an OpLookTop step: write it as a LookPart's Filter in Step.Look")
+	}
+	if s.To != ability.ZoneAny {
+		return fmt.Errorf("Step.To is not read on an OpLookTop step")
+	}
+	if len(s.Look) < 2 {
+		return fmt.Errorf("Step.Look needs at least two parts on an OpLookTop step")
+	}
+	for i, p := range s.Look {
+		last := i == len(s.Look)-1
+		switch {
+		case p.To < ability.LookDeploy || p.To > ability.LookBottom:
+			return fmt.Errorf("Step.Look part %d has an unknown destination", i)
+		case last && p.UpTo != 0:
+			return fmt.Errorf("Step.Look: the last part takes the rest and has no UpTo")
+		case last && !reflect.DeepEqual(p.Filter, ability.Filter{}):
+			return fmt.Errorf("Step.Look: the last part takes the rest and has no Filter")
+		case p.To != ability.LookDeploy && !reflect.DeepEqual(p.Filter, ability.Filter{}):
+			return fmt.Errorf("Step.Look part %d: a Filter is read only on a LookDeploy part", i)
 		}
 	}
 	return nil

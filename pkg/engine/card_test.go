@@ -397,3 +397,43 @@ func TestLoadCards_HandSizeOnAnOpponentsStepRejected(t *testing.T) {
 		{Op: ability.OpDiscard, Subject: ability.SubjectOpponents, Amount: ability.Value{From: ability.ValueSourceHandSize}},
 	}}}), "Test Unit", "ValueSourceHandSize")
 }
+
+// T-0359: a look is written one way, Step.Look (FR-MOD-001 4); the old fields
+// on a look, and a malformed Step.Look, are load errors.
+func TestLoadCards_LookShapeRejected(t *testing.T) {
+	good := []ability.LookPart{{To: ability.LookHand}, {To: ability.LookBottom}}
+	look := func(mod func(*ability.Step)) ability.Def {
+		st := ability.Step{Op: ability.OpLookTop, Amount: ability.Value{N: 3}, Look: append([]ability.LookPart(nil), good...)}
+		mod(&st)
+		return ability.Def{Effect: ability.Effect{Steps: []ability.Step{st}}}
+	}
+	rows := []struct {
+		name  string
+		def   ability.Def
+		field string
+	}{
+		{"look on a draw", ability.Def{Effect: ability.Effect{Steps: []ability.Step{{Op: ability.OpDraw, Amount: ability.Value{N: 1}, Look: good}}}}, "Step.Look"},
+		{"no parts", look(func(s *ability.Step) { s.Look = nil }), "Step.Look"},
+		{"one part", look(func(s *ability.Step) { s.Look = []ability.LookPart{{To: ability.LookBottom}} }), "Step.Look"},
+		{"part without a destination", look(func(s *ability.Step) {
+			s.Look = []ability.LookPart{{To: 0}, {To: ability.LookBottom}}
+		}), "Step.Look"},
+		{"last part with UpTo", look(func(s *ability.Step) {
+			s.Look = []ability.LookPart{{To: ability.LookHand}, {To: ability.LookBottom, UpTo: 1}}
+		}), "Step.Look"},
+		{"last part with a Filter", look(func(s *ability.Step) {
+			s.Look = []ability.LookPart{{To: ability.LookHand}, {To: ability.LookBottom, Filter: ability.Filter{Kinds: ability.KindUnit}}}
+		}), "Step.Look"},
+		{"Filter on a hand part", look(func(s *ability.Step) {
+			s.Look = []ability.LookPart{{To: ability.LookHand, Filter: ability.Filter{Kinds: ability.KindUnit}}, {To: ability.LookBottom}}
+		}), "Step.Look"},
+		{"old UpTo", look(func(s *ability.Step) { s.UpTo = 1 }), "Step.UpTo"},
+		{"old Filter", look(func(s *ability.Step) { s.Filter = ability.Filter{Kinds: ability.KindUnit} }), "Step.Filter"},
+		{"old To", look(func(s *ability.Step) { s.To = ability.ZoneReserves }), "Step.To"},
+	}
+	for _, r := range rows {
+		t.Run(r.name, func(t *testing.T) {
+			wantLoadError(t, shapeDef(r.def), "Test Unit", r.field)
+		})
+	}
+}

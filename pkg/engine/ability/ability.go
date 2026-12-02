@@ -486,7 +486,7 @@ const (
 	OpDeployFree                 // put each Subject card, still in its discard pile, onto the battlefield for free under the ability's controller, with no stack item and no costs (FR-TRN-003a, FR-CST-001): into Step.To if set, else its printed zone, chosen by the controller when it prints both Reserves and the Main Theater (SVY-R43)
 	OpMorphScratch               // turn each Subject unit face down in place: it becomes the 1/1/1/1 Infantry Scratch Company whose only ability is Deploys Exhausted, and keeps its zone, controller, readiness, damage, Armor and Layer 5 modifiers (FR-ENT-103). A unit already face down, a Structure and a Headquarters are skipped
 	OpGrantKeyword               // the Subject gains Step.Keywords for Step.Until (Layer 3, FR-LAY-001, FR-LAY-003)
-	OpLookTop                    // its controller looks at the top Amount cards of their deck and, in one hidden prompt, chooses which are deployed for free (up to UpTo, or exactly one when UpTo is 0 and one is eligible), each card matching Filter's card-level criteria, the zone of each, and the order the rest go to the bottom (FR-MOD-001 §4, SVY-R41-SVY-R43)
+	OpLookTop                    // its controller looks at the top Amount cards of their deck and, in one hidden prompt, puts each into one of Step.Look's destinations, the zone of each free deploy and the order of the bottom included (FR-MOD-001 §4, SVY-R41-SVY-R43, SVY-R60)
 	OpGainControl                // its controller gains control of each Subject unit in the Main Theater that an opponent controls; it keeps its zone, readiness, owner and state (FR-ZON-002, FR-ZON-003). A unit in Reserves, a Structure, a Headquarters and a unit the controller already controls are skipped
 	OpReady                      // each Subject asset that is Exhausted becomes Readied (Regroup, FR-KWD-002n). One already Readied may be chosen, stays Readied and doesn't count (SVY-R57)
 )
@@ -505,26 +505,44 @@ const (
 	SubjectWatched                   // the asset whose event fired a watching trigger (Trigger.Watches), if that same asset is still on the battlefield; not a target
 )
 
+// LookDest is where one part of a look puts its cards (OpLookTop, Step.Look; FR-MOD-001 §4).
+type LookDest int
+
+const (
+	LookDeploy  LookDest = iota + 1 // deployed for free under the look's controller, into a printed Deployment Zone chosen in the same prompt (FR-TRN-003a 1, SVY-R43); deploy triggers fire (SVY-R1)
+	LookHand                        // into its owner's hand
+	LookDiscard                     // into its owner's discard pile, where its enter-discard triggers fire (FR-ZON-004)
+	LookBottom                      // on the bottom of its owner's deck, in the order the player names them, the first ending highest
+)
+
+// LookPart is one destination of a look, in printed order (Step.Look).
+type LookPart struct {
+	To     LookDest
+	UpTo   int    // 0: exactly one card, when one can go there ("put one into your hand"); N > 0: up to N, possibly none ("you may deploy up to 2"). The last part takes the rest and has no UpTo
+	Filter Filter // LookDeploy only: the card-level criteria a deployed card meets ("a unit card with Requisition cost 3 or less")
+}
+
 // Step applies one primitive.
 type Step struct {
 	Op                Op
 	Amount            Value
 	Subject           Subject
-	Bottom            bool     // OpPutOnDeck: the bottom of the deck instead of the top
-	Target            int      // SubjectTarget: index into Effect.Targets
-	Filter            Filter   // SubjectAll: which assets. SubjectPick: which assets, or which cards in a discard pile (Filter.InPile). OpLookTop: the card-level criteria a deployed card must meet
-	UpTo              int      // SubjectPick, OpLookTop: 0 picks exactly one; N > 0 picks up to N distinct entities (assets or cards), possibly none
-	Dealer            int      // OpDealDamage only. 0: the ability's source deals the damage. k > 0: the asset chosen for the exactly-one slot Effect.Targets[k-1] deals it, and ValueSourcePower reads that asset's power (SVY-R27)
-	To                Zone     // OpMoveZone: ZoneReserves or ZoneMainTheater, the unit's controller's, or with ChooseTo chosen on placement. OpDeployFree: ZoneReserves or ZoneMainTheater overrides the card's printed Deployment Zones (FR-TRN-003a 2). OpLookTop: the same override
-	Keywords          Keywords // OpGrantKeyword only: the keywords granted
-	IfDone            bool     // runs only if the step just before it did at least one thing ("if you do", SVY-R14, SVY-R15)
-	ControllerChooses bool     // OpDiscard only: the ability's controller, not each step player, chooses the cards from each step player's hand; with SubjectOpponents the opponent's hand, revealed to the controller for the choice, so always asked even with one card (FR-MOD-001 §3, SVY-R50). False: each step player chooses from their own hand. LoadCards rejects it on any other op
-	Split             bool     // SubjectPick over assets with OpAddArmor only: Amount is a pool the ability's controller splits among the assets matching Filter as the step resolves, not a target (SVY-R51): each picked asset gets a positive whole share and the shares add up to Amount; one match takes it all unasked, none does nothing, and a timeout puts it all on the first in fixed order (SVY-R52). UpTo must be 0. LoadCards rejects Split anywhere else
-	Stat              Stat     // OpModifyStat only: the stat the step changes. StatNone (zero) and StatPower are Combat Power; StatMaxHealth is Maximum Health; no other stat is valid
-	Until             Duration // OpModifyStat, OpGrantKeyword: how long the modifier lasts; the zero value is until end of turn
-	IfHandEmpty       bool     // runs only if the ability's controller has no cards in hand when the step resolves ("if you have no cards in hand")
-	IfKilled          bool     // runs only if the step just before it, an OpDealDamage step, made at least one asset it acted on lethal: its damage reduced that asset's Current Health to 0 or below, whether or not the death sweep then destroys it ("if the chosen unit is killed this way", FR-LAY-002). LoadCards rejects it anywhere else
-	ChooseTo          bool     // OpMoveZone only, with To ZoneAny: the ability's controller chooses To on placement, after the targets, between their Reserves and their Main Theater, both always offered, Reserves listed first so a timeout takes it (SVY-R62). LoadCards rejects it anywhere else
+	Bottom            bool       // OpPutOnDeck: the bottom of the deck instead of the top
+	Target            int        // SubjectTarget: index into Effect.Targets
+	Filter            Filter     // SubjectAll: which assets. SubjectPick: which assets, or which cards in a discard pile (Filter.InPile)
+	UpTo              int        // SubjectPick: 0 picks exactly one; N > 0 picks up to N distinct entities (assets or cards), possibly none
+	Dealer            int        // OpDealDamage only. 0: the ability's source deals the damage. k > 0: the asset chosen for the exactly-one slot Effect.Targets[k-1] deals it, and ValueSourcePower reads that asset's power (SVY-R27)
+	To                Zone       // OpMoveZone: ZoneReserves or ZoneMainTheater, the unit's controller's, or with ChooseTo chosen on placement. OpDeployFree: ZoneReserves or ZoneMainTheater overrides the card's printed Deployment Zones (FR-TRN-003a 2).
+	Keywords          Keywords   // OpGrantKeyword only: the keywords granted
+	IfDone            bool       // runs only if the step just before it did at least one thing ("if you do", SVY-R14, SVY-R15)
+	ControllerChooses bool       // OpDiscard only: the ability's controller, not each step player, chooses the cards from each step player's hand; with SubjectOpponents the opponent's hand, revealed to the controller for the choice, so always asked even with one card (FR-MOD-001 §3, SVY-R50). False: each step player chooses from their own hand. LoadCards rejects it on any other op
+	Split             bool       // SubjectPick over assets with OpAddArmor only: Amount is a pool the ability's controller splits among the assets matching Filter as the step resolves, not a target (SVY-R51): each picked asset gets a positive whole share and the shares add up to Amount; one match takes it all unasked, none does nothing, and a timeout puts it all on the first in fixed order (SVY-R52). UpTo must be 0. LoadCards rejects Split anywhere else
+	Stat              Stat       // OpModifyStat only: the stat the step changes. StatNone (zero) and StatPower are Combat Power; StatMaxHealth is Maximum Health; no other stat is valid
+	Until             Duration   // OpModifyStat, OpGrantKeyword: how long the modifier lasts; the zero value is until end of turn
+	IfHandEmpty       bool       // runs only if the ability's controller has no cards in hand when the step resolves ("if you have no cards in hand")
+	IfKilled          bool       // runs only if the step just before it, an OpDealDamage step, made at least one asset it acted on lethal: its damage reduced that asset's Current Health to 0 or below, whether or not the death sweep then destroys it ("if the chosen unit is killed this way", FR-LAY-002). LoadCards rejects it anywhere else
+	Look              []LookPart // OpLookTop only: the look's destinations in printed order, the last taking every card left (FR-MOD-001 §4). LoadCards rejects it anywhere else
+	ChooseTo          bool       // OpMoveZone only, with To ZoneAny: the ability's controller chooses To on placement, after the targets, between their Reserves and their Main Theater, both always offered, Reserves listed first so a timeout takes it (SVY-R62). LoadCards rejects it anywhere else
 }
 
 // DealerSlot returns the Effect.Targets index of the step's chosen dealer, and

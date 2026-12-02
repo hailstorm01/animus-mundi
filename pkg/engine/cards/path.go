@@ -477,11 +477,13 @@ var pathDefs = map[string]*ability.Def{
 				{
 					Op:     ability.OpLookTop,
 					Amount: ability.Value{N: 3},
-					UpTo:   1,
-					Filter: ability.Filter{
-						Kinds:  ability.KindUnit,
-						Stat:   ability.StatRequisition,
-						AtMost: 3,
+					Look: []ability.LookPart{
+						{To: ability.LookDeploy, UpTo: 1, Filter: ability.Filter{
+							Kinds:  ability.KindUnit,
+							Stat:   ability.StatRequisition,
+							AtMost: 3,
+						}},
+						{To: ability.LookBottom},
 					},
 				},
 				{
