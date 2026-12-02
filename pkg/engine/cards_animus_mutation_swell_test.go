@@ -200,17 +200,13 @@ func TestCard_MutationSwell_GoneTargetSkippedOtherDeploys(t *testing.T) {
 	// Covers: FR-TGT-003, SVY-R53
 	s, inst, _, pile := msScene(t, 4, pkCard("P"), pkCard("Q"))
 	pkScript(s, 4, nil, pkPick(pile[0], pile[1]))
-	r := &recorder{}
 	moved := false
-	r.onEvent = func(e Event) {
-		if e.Kind == "place" && !moved {
-			moved = true
-			if s.g.takeCard(pile[0]) {
-				s.g.putCard(pile[0], ZoneHand, false)
-			}
+	s.atPlace(nil, func() {
+		moved = true
+		if s.g.takeCard(pile[0]) {
+			s.g.putCard(pile[0], ZoneHand, false)
 		}
-	}
-	s.g.obs = r
+	})
 	s.do(enactAction(inst))
 	if !moved {
 		t.Fatalf("Mutation Swell was placed on the stack")

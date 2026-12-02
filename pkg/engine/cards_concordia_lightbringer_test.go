@@ -232,13 +232,7 @@ func TestCard_SandstormLightbringer_TargetGoneMovesNothing(t *testing.T) {
 	b := s.put(0, ZoneMainTheater, unit("B", 1, 5, ability.Keywords{}))
 	other := s.put(0, ZoneReserves, unit("Other", 1, 5, ability.Keywords{}))
 	s.mdChooser(0, []int{b.ID}, []Answer{mdReserves})
-	r := &recorder{}
-	r.onEvent = func(e Event) {
-		if e.Kind == EventPlace && s.alive(b) {
-			stormKill(s, b)
-		}
-	}
-	s.g.obs = r
+	s.atPlace(nil, func() { stormKill(s, b) })
 	s.do(activate(lb, 0))
 	if s.alive(b) {
 		t.Fatalf("setup: the chosen unit should have left the battlefield at the placement")

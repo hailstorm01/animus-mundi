@@ -15,8 +15,6 @@ import (
 
 const dreadName = "Dread Manifestation"
 
-func dreadMoves(s *scene) []Event { return eventsOfKind(s.g.Log, EventMove) }
-
 // dreadKill is the shared board: the Manifestation attacks and kills a weak
 // opposing defender. Player 0 also has an allied unit in the Main Theater;
 // player 1 has a unit in the Main Theater and one in Reserves.
@@ -181,7 +179,7 @@ func TestCard_DreadManifestation_DeclinedOrTimedOutMovesNothing(t *testing.T) {
 		if n := len(s.asked(0)); n != 1 {
 			t.Errorf("%s: player 0 is asked exactly the optional, got %d decisions (SVY-R9)", name, n)
 		}
-		if n := len(dreadMoves(s)); n != 0 {
+		if n := len(eventsOfKind(s.g.Log, EventMove)); n != 0 {
 			t.Errorf("%s: no unit moves, got %d move events", name, n)
 		}
 	}
@@ -201,7 +199,7 @@ func TestCard_DreadManifestation_KillingAStructureDoesNotTrigger(t *testing.T) {
 	if n := len(s.asked(0)); n != 0 {
 		t.Errorf("killing a structure is not killing a unit: player 0 is asked nothing, got %d decisions", n)
 	}
-	if n := len(dreadMoves(s)); n != 0 {
+	if n := len(eventsOfKind(s.g.Log, EventMove)); n != 0 {
 		t.Errorf("no unit moves, got %d move events", n)
 	}
 }

@@ -145,14 +145,12 @@ func TestCard_LeylineRegrowth_TargetLeftThePileStillDraws(t *testing.T) {
 	inst := enactFor(s, "Leyline Regrowth")
 	lrChoosePile(s, chosen)
 	moved := false
-	s.g.obs = &recorder{onEvent: func(e Event) {
-		if e.Kind == "place" && !moved {
-			moved = true
-			if s.g.takeCard(chosen) {
-				s.g.putCard(chosen, ZoneDeck, true)
-			}
+	s.atPlace(nil, func() {
+		moved = true
+		if s.g.takeCard(chosen) {
+			s.g.putCard(chosen, ZoneDeck, true)
 		}
-	}}
+	})
 	s.do(enactAction(inst))
 	if !moved {
 		t.Fatalf("the Maneuver was placed on the stack")

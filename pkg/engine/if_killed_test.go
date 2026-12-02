@@ -184,13 +184,7 @@ func TestFR_TGT_003_IfKilledSkipsWhenTheTargetIsGone(t *testing.T) {
 	// Covers: FR-LAY-002, FR-TGT-003
 	s := newScene(t)
 	u := s.put(1, ZoneMainTheater, unit("Victim", 1, 2, ability.Keywords{}))
-	r := &recorder{}
-	r.onEvent = func(e Event) {
-		if e.Kind == "place" && e.Card == "Killing Blow" && s.alive(u) {
-			s.g.removeFromBattlefield(u)
-		}
-	}
-	s.g.obs = r
+	s.atPlace(func(e Event) bool { return e.Card == "Killing Blow" }, func() { s.g.removeFromBattlefield(u) })
 	m, top, hand, deck := ikRun(s, u, dmgTo(2, 0), killedDraw())
 	if s.alive(u) {
 		t.Fatalf("setup: the target should have left the battlefield at the Maneuver's placement")

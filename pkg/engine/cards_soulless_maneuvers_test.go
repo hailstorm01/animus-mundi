@@ -158,13 +158,7 @@ func TestCard_BringItDown_TargetGoneDealsNothing(t *testing.T) {
 	other := s.put(1, ZoneMainTheater, unit("Other", 1, 5, ability.Keywords{}))
 	inst := s.givePaid(0, s.card("Bring It Down"), 0, 1)
 	chooseAsset(s, foe)
-	r := &recorder{}
-	r.onEvent = func(e Event) {
-		if e.Kind == "place" && e.Card == "Bring It Down" && s.alive(foe) {
-			stormKill(s, foe)
-		}
-	}
-	s.g.obs = r
+	s.atPlace(func(e Event) bool { return e.Card == "Bring It Down" }, func() { stormKill(s, foe) })
 	s.do(enactAction(inst))
 	if s.alive(foe) {
 		t.Fatalf("setup: the chosen unit should have left before resolution")
@@ -413,13 +407,7 @@ func TestCard_ArmoredCharge_TargetGoneDoesNothing(t *testing.T) {
 	other.Exhausted, other.Damage = true, 2
 	inst := s.givePaid(0, s.card("Armored Charge"), 0, 3)
 	chooseAsset(s, gone)
-	r := &recorder{}
-	r.onEvent = func(e Event) {
-		if e.Kind == "place" && e.Card == "Armored Charge" && s.alive(gone) {
-			stormKill(s, gone)
-		}
-	}
-	s.g.obs = r
+	s.atPlace(func(e Event) bool { return e.Card == "Armored Charge" }, func() { stormKill(s, gone) })
 	s.do(enactAction(inst))
 	if s.alive(gone) {
 		t.Fatalf("setup: the chosen unit should have left before resolution")
@@ -658,13 +646,7 @@ func TestCard_VisionarysInsight_TargetGoneDoesNothing(t *testing.T) {
 	other := exhausted(s.put(0, ZoneMainTheater, unit("Other", 2, 5, ability.Keywords{})))
 	inst := s.givePaid(0, s.card("Visionary's Insight"), 1, 1)
 	chooseAsset(s, gone)
-	r := &recorder{}
-	r.onEvent = func(e Event) {
-		if e.Kind == "place" && e.Card == "Visionary's Insight" && s.alive(gone) {
-			stormKill(s, gone)
-		}
-	}
-	s.g.obs = r
+	s.atPlace(func(e Event) bool { return e.Card == "Visionary's Insight" }, func() { stormKill(s, gone) })
 	s.do(enactAction(inst))
 	if s.alive(gone) {
 		t.Fatalf("setup: the chosen unit should have left before resolution")

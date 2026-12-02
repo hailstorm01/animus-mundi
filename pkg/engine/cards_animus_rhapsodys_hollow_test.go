@@ -139,12 +139,10 @@ func TestCard_RhapsodysHollow_TargetLeftMainTheaterBeforeResolution(t *testing.T
 	foe := s.put(1, ZoneMainTheater, unit("Foe", 3, 5, ability.Keywords{}))
 	s.script(0, Answer{Picks: []int{0}})
 	moved := false
-	s.g.obs = &recorder{onEvent: func(e Event) {
-		if e.Kind == "place" && !moved {
-			moved = true
-			s.moveTo(foe, ZoneReserves)
-		}
-	}}
+	s.atPlace(nil, func() {
+		moved = true
+		s.moveTo(foe, ZoneReserves)
+	})
 	from := len(s.g.Log)
 	s.do(activate(h, 0))
 	if !moved {

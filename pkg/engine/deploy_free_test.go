@@ -196,17 +196,13 @@ func TestFR_TGT_003_DeployFreeTargetLeftPileDeploysNothing(t *testing.T) {
 	man := s.give(0, dfManeuver(0, 0, ability.ZoneAny))
 	s.script(0)
 	// Once the Maneuver is placed with its target chosen, the card goes to hand.
-	r := &recorder{}
 	moved := false
-	r.onEvent = func(e Event) {
-		if e.Kind == "place" && !moved {
-			moved = true
-			if s.g.takeCard(inst) {
-				s.g.putCard(inst, ZoneHand, false)
-			}
+	s.atPlace(nil, func() {
+		moved = true
+		if s.g.takeCard(inst) {
+			s.g.putCard(inst, ZoneHand, false)
 		}
-	}
-	s.g.obs = r
+	})
 	s.do(enactAction(man))
 	if !moved {
 		t.Fatalf("the Maneuver was placed on the stack")

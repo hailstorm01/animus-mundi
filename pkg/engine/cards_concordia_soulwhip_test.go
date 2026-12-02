@@ -162,13 +162,7 @@ func TestCard_SoulWhip_DealerGoneDealsNothing(t *testing.T) {
 	b := newSWBoard(t)
 	inst := enactFor(b.s, "Soul Whip")
 	b.s.scriptModal(0, nil, nil, nil, pick(b.ally), pick(b.foe))
-	r := &recorder{}
-	r.onEvent = func(e Event) {
-		if e.Kind == "place" && e.Card == "Soul Whip" && b.s.alive(b.ally) {
-			b.s.g.removeFromBattlefield(b.ally)
-		}
-	}
-	b.s.g.obs = r
+	b.s.atPlace(func(e Event) bool { return e.Card == "Soul Whip" }, func() { b.s.g.removeFromBattlefield(b.ally) })
 	b.s.do(enactAction(inst))
 	if b.s.alive(b.ally) {
 		t.Fatalf("precondition: the dealer left the battlefield while Soul Whip waited on the stack")
@@ -187,13 +181,7 @@ func TestCard_SoulWhip_TargetGoneDealsNothing(t *testing.T) {
 	b := newSWBoard(t)
 	inst := enactFor(b.s, "Soul Whip")
 	b.s.scriptModal(0, nil, nil, nil, pick(b.ally), pick(b.foe))
-	r := &recorder{}
-	r.onEvent = func(e Event) {
-		if e.Kind == "place" && e.Card == "Soul Whip" && b.s.alive(b.foe) {
-			b.s.g.removeFromBattlefield(b.foe)
-		}
-	}
-	b.s.g.obs = r
+	b.s.atPlace(func(e Event) bool { return e.Card == "Soul Whip" }, func() { b.s.g.removeFromBattlefield(b.foe) })
 	b.s.do(enactAction(inst))
 	if b.s.alive(b.foe) {
 		t.Fatalf("precondition: the opposing unit left the battlefield while Soul Whip waited on the stack")

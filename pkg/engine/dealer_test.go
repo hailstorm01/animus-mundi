@@ -147,14 +147,8 @@ func TestFR_TGT_003_DealerGoneBeforeResolutionDealsNothing(t *testing.T) {
 		Steps:   []ability.Step{dealerStep(1, 1), {Op: ability.OpDraw, Amount: ability.Value{N: 1}, IfDone: true}},
 	}))
 	b.s.scriptModal(0, nil, nil, nil, pick(b.x), pick(b.y))
-	r := &recorder{}
-	r.onEvent = func(e Event) {
-		// After the Maneuver is placed and before it resolves, X leaves.
-		if e.Kind == "place" && e.Card == "Ambush" && b.s.alive(b.x) {
-			b.s.g.removeFromBattlefield(b.x)
-		}
-	}
-	b.s.g.obs = r
+	// After the Maneuver is placed and before it resolves, X leaves.
+	b.s.atPlace(func(e Event) bool { return e.Card == "Ambush" }, func() { b.s.g.removeFromBattlefield(b.x) })
 	b.s.onTop(0, vanilla("Top")...)
 	p := b.s.g.Players[0]
 	hand, deck := len(p.Hand), len(p.Deck)
