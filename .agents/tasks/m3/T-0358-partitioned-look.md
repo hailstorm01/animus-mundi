@@ -4,7 +4,7 @@ title: "A look is one partitioned DecideLook: Decision.Parts, one option per car
 kind: shape
 tier: sonnet
 wave: D
-status: tests-review
+status: tests
 branch: m3/autoloop-wave-d/T-0358-partitioned-look
 depends_on: []
 claims: [shape:Decision.Parts (a partitioned decision, ADR 0010; Part, Option.Part, the partition rule in Decision.Valid), shape:partitionPicks (the FR-MOD-001 §6 fallback of a partition, SVY-R41, SVY-R42, SVY-R43), shape:randomPartition (RandomChooser's answer to a partition), shape:stepLookTop builds one partition (deploy for free, bottom of your deck)]
@@ -96,11 +96,13 @@ Authorized edits in `cards_path_scouting_party_test.go` (keep each name, `// Cov
 - `…_ZoneIsPartOfTheLook`: `ltOneLook(t, s, 3, 5)`; options `Card 1, Twin: deploy to Reserves` and `… deploy to Main Theater` are both there; the answer deploys Twin to the Main Theater, then M1, M2 to the bottom.
 - `…_DeployTriggerFires`: the answer deploys the Saboteur to Reserves, then M1, M2 to the bottom.
 
+Authorized edit in `decision_source_trigger_test.go` (added in D4 round 1): `TestDecisionSource_ResolvingLook` (line 115) passes `nil` in place of `""` for `sctScene`'s new `look []string` parameter. Nothing else in it changes.
+
 Before the implementation, the new and edited tests fail to compile only on the missing `Part`, `Decision.Parts` and `Option.Part` names.
 
 ## Allowed Files
 - `pkg/engine/choice.go`, `pkg/engine/freedeploy.go`, `pkg/engine/doc.go`.
-- Tests (the `test(T-0358)` commit only): `pkg/engine/partition_test.go` (new), `pkg/engine/look_top_test.go`, `pkg/engine/cards_path_scouting_party_test.go`.
+- Tests (the `test(T-0358)` commit only): `pkg/engine/partition_test.go` (new), `pkg/engine/look_top_test.go`, `pkg/engine/cards_path_scouting_party_test.go`, `pkg/engine/decision_source_trigger_test.go` (the one call above).
 
 ## Done When
 - [ ] The tests above are committed as `test(T-0358): …` and fail before the implementation
@@ -112,3 +114,7 @@ Before the implementation, the new and edited tests fail to compile only on the 
 ## Log
 - 2026-12-02 lead-architect (wave D run, session 3): Wave D's decision record, ADR 0010, is written in this commit: a partitioned look is one `DecideLook` with one option per card and destination. Board directives first (D2.0): #201 to #204 are applied (T-0356, T-0357). #188 was `open: before wave D's decision record`: its part (1), the parts filling in printed order (`SVY-R60`), is in ADR 0010's form (each part's limits set in printed order), and the kernel's limits with too few cards are T-0359's, with (2)'s *Hourglass Diviner* test; (2)'s *Samsara* half and (3) go in those cards' tasks. #188's status says so in this commit. No waiting trigger has fired (#6, #7: mode `serial`; #15 (2): no draw or end-of-turn hook; #71: no each-player effect; #91 (2): no cost on a mode; #106: no deck search with criteria; #142: no tuck; #183 (2): no pile round trip; #184: no `needsRework` row; #197, #199: no *Gemstone Titan*; #200 (2): no heal read from a value). No existing equivalent to keep: the whole-outcome listing is the one look form, and this task replaces it and deletes its helpers. Split off in this commit (D2.4): T-0359 (the hand and discard destinations, `SVY-R60`, *Hourglass Diviner*) and T-0360 (`cardtown play`'s partition hint), both `queued`. `main` has no commits the run branch lacks. Status `tests` on `m3/autoloop-wave-d/T-0358-partitioned-look`, from `autoloop/m3-wave-d`.
 - 2026-12-02 rules-test-author: tests written, status `tests-review`. New in `pkg/engine/partition_test.go`: `TestFR_MOD_001_PartitionAnswerIsOneOptionPerCard`, `TestFR_MOD_001_PartitionTimeoutFillsPartsInPrintedOrder` (subtests TopCardFirst, TopCardHasNoOptionInFirst, InvalidAnswer), `TestRandomChooser_PartitionAnswersAreValid`. New in `look_top_test.go`: `TestFR_MOD_001_LookTopOneOptionPerCardAndDestination`, `TestFR_MOD_001_LookTopCopiesAreDistinctOptions`, `TestFR_MOD_001_LookTopInvalidAnswerFallsBack`. Edited as authorized: `look_top_test.go` (header, `ltOneLook(t, s, looked, wantOptions)`, the listed tests' answers and option counts) and `cards_path_scouting_party_test.go` (`sctDeploy`/`sctBottom` labels, `sctScript` takes a label list, the seven card tests). Helpers requested: none. `go vet` fails only on `Option.Part` (and `Part`, `Decision.Parts`); `cardtown lint rules` passes. Left out: nothing. Note: in the copies test the closing Scratch takes the 4th card, so the deck checked is 3rd, 1st.
+- 2026-12-02 lead-architect (D4, round 1): changes to the tests. The lead probed the Shape on top of f35a7da8 (its own `partitionValid`, `partitionPicks`, `randomPartition` and `stepLookTop`). `go vet ./pkg/engine` fails on a test, not on a missing name: `decision_source_trigger_test.go:115` (`TestDecisionSource_ResolvingLook`) still passes `""` to `sctScene`, whose `look` is now `[]string`. The task didn't list that file, the lead's oversight. With that one call changed, the whole `pkg/engine` suite passes on the probe, and these mutants each fail tests: the old first-listed fallback (8 tests), `RandomChooser` answering with the fallback (1), cards put on top instead of the bottom (11), pick order ignored within a part (6), the fallback filling each part's Max (6), a required deploy made optional (1), part limits not checked (2). One mutant survives: `Valid` letting a card be named twice. The only such case, `[3 4 7]`, also puts two cards in First, over its Max, so the limits reject it either way. Notes:
+  1. `decision_source_trigger_test.go`: in `TestDecisionSource_ResolvingLook`, pass `nil` in place of `""` to `sctScene` (now listed under Tests and Allowed Files). Nothing else in that file changes.
+  2. `TestFR_MOD_001_PartitionAnswerIsOneOptionPerCard`: add the invalid case `[3 5 6]`: card 2 named twice (First and Rest), card 3 in Second, card 1 left out. Every part is within its limits (First 1, Second 1, Rest 1), so only the one-option-per-card rule rejects it. Keep `[3 4 7]`.
+  Nothing else changes.
