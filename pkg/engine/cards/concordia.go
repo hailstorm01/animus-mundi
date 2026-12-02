@@ -8,6 +8,96 @@ func init() {
 
 // concordiaDefs holds ability definitions for Concordia cards.
 var concordiaDefs = map[string]*ability.Def{
+	"Cathedral of Self": {
+		Text: []string{"T1, exhaust: Deal damage equal to this structure's current Health to chosen unit."},
+		Activated: []ability.Activated{
+			{
+				Costs: []ability.Cost{
+					{Kind: ability.CostResources, Tac: 1},
+					{Kind: ability.CostExhaustSelf},
+				},
+				Effect: ability.Effect{
+					Targets: []ability.Target{
+						{
+							Filter: ability.Filter{Kinds: ability.KindUnit},
+						},
+					},
+					Steps: []ability.Step{
+						{
+							Op:      ability.OpDealDamage,
+							Amount:  ability.Value{From: ability.ValueSourceHealth},
+							Subject: ability.SubjectTarget,
+							Target:  0,
+						},
+					},
+				},
+			},
+		},
+	},
+	"Consuming Earth": {
+		Text: []string{"Kill chosen opposing unit with power less than or equal to the total Requisition yield of all structures you control."},
+		Effect: ability.Effect{
+			Targets: []ability.Target{
+				{
+					Filter: ability.Filter{
+						Allegiance: ability.AllegianceOpposing,
+						Kinds:      ability.KindUnit,
+						Stat:       ability.StatPower,
+						Bound:      ability.BoundRequisitionYield,
+					},
+				},
+			},
+			Steps: []ability.Step{
+				{
+					Op:      ability.OpKill,
+					Subject: ability.SubjectTarget,
+					Target:  0,
+				},
+			},
+		},
+	},
+	"Dread Manifestation": {
+		Text: []string{
+			"Whenever this unit attacks and kills another unit, you may move chosen unit in the Main Theater to its controller's Reserves.",
+			"Opposing units in the same zone have -2 power.",
+		},
+		Triggers: []ability.Trigger{
+			{
+				Hook:     ability.HookCombatKill,
+				Optional: true,
+				Victim:   &ability.Filter{Kinds: ability.KindUnit},
+				Effect: ability.Effect{
+					Targets: []ability.Target{
+						{
+							Filter: ability.Filter{
+								Kinds: ability.KindUnit,
+								Zone:  ability.ZoneMainTheater,
+							},
+						},
+					},
+					Steps: []ability.Step{
+						{
+							Op:      ability.OpMoveZone,
+							To:      ability.ZoneReserves,
+							Subject: ability.SubjectTarget,
+							Target:  0,
+						},
+					},
+				},
+			},
+		},
+		Statics: []ability.Static{
+			{
+				Kind: ability.StaticAura,
+				Filter: ability.Filter{
+					Allegiance: ability.AllegianceOpposing,
+					Kinds:      ability.KindUnit,
+					ZoneRef:    ability.ZoneRefSame,
+				},
+				Power: -2,
+			},
+		},
+	},
 	"Echoing Nightmare": {
 		Text: []string{"When this unit deploys, return chosen opposing unit in the Main Theater to its owner's hand. If a unit is returned this way, move this unit to the Main Theater."},
 		Triggers: []ability.Trigger{
@@ -145,6 +235,34 @@ var concordiaDefs = map[string]*ability.Def{
 				{
 					Op:     ability.OpDraw,
 					Amount: ability.Value{N: 1},
+				},
+			},
+		},
+	},
+	"Sandstorm Lightbringer": {
+		Text: []string{"Exhaust: Move chosen allied unit to the Main Theater or Reserves."},
+		Activated: []ability.Activated{
+			{
+				Costs: []ability.Cost{
+					{Kind: ability.CostExhaustSelf},
+				},
+				Effect: ability.Effect{
+					Targets: []ability.Target{
+						{
+							Filter: ability.Filter{
+								Allegiance: ability.AllegianceAllied,
+								Kinds:      ability.KindUnit,
+							},
+						},
+					},
+					Steps: []ability.Step{
+						{
+							Op:       ability.OpMoveZone,
+							Subject:  ability.SubjectTarget,
+							Target:   0,
+							ChooseTo: true,
+						},
+					},
 				},
 			},
 		},

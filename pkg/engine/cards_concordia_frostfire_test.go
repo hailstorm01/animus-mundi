@@ -19,8 +19,7 @@ func fbScene(t *testing.T) (s *scene, m, top *Instance) {
 	t.Helper()
 	s = newScene(t)
 	top = s.onTop(0, unit("Top Card", 1, 1, ability.Keywords{}))[0]
-	m = s.give(0, s.card(fbName))
-	s.setPool(0, 0, 2)
+	m = s.givePaid(0, s.card(fbName), 0, 2)
 	return s, m, top
 }
 
@@ -32,13 +31,6 @@ func fbEnact(s *scene, m *Instance) (hand, deck, logFrom int) {
 	hand, deck, logFrom = len(p.Hand), len(p.Deck), len(s.g.Log)
 	s.do(enactAction(m))
 	return hand, deck, logFrom
-}
-
-func fbDiscarded(t *testing.T, s *scene, m *Instance) {
-	t.Helper()
-	if !inDiscardPile(s.g.Players[0], m) {
-		t.Errorf("Frostfire Breath goes to its owner's discard pile after resolving (FR-MNV-001)")
-	}
 }
 
 func fbDestroyEvent(s *scene, from int, a *Asset) (Event, bool) {
@@ -77,7 +69,9 @@ func TestCard_FrostfireBreath_KillsAnExhaustedEnemyUnitAndDraws(t *testing.T) {
 	if p := s.g.Players[0]; p.Req != 0 || p.Tac != 0 {
 		t.Errorf("the Maneuver costs R0 T2, leaving an empty pool: R%d T%d (FR-MNV-001)", p.Req, p.Tac)
 	}
-	fbDiscarded(t, s, m)
+	if !inDiscardPile(s.g.Players[0], m) {
+		t.Errorf("Frostfire Breath goes to its owner's discard pile after resolving (FR-MNV-001)")
+	}
 	if _, ok := fbDestroyEvent(s, from, victim); !ok || !seen {
 		t.Fatalf("the unit's destroy event is logged: log %v, observed %v", ok, seen)
 	}
@@ -151,7 +145,9 @@ func TestCard_FrostfireBreath_SurvivorDrawsNothing(t *testing.T) {
 	}
 	s.wantDamage(u, 2)
 	wantDrew(t, s, top, hand, deck, false)
-	fbDiscarded(t, s, m)
+	if !inDiscardPile(s.g.Players[0], m) {
+		t.Errorf("Frostfire Breath goes to its owner's discard pile after resolving (FR-MNV-001)")
+	}
 }
 
 func TestCard_FrostfireBreath_EarlierDamageCountsTowardTheKill(t *testing.T) {
@@ -218,7 +214,9 @@ func TestCard_FrostfireBreath_TargetReadiedBeforeResolutionIsSkipped(t *testing.
 		t.Errorf("a target that no longer meets the criterion is skipped: %d damage events, want 0 (FR-TGT-003)", n)
 	}
 	wantDrew(t, s, top, hand, deck, false)
-	fbDiscarded(t, s, m)
+	if !inDiscardPile(s.g.Players[0], m) {
+		t.Errorf("Frostfire Breath goes to its owner's discard pile after resolving (FR-MNV-001)")
+	}
 }
 
 func TestCard_FrostfireBreath_TargetGoneDoesNothing(t *testing.T) {
@@ -240,7 +238,9 @@ func TestCard_FrostfireBreath_TargetGoneDoesNothing(t *testing.T) {
 		t.Errorf("a target that is gone is skipped: %d damage events, want 0 (FR-TGT-003)", n)
 	}
 	wantDrew(t, s, top, hand, deck, false)
-	fbDiscarded(t, s, m)
+	if !inDiscardPile(s.g.Players[0], m) {
+		t.Errorf("Frostfire Breath goes to its owner's discard pile after resolving (FR-MNV-001)")
+	}
 }
 
 func TestCard_FrostfireBreath_PaysZeroRequisitionAndTwoTactics(t *testing.T) {

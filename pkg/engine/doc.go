@@ -17,7 +17,7 @@
 //     (cardtown lint fences).
 //   - Triggered abilities on self hooks (HookDeploy, HookKilled, HookAttacks,
 //     HookDamaged, HookExhausted, HookCombatKill, HookMoves,
-//     HookDiscardedFromHand, HookEntersDiscard, HookTurnStart, which resolves in the Ready Phase before the
+//     HookDiscardedFromHand, HookEntersDiscard, HookAfterAttack, HookTurnStart, which resolves in the Ready Phase before the
 //     Draw Phase, FR-TRN-001) run through a pending-trigger buffer, in APNAP
 //     order with cascades (FR-TRG-002 to FR-TRG-004). A trigger may be
 //     optional, and its effects may choose targets ("up to N", "other", a zone)
@@ -28,24 +28,26 @@
 //     the battlefield (Trigger.ActiveZone, survey G1, FR-ZON-004). A trigger
 //     may watch another asset's attack instead of its own (Trigger.Watches,
 //     Trigger.Watch, FR-CBT-002), and its steps may act on that asset
-//     (SubjectWatched). A trigger
+//     (SubjectWatched). A combat-kill trigger may name what it must have
+//     killed (Trigger.Victim, FR-CBT-002). A trigger
 //     may be modal ("choose N" modes, chosen on placement before its targets,
 //     FR-MOD-001 §5). An optional trigger that could do nothing if accepted
 //     (every step acts on a target slot, and no slot has a legal entity) is
-//     neither asked nor placed (couldDoNothing, SVY-R48).
+//     neither asked nor placed (couldDoNothing, SVY-R48), as is one whose X is
+//     "discard N cards" (every later step IfDone) when its controller has fewer than N cards in hand (SVY-R63).
 //   - Per-seat Chooser decisions with timeout fallbacks (FR-MOD-001), including
-//     choosing from a hand, your own or an opponent's revealed one (DecideHand, SVY-R16, SVY-R50), and from your own deck (DecideSearch, SVY-R37, SVY-R38), the zone of a free deploy (DecideZone, SVY-R43) and a look at the top cards of your own deck (DecideLook, SVY-R41–SVY-R43).
+//     choosing from a hand, your own or an opponent's revealed one (DecideHand, SVY-R16, SVY-R50), and from your own deck (DecideSearch, SVY-R37, SVY-R38), the zone of a free deploy or of a move's destination (DecideZone, SVY-R43, SVY-R62) and a look at the top cards of your own deck (DecideLook, SVY-R41–SVY-R43).
 //     Each decision names the card whose Deploy, Maneuver or ability is being
 //     placed or resolved as it is asked, as both seats see it (Decision.Source,
 //     FR-ZON-005), from the scope askFor opens, and its match record carries
 //     that card's name (DecisionRecord.Source).
 //   - Steps OpScratch, OpDraw, OpDiscard, OpReturnToHand, OpPutOnDeck,
-//     OpDealDamage, OpHeal, OpAddArmor, OpModifyStat, OpKill (inline destruction), OpMoveZone, OpSearchDeck, OpDeployFree (a free deploy from a discard pile, FR-TRN-003a), OpMorphScratch (a face-down transformation, FR-ENT-103), OpGrantKeyword (the keywords of Step.Keywords granted until end of turn, FR-LAY-001), OpLookTop (a look at the top cards with free deploys and a bottom order, FR-MOD-001 §4), OpGainControl (a control change, FR-ZON-002) and OpReady (Regroup, FR-KWD-002n), with "all" steps, source-power values, values that read what an earlier step did (ValueSourceDone) or the controller's hand size (ValueSourceHandSize), the
+//     OpDealDamage, OpHeal, OpAddArmor, OpModifyStat, OpKill (inline destruction), OpMoveZone, OpSearchDeck, OpDeployFree (a free deploy from a discard pile, FR-TRN-003a), OpMorphScratch (a face-down transformation, FR-ENT-103), OpGrantKeyword (the keywords of Step.Keywords granted until end of turn, FR-LAY-001), OpLookTop (a look at the top cards with free deploys and a bottom order, FR-MOD-001 §4), OpGainControl (a control change, FR-ZON-002) and OpReady (Regroup, FR-KWD-002n), with "all" steps, source-power values, values that read what an earlier step did (ValueSourceDone), the controller's hand size (ValueSourceHandSize) or the source's Current Health (ValueSourceHealth), the
 //     deploy-zone gate, the TurnYours gate, the Cornered gate, SubjectSelf (tracked in discard,
 //     FR-ZON-004) and SubjectOpponents. A later step on a pile slot acts on the asset an earlier
 //     OpDeployFree of the same resolution made of its card. SubjectPick is an untargeted pick made as the
 //     step resolves (SVY-R3), asked as a DecidePick and not a target (Step.Split makes a pick step's Amount a pool split among the matches as it resolves, SVY-R51, SVY-R52), and a step with IfDone
-//     runs only if the step before it did something ("if you do", SVY-R14), and a step with
+//     runs only if the step before it did something ("if you do", SVY-R14; a discard step before it is all or nothing, SVY-R63), and a step with
 //     IfHandEmpty runs only if its controller has no cards in hand when it resolves, and a step with
 //     IfKilled runs only if the damage step before it made an asset lethal ("killed this way", FR-LAY-002). A damage
 //     step with Step.Dealer has an asset chosen for one of its slots deal the damage (SVY-R27).

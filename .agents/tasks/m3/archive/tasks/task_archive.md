@@ -51,3 +51,18 @@ Completed task rows moved from [`../../BOARD.md`](../../BOARD.md). Each task's f
 | T-0338 | `ValueSourceDone` and `ValueSourceHandSize`: a value that reads what an earlier step did, and a discard of the whole hand (wave B shape G8) | done |
 | T-0339 | Entry-state monitor: a unit readied before the state settles still entered Exhausted (wave B harness) | done |
 | T-0340 | *All-Out War*: discard your hand, then +X power to a chosen allied asset, Scratch X, and Regroup every allied Scratch Company in Reserves (wave B card, #186 (3)) | done |
+| T-0341 | `givePaid`, `enactAsk` and `handOf` replace the per-Maneuver paid-enactment wrappers, and `trunUnit` gives way to `exhausted` (directive #196, wave C harness) | done |
+| T-0342 | `ValueSourceHealth`: a value that reads its source's Current Health, last-known once it has left (wave C shape G9) | done |
+| T-0343 | `Filter.Bound`: a stat bound computed at each filter check, first the total Requisition yield of your structures (wave C shape G10) | done |
+| T-0344 | `Trigger.Victim`: a combat-kill trigger fires only when the asset it killed matches a filter (wave C shape G11) | done |
+| T-0345 | `HookAfterAttack`: an asset's trigger fires after its own Attack exchanges combat damage (wave C shape G12) | done |
+| T-0346 | A discard X is all or nothing: "you may discard N. If you do" discards nothing with fewer than N cards, and isn't asked then (wave C shape G13, part 1) | done |
+| T-0347 | A timed-out discard X choice discards nothing: `Decision.NoneOnTimeout` and `handPick` (wave C shape G13, part 2) | done |
+| T-0348 | One `chooseZone` asks a choice between battlefield zones, and the free deploy calls it (wave C harness) | done |
+| T-0349 | A move's destination chosen on placement with the target (wave C shape G14, sonnet) | done |
+| T-0350 | *Sandstorm Lightbringer*: exhaust to move a chosen allied unit to the Main Theater or Reserves, the zone chosen on placement (wave C card) | done |
+| T-0351 | *Redlined Brawler*: when it deploys, you may discard 2 cards; if you do, it moves to the Main Theater (wave C card) | done |
+| T-0352 | *Piston Fist Prototype*: Aggressive 9, and after it attacks it moves to your Reserves (wave C card) | done |
+| T-0353 | *Consuming Earth*: kill chosen opposing unit with power up to your structures' total Requisition yield (wave C card) | done |
+| T-0354 | *Dread Manifestation*: when it attacks and kills another unit, you may move a chosen Main Theater unit to its controller's Reserves; opposing units in its zone have -2 power (wave C card, #182 (3)) | done |
+| T-0355 | *Cathedral of Self*: T1, exhaust: deal damage equal to its Current Health to a chosen unit; a damage amount below 0 counts as 0 (wave C card, #200 (1)) | done |

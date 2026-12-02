@@ -119,3 +119,57 @@ func TestFR_TRG_003_CombatKillTriggerAndTheDefendersDeathTriggerAreAPNAP(t *test
 		t.Errorf("the non-active player's death trigger resolves first (FR-TRG-003): player 1 draws from an empty deck and loses, outcome %+v", o)
 	}
 }
+
+func TestFR_CBT_002_CombatKillTriggerFiresWhenTheAttackerDiesInTheSameSweep(t *testing.T) {
+	// Covers: SVY-R56, FR-CBT-002, FR-ZON-004
+	s := newScene(t)
+	trig := ability.Trigger{Hook: ability.HookCombatKill, Effect: ability.Effect{
+		Targets: []ability.Target{{Filter: ability.Filter{Kinds: ability.KindUnit}}},
+		Steps: []ability.Step{
+			{Op: ability.OpMoveZone, To: ability.ZoneReserves, Subject: ability.SubjectTarget, Target: 0},
+			{Op: ability.OpMoveZone, To: ability.ZoneReserves, Subject: ability.SubjectSelf},
+			scratchN(1),
+		}}}
+	att := s.put(0, ZoneMainTheater, striker("Taken", 3, 3, ability.Keywords{}, trig))
+	att.Inst.Owner = 1
+	def := s.put(1, ZoneMainTheater, unit("Trader", 3, 3, ability.Keywords{}))
+	mine := s.put(0, ZoneMainTheater, unit("Mine", 1, 5, ability.Keywords{}))
+	theirs := s.put(1, ZoneMainTheater, unit("Theirs", 1, 5, ability.Keywords{}))
+	inst := att.Inst
+	s.scriptPlan(0, nil, nil, pick(mine))
+	s.script(1)
+	type seen struct{ att, def bool }
+	var placed []seen
+	s.g.obs = &recorder{onEvent: func(e Event) {
+		if e.Kind == EventPlace && e.Source == att.ID {
+			placed = append(placed, seen{s.alive(att), s.alive(def)})
+		}
+	}}
+	s.do(s.attack(att, def))
+	if s.alive(att) || s.alive(def) {
+		t.Fatalf("precondition: the attacker and the defender destroy each other")
+	}
+	if len(placed) < 2 {
+		t.Fatalf("the combat-kill trigger is placed even though the attacker died in the same sweep (SVY-R56): got %d placements from it", len(placed))
+	}
+	if last := placed[len(placed)-1]; last.att || last.def {
+		t.Errorf("the trigger is placed after the sweep: neither the attacker nor the defender is on the battlefield (FR-TRG-004), got %+v", last)
+	}
+	if n := len(s.asked(0)); n != 1 {
+		t.Errorf("the attacker's last-known controller, player 0, is asked the target, got %d decisions (SVY-R56, FR-ZON-004)", n)
+	}
+	if n := len(s.asked(1)); n != 0 {
+		t.Errorf("player 1 is asked nothing, got %d decisions", n)
+	}
+	if mine.Zone != ZoneReserves || !inAssets(s.g.Players[0].Reserves, mine) {
+		t.Errorf("the chosen unit moves to player 0's Reserves (SVY-R56)")
+	}
+	if theirs.Zone != ZoneMainTheater {
+		t.Errorf("the unchosen unit stays in the Main Theater")
+	}
+	if !inDiscardPile(s.g.Players[1], inst) {
+		t.Errorf("the attacker's own move does nothing: its card stays in its owner's (player 1's) discard pile (SVY-R56)")
+	}
+	s.wantScratches(0, 1, "the trigger's other clauses still resolve (SVY-R56)")
+	s.wantScratches(1, 0, "the Scratch Company goes to the last-known controller")
+}

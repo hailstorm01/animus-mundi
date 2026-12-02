@@ -15,11 +15,11 @@ const (
 	DecideMode                            // "Choose N" modes: fallback picks the first listed options
 	DecideOptional                        // "you may": fallback declines (no picks)
 	DecideOrder                           // order own triggers (FR-TRG-003): Min==Max==len(Options), fallback is collection order
-	DecideHand                            // choose cards from a hand: from your own, not an inspection (fast path applies); from an opponent's revealed hand, Hidden (no fast path, FR-MOD-001 §3); fallback picks the cards most recently added to that hand (SVY-R16, SVY-R50)
+	DecideHand                            // choose cards from a hand: from your own, not an inspection (fast path applies); from an opponent's revealed hand, Hidden (no fast path, FR-MOD-001 §3); fallback picks the cards most recently added to that hand (SVY-R16, SVY-R50), unless the decision has NoneOnTimeout
 	DecidePick                            // untargeted pick from the battlefield or a discard pile as a step resolves (SVY-R3, SVY-R14): not a target, so Ward and the targeting checks skip it; same fallback as DecideTarget
 	DecideReplacement                     // choose which of several replacements applies to one event (FR-REP-001, SVY-R23), asked of the affected asset's controller: same fallback as DecideTarget, the first source in fixed order (SVY-R16), a source's own replacements in listed (printed) order
 	DecideSearch                          // choose a card from your own deck (FR-DEK-001): must choose (SVY-R37), a deck inspection so no fast path; fallback takes the first listed, the top card (SVY-R38)
-	DecideZone                            // choose the zone a free-deployed card enters (FR-TRN-003a 1): fallback takes the first listed, Reserves (SVY-R43)
+	DecideZone                            // choose a battlefield zone through chooseZone, such as the zone a free-deployed card enters (FR-TRN-003a 1): fallback takes the first listed, which each caller lists as Reserves (SVY-R43)
 	DecideLook                            // a look at the top cards of your own deck (FR-MOD-001 §4): each option is a whole outcome; a deck inspection, so no fast path; fallback takes the first listed (SVY-R41, SVY-R42, SVY-R43)
 )
 
@@ -42,6 +42,11 @@ type Decision struct {
 	Min, Max int  // how many picks a valid answer has
 	Hidden   bool // the choice inspects hidden cards in a Hand or Deck (no fast path, and the play log keeps it from the other seat)
 	Repeats  bool // the same option may be picked more than once (FR-MOD-001 §5)
+	// NoneOnTimeout makes a timeout, a nil chooser or an invalid answer pick
+	// none, though a valid answer has Min to Max picks as usual: the selection
+	// for X in "you may X. If you do, Y" is optional and selects none, so X is
+	// not carried out (FR-MOD-001 §6, SVY-R14).
+	NoneOnTimeout bool
 	// Source is the card whose Deploy, Maneuver or ability is being placed or
 	// resolved as d is asked, as both seats see it (FR-ZON-005: the Scratch
 	// face for a face-down asset), so a client can show its rules text; nil for
@@ -151,6 +156,9 @@ func (g *Game) choose(d Decision) []int {
 
 // fallbackPicks is the FR-MOD-001 §6 answer for a missing, timed-out or invalid reply.
 func (g *Game) fallbackPicks(d Decision) []int {
+	if d.NoneOnTimeout {
+		return nil
+	}
 	switch d.Kind {
 	case DecideTarget, DecidePick, DecideReplacement:
 		return g.fixedOrderPicks(d)

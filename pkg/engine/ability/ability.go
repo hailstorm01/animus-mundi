@@ -208,6 +208,7 @@ const (
 	HookDiscardedFromHand                 // this card was put into its owner's discard pile from their hand, by a discard step or a discard cost (FR-ZON-004): the narrower "from your hand" gate; a discard from hand fires this hook and HookEntersDiscard; fires only triggers with ActiveZone ZoneDiscard
 	HookTurnStart                         // a turn began: fired in the Ready Phase after the active player's assets ready, for every battlefield asset; "at the start of your turn" is this hook with Turn: TurnYours (FR-TRN-001)
 	HookEntersDiscard                     // this card was put into its owner's discard pile, from any zone (a hand, the battlefield, the stack), by any route (FR-ZON-004, FR-ZON-005); fires only triggers with ActiveZone ZoneDiscard
+	HookAfterAttack                       // this asset was the declared attacker and its Attack exchanged combat damage: fired at the end of combat Step 3, before the death sweep, so an attacker destroyed in the exchange still fires; a fizzled Attack fires nothing (FR-CBT-002 Step 3)
 )
 
 // TurnOwner gates a trigger on whose turn it is when its event happens.
@@ -277,7 +278,12 @@ type Trigger struct {
 	// a self hook. Read only for HookAttacks so far; LoadCards rejects it on any other hook.
 	Watches bool
 	Watch   Filter
-	Effect  Effect
+	// Victim, read only for HookCombatKill, is what the kill must have destroyed: nil,
+	// the zero value, fires on any kill; set, the trigger fires only if the defender
+	// matches it, judged against the trigger's controller and source when the
+	// attacker's combat damage leaves the defender lethal (FR-CBT-002 Step 3).
+	Victim *Filter
+	Effect Effect
 
 	// MaxPerTurn limits how often this trigger fires each turn, per asset, so only for a battlefield trigger; no pile trigger prints a limit (FR-TRN-001);
 	// 0 means no limit. A firing whose clauses later fizzle still counts.
@@ -349,8 +355,9 @@ type Filter struct {
 	Other      bool           // excludes the ability's own source asset ("other")
 	Zone       Zone           // ZoneAny (zero) means any battlefield zone; ZoneDiscard means cards in a discard pile; else only assets in that zone
 	ZoneRef    ZoneRef        // ZoneRefNone (zero) means no source-relative zone criterion; else only assets in the zone the stack item locked (an aura: its source's current zone)
-	Stat       Stat           // StatNone (zero) means no stat criterion; else the entity's value of that stat must be AtMost or less
-	AtMost     int            // the bound of Stat ("power 3 or less" is StatPower, 3); means nothing while Stat is StatNone
+	Stat       Stat           // StatNone (zero) means no stat criterion; else the entity's value of that stat must be the bound (Bound) or less
+	AtMost     int            // the bound of Stat while Bound is BoundFixed ("power 3 or less" is StatPower, 3); means nothing while Stat is StatNone
+	Bound      Bound          // where the bound of Stat comes from: BoundFixed (zero) is AtMost; means nothing while Stat is StatNone
 	Readiness  Readiness      // ReadinessAny (zero) means any; else only battlefield assets in that state ("chosen exhausted unit", FR-TGT-001); a card in a pile or a deck has no readiness, so it is never read for one
 }
 
@@ -364,6 +371,15 @@ const (
 	StatPower                   // Combat Power
 	StatRequisition             // Requisition cost (FR-CRD-101)
 	StatMaxHealth               // Maximum Health (FR-LAY-002), not Current Health
+)
+
+// Bound is where a filter's stat bound comes from (Filter.Bound). It is read
+// every time the filter is checked, so at both verification stages (FR-TGT-003).
+type Bound int
+
+const (
+	BoundFixed            Bound = iota // the zero value: Filter.AtMost
+	BoundRequisitionYield              // the total printed Requisition yield of the structures the ability's controller controls ("the total Requisition yield of all structures you control"); a Headquarters is not a structure; AtMost is ignored
 )
 
 // ZoneRef is a zone criterion read against the zone a stack item locked, not
@@ -465,7 +481,7 @@ const (
 	OpDiscard                    // its controller discards Amount cards of their choice from their own hand (FR-MOD-001 §1, §6; SVY-R16)
 	OpModifyStat                 // the Subject gets +Amount to Step.Stat (power, or Maximum Health) for Step.Until (Layer 5, FR-LAY-001, FR-LAY-002, FR-LAY-003)
 	OpKill                       // destroy the Subject at once, into its owner's discard pile (FR-LAY-002, FR-ZON-002); a Headquarters is skipped (no M2 card kills one)
-	OpMoveZone                   // move each Subject unit to Step.To, in its controller's battlefield, keeping its state (FR-ZON-002, FR-ZON-004). A unit already there, a Structure and a Headquarters don't move
+	OpMoveZone                   // move each Subject unit to Step.To, in its controller's battlefield, keeping its state (FR-ZON-002, FR-ZON-004); Step.ChooseTo chooses Step.To on placement (SVY-R62). A unit already there, a Structure and a Headquarters don't move
 	OpSearchDeck                 // its controller chooses a card from their deck, the rest is shuffled and the card goes to their hand (FR-DEK-001, SVY-R37, SVY-R38). An empty deck is still shuffled
 	OpDeployFree                 // put each Subject card, still in its discard pile, onto the battlefield for free under the ability's controller, with no stack item and no costs (FR-TRN-003a, FR-CST-001): into Step.To if set, else its printed zone, chosen by the controller when it prints both Reserves and the Main Theater (SVY-R43)
 	OpMorphScratch               // turn each Subject unit face down in place: it becomes the 1/1/1/1 Infantry Scratch Company whose only ability is Deploys Exhausted, and keeps its zone, controller, readiness, damage, Armor and Layer 5 modifiers (FR-ENT-103). A unit already face down, a Structure and a Headquarters are skipped
@@ -499,7 +515,7 @@ type Step struct {
 	Filter            Filter   // SubjectAll: which assets. SubjectPick: which assets, or which cards in a discard pile (Filter.InPile). OpLookTop: the card-level criteria a deployed card must meet
 	UpTo              int      // SubjectPick, OpLookTop: 0 picks exactly one; N > 0 picks up to N distinct entities (assets or cards), possibly none
 	Dealer            int      // OpDealDamage only. 0: the ability's source deals the damage. k > 0: the asset chosen for the exactly-one slot Effect.Targets[k-1] deals it, and ValueSourcePower reads that asset's power (SVY-R27)
-	To                Zone     // OpMoveZone: ZoneReserves or ZoneMainTheater, the unit's controller's. OpDeployFree: ZoneReserves or ZoneMainTheater overrides the card's printed Deployment Zones (FR-TRN-003a 2). OpLookTop: the same override
+	To                Zone     // OpMoveZone: ZoneReserves or ZoneMainTheater, the unit's controller's, or with ChooseTo chosen on placement. OpDeployFree: ZoneReserves or ZoneMainTheater overrides the card's printed Deployment Zones (FR-TRN-003a 2). OpLookTop: the same override
 	Keywords          Keywords // OpGrantKeyword only: the keywords granted
 	IfDone            bool     // runs only if the step just before it did at least one thing ("if you do", SVY-R14, SVY-R15)
 	ControllerChooses bool     // OpDiscard only: the ability's controller, not each step player, chooses the cards from each step player's hand; with SubjectOpponents the opponent's hand, revealed to the controller for the choice, so always asked even with one card (FR-MOD-001 §3, SVY-R50). False: each step player chooses from their own hand. LoadCards rejects it on any other op
@@ -508,6 +524,7 @@ type Step struct {
 	Until             Duration // OpModifyStat, OpGrantKeyword: how long the modifier lasts; the zero value is until end of turn
 	IfHandEmpty       bool     // runs only if the ability's controller has no cards in hand when the step resolves ("if you have no cards in hand")
 	IfKilled          bool     // runs only if the step just before it, an OpDealDamage step, made at least one asset it acted on lethal: its damage reduced that asset's Current Health to 0 or below, whether or not the death sweep then destroys it ("if the chosen unit is killed this way", FR-LAY-002). LoadCards rejects it anywhere else
+	ChooseTo          bool     // OpMoveZone only, with To ZoneAny: the ability's controller chooses To on placement, after the targets, between their Reserves and their Main Theater, both always offered, Reserves listed first so a timeout takes it (SVY-R62). LoadCards rejects it anywhere else
 }
 
 // DealerSlot returns the Effect.Targets index of the step's chosen dealer, and
@@ -524,6 +541,7 @@ const (
 	ValueSourcePower                       // the effective power of the step's dealer when the step resolves: the source, read with its last-known effective power once it has left (SVY-R10), or a chosen dealer (Step.Dealer), read only while it is on the battlefield (SVY-R27); N is ignored
 	ValueSourceDone                        // how many things the step Value.Back steps before this one, in the same step list, did in this resolution ("the number of cards discarded this way", SVY-R58); a skipped step did none; N is ignored
 	ValueSourceHandSize                    // the number of cards in the ability's controller's hand when the step resolves: "Discard your hand" is an OpDiscard of this many; N is ignored. LoadCards rejects it on a SubjectOpponents step
+	ValueSourceHealth                      // the Current Health of the ability's source when the step resolves (FR-LAY-002, not clamped): its last-known Current Health once it has left the battlefield (SVY-R10, FR-ZON-004); a chosen dealer (Step.Dealer) doesn't change whose Health is read; N is ignored
 )
 
 // Value is a number a step uses, read when the step resolves; From says where

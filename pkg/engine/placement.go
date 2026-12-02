@@ -33,13 +33,42 @@ func (pl placement) stackItem(kind StackKind) *StackItem {
 
 // chooseOnPlacement chooses what e needs on placement, in rules order: its
 // modes first, if it has any, then the targets of the effect that leaves
-// (FR-MOD-001 §5, SVY-R3). It returns the effect the stack item resolves and
-// the chosen targets, one slice of Refs per target slot.
+// (FR-MOD-001 §5, SVY-R3), then the destination of each ChooseTo step
+// (SVY-R62). It returns the effect the stack item resolves, with those
+// destinations chosen, and the chosen targets, one slice of Refs per target slot.
 func (g *Game) chooseOnPlacement(pl placement, e ability.Effect) (ability.Effect, [][]int) {
 	if len(e.Modes) > 0 {
 		e = g.chooseModes(pl, e)
 	}
-	return e, g.chooseTargets(pl, e)
+	chosen := g.chooseTargets(pl, e)
+	return g.chooseDestinations(pl, e), chosen
+}
+
+// chooseDestinations asks pl's controller the zone of each ChooseTo step of e,
+// in step order, between Reserves and the Main Theater, Reserves first so a
+// timeout takes it (SVY-R62). It returns e unchanged when no step has ChooseTo,
+// and otherwise e with a copy of its steps whose chosen steps have To set: a
+// definition's Steps are never written to.
+func (g *Game) chooseDestinations(pl placement, e ability.Effect) ability.Effect {
+	var steps []ability.Step
+	for i, s := range e.Steps {
+		if !s.ChooseTo {
+			continue
+		}
+		if steps == nil {
+			steps = slices.Clone(e.Steps)
+		}
+		to := g.chooseZone(pl.controller, pl.label+": choose the zone to move to", []Zone{ZoneReserves, ZoneMainTheater})
+		if to == ZoneReserves {
+			steps[i].To = ability.ZoneReserves
+		} else {
+			steps[i].To = ability.ZoneMainTheater
+		}
+	}
+	if steps != nil {
+		e.Steps = steps
+	}
+	return e
 }
 
 // declare runs the declare sequence for an effect declared by a manual action,
@@ -260,8 +289,14 @@ func (g *Game) legalCounts(pl placement, e ability.Effect) []int {
 // entity now, judged by the same Options chooseTargets would offer
 // (targetDecision). Only an optional trigger reads it, so a "you may" that
 // could do nothing is neither asked nor placed (SVY-R48, FR-MOD-001 §7); a
-// mandatory trigger is placed anyway (SVY-R30).
+// mandatory trigger is placed anyway (SVY-R30). It is also true for a trigger
+// whose first step is a discard X of a fixed N cards from its controller's
+// hand (discardX), every later step IfDone, when that hand holds fewer than N
+// cards now: accepting could do nothing (SVY-R63).
 func (g *Game) couldDoNothing(pl placement, e ability.Effect) bool {
+	if len(e.Modes) == 0 && g.discardXShort(pl, e) {
+		return true
+	}
 	if len(e.Modes) > 0 || len(e.Targets) == 0 {
 		return false
 	}
@@ -276,6 +311,26 @@ func (g *Game) couldDoNothing(pl placement, e ability.Effect) bool {
 		}
 	}
 	return true
+}
+
+// discardXShort reports whether e is a discard X trigger (SVY-R63) its
+// controller's hand can't fill: e's first step is a discard X of a fixed N on
+// the controller's own hand, every later step has IfDone, and the hand holds
+// fewer than N cards.
+func (g *Game) discardXShort(pl placement, e ability.Effect) bool {
+	if len(e.Steps) == 0 || !discardX(e.Steps, 0) {
+		return false
+	}
+	st := e.Steps[0]
+	if st.Subject == ability.SubjectOpponents || st.Amount.From != ability.ValueSourceFixed {
+		return false
+	}
+	for _, s := range e.Steps[1:] {
+		if !s.IfDone {
+			return false
+		}
+	}
+	return len(g.Players[pl.controller].Hand) < st.Amount.N
 }
 
 // legalModes returns the indices of e's legal modes, in printed order. A mode

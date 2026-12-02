@@ -11,13 +11,6 @@ import (
 // The real card is loaded from data/cards. Player 0 controls the Runner and is the
 // active player unless a case says otherwise.
 
-// trunUnit puts a plain allied unit for player 0 in zone z, Exhausted if tired.
-func trunUnit(s *scene, z Zone, name string, tired bool) *Asset {
-	a := s.put(0, z, unit(name, 1, 5, ability.Keywords{}))
-	a.Exhausted = tired
-	return a
-}
-
 // trunScene is a scene with a Readied Runner in player 0's Main Theater.
 func trunScene(t *testing.T) (*scene, *Asset) {
 	t.Helper()
@@ -51,8 +44,8 @@ func TestCard_TempestRunner_DeploysToEitherZone(t *testing.T) {
 func TestCard_TempestRunner_RegroupsAnotherAlliedUnitInTheSameZone(t *testing.T) {
 	// Covers: FR-KWD-002n, FR-ACT-001
 	s, r := trunScene(t)
-	a := trunUnit(s, ZoneMainTheater, "A", true)
-	b := trunUnit(s, ZoneMainTheater, "B", true)
+	a := exhausted(s.put(0, ZoneMainTheater, unit("A", 1, 5, ability.Keywords{})))
+	b := exhausted(s.put(0, ZoneMainTheater, unit("B", 1, 5, ability.Keywords{})))
 	s.setPool(0, 2, 1)
 	s.script(0, Answer{Picks: []int{0}})
 	from := len(s.g.Log)
@@ -87,13 +80,13 @@ func TestCard_TempestRunner_RegroupsAnotherAlliedUnitInTheSameZone(t *testing.T)
 func TestCard_TempestRunner_OffersOnlyOtherAlliedUnitsInItsZone(t *testing.T) {
 	// Covers: FR-TGT-001, SVY-R44, SVY-R34, FR-ZON-005
 	s, r := trunScene(t)
-	u1 := trunUnit(s, ZoneMainTheater, "Tired", true)
-	u2 := trunUnit(s, ZoneMainTheater, "Fresh", false)
+	u1 := exhausted(s.put(0, ZoneMainTheater, unit("Tired", 1, 5, ability.Keywords{})))
+	u2 := s.put(0, ZoneMainTheater, unit("Fresh", 1, 5, ability.Keywords{}))
 	sc := s.putScratch(0)
 	s.moveTo(sc, ZoneMainTheater)
 	s.put(0, ZoneMainTheater, structure("Wall", 0, 5, ability.Keywords{}))
 	s.put(1, ZoneMainTheater, unit("Foe", 1, 5, ability.Keywords{}))
-	trunUnit(s, ZoneReserves, "Reserve", true)
+	exhausted(s.put(0, ZoneReserves, unit("Reserve", 1, 5, ability.Keywords{})))
 	s.script(0, Answer{Picks: []int{0}})
 	s.do(activate(r, 0))
 	wantOptions(t, targetAsk(t, s), "the Runner's targets: the three allied units in the Main Theater, not itself", u1, u2, sc)
@@ -101,9 +94,9 @@ func TestCard_TempestRunner_OffersOnlyOtherAlliedUnitsInItsZone(t *testing.T) {
 	t.Run("Reserves", func(t *testing.T) {
 		s := newScene(t)
 		r := s.put(0, ZoneReserves, s.card("Tempest Runner"))
-		a := trunUnit(s, ZoneReserves, "A", true)
-		b := trunUnit(s, ZoneReserves, "B", true)
-		trunUnit(s, ZoneMainTheater, "Theater", true)
+		a := exhausted(s.put(0, ZoneReserves, unit("A", 1, 5, ability.Keywords{})))
+		b := exhausted(s.put(0, ZoneReserves, unit("B", 1, 5, ability.Keywords{})))
+		exhausted(s.put(0, ZoneMainTheater, unit("Theater", 1, 5, ability.Keywords{})))
 		s.put(1, ZoneReserves, unit("FoeRes", 1, 5, ability.Keywords{}))
 		s.script(0, Answer{Picks: []int{0}})
 		s.do(activate(r, 0))
@@ -114,8 +107,8 @@ func TestCard_TempestRunner_OffersOnlyOtherAlliedUnitsInItsZone(t *testing.T) {
 func TestCard_TempestRunner_ReadiedUnitMayBeChosen(t *testing.T) {
 	// Covers: SVY-R57, FR-TGT-001, FR-KWD-002n
 	s, r := trunScene(t)
-	fresh := trunUnit(s, ZoneMainTheater, "Fresh", false)
-	tired := trunUnit(s, ZoneMainTheater, "Tired", true)
+	fresh := s.put(0, ZoneMainTheater, unit("Fresh", 1, 5, ability.Keywords{}))
+	tired := exhausted(s.put(0, ZoneMainTheater, unit("Tired", 1, 5, ability.Keywords{})))
 	var asked []Decision
 	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
 		asked = append(asked, d)
@@ -152,7 +145,7 @@ func TestCard_TempestRunner_AlliedWardedUnitIsOffered(t *testing.T) {
 	s, r := trunScene(t)
 	w := s.put(0, ZoneMainTheater, unit("Warded", 1, 5, ability.Keywords{Ward: true}))
 	w.Exhausted = true
-	u := trunUnit(s, ZoneMainTheater, "Plain", true)
+	u := exhausted(s.put(0, ZoneMainTheater, unit("Plain", 1, 5, ability.Keywords{})))
 	s.script(0, Answer{Picks: []int{0}})
 	s.do(activate(r, 0))
 	wantOptions(t, targetAsk(t, s), "Ward stops only opponents, so an allied Warded unit is offered", w, u)
@@ -161,7 +154,7 @@ func TestCard_TempestRunner_AlliedWardedUnitIsOffered(t *testing.T) {
 func TestCard_TempestRunner_NeedsAnotherAlliedUnitInItsZone(t *testing.T) {
 	// Covers: SVY-R36, FR-ACT-001
 	s, r := trunScene(t)
-	trunUnit(s, ZoneReserves, "Reserve", true)
+	exhausted(s.put(0, ZoneReserves, unit("Reserve", 1, 5, ability.Keywords{})))
 	s.put(1, ZoneMainTheater, unit("Foe", 1, 5, ability.Keywords{}))
 	if offersActivate(s.g, r, 0) {
 		t.Errorf("Activate is offered with no other allied unit in the Runner's zone (SVY-R36)")
@@ -170,7 +163,7 @@ func TestCard_TempestRunner_NeedsAnotherAlliedUnitInItsZone(t *testing.T) {
 	if r.Exhausted {
 		t.Errorf("a rejected Activate exhausted the Runner")
 	}
-	trunUnit(s, ZoneMainTheater, "Ally", true)
+	exhausted(s.put(0, ZoneMainTheater, unit("Ally", 1, 5, ability.Keywords{})))
 	if !offersActivate(s.g, r, 0) {
 		t.Errorf("Activate is not offered with another allied unit in the Main Theater")
 	}
@@ -180,7 +173,7 @@ func TestCard_TempestRunner_NotOfferedWhileExhausted(t *testing.T) {
 	// Covers: FR-ACT-002
 	s, r := trunScene(t)
 	r.Exhausted = true
-	u := trunUnit(s, ZoneMainTheater, "Ally", true)
+	u := exhausted(s.put(0, ZoneMainTheater, unit("Ally", 1, 5, ability.Keywords{})))
 	if offersActivate(s.g, r, 0) {
 		t.Errorf("Activate is offered while the Runner is Exhausted (FR-ACT-002)")
 	}
@@ -193,7 +186,7 @@ func TestCard_TempestRunner_NotOfferedWhileExhausted(t *testing.T) {
 func TestCard_TempestRunner_MayActivateTheTurnItDeploys(t *testing.T) {
 	// Covers: FR-SET-004
 	s := newScene(t)
-	trunUnit(s, ZoneMainTheater, "Ally", true)
+	exhausted(s.put(0, ZoneMainTheater, unit("Ally", 1, 5, ability.Keywords{})))
 	c := s.card("Tempest Runner")
 	s.deployPaid(0, c, ZoneMainTheater, 3, 0)
 	r := assetOf(s.g, c)
@@ -208,7 +201,7 @@ func TestCard_TempestRunner_MayActivateTheTurnItDeploys(t *testing.T) {
 func TestCard_TempestRunner_OneLegalUnitIsTakenUnasked(t *testing.T) {
 	// Covers: FR-MOD-001
 	s, r := trunScene(t)
-	u := trunUnit(s, ZoneMainTheater, "Ally", true)
+	u := exhausted(s.put(0, ZoneMainTheater, unit("Ally", 1, 5, ability.Keywords{})))
 	s.script(0)
 	s.do(activate(r, 0))
 	for _, d := range s.asked(0) {
@@ -224,8 +217,8 @@ func TestCard_TempestRunner_OneLegalUnitIsTakenUnasked(t *testing.T) {
 func TestCard_TempestRunner_TimeoutTakesTheFirstOption(t *testing.T) {
 	// Covers: FR-MOD-001, SVY-R16
 	s, r := trunScene(t)
-	a := trunUnit(s, ZoneMainTheater, "A", true)
-	b := trunUnit(s, ZoneMainTheater, "B", true)
+	a := exhausted(s.put(0, ZoneMainTheater, unit("A", 1, 5, ability.Keywords{})))
+	b := exhausted(s.put(0, ZoneMainTheater, unit("B", 1, 5, ability.Keywords{})))
 	s.script(0, Answer{Timeout: true})
 	s.do(activate(r, 0))
 	d := targetAsk(t, s)
@@ -276,7 +269,7 @@ func TestCard_TempestRunner_ZoneLockedWhenTheRunnerMoves(t *testing.T) {
 	c := s.cardWithTrigger("Tempest Runner", exhaustTrigger(
 		ability.Step{Op: ability.OpMoveZone, To: ability.ZoneReserves, Subject: ability.SubjectSelf}))
 	r := s.put(0, ZoneMainTheater, c)
-	u := trunUnit(s, ZoneMainTheater, "Ally", true)
+	u := exhausted(s.put(0, ZoneMainTheater, unit("Ally", 1, 5, ability.Keywords{})))
 	s.script(0)
 	s.do(activate(r, 0))
 	if r.Zone != ZoneReserves {
@@ -294,7 +287,7 @@ func TestCard_TempestRunner_TargetThatLeftTheZoneIsNotReadied(t *testing.T) {
 		To: ability.ZoneReserves, Subject: ability.SubjectAll,
 		Filter: ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, Other: true}}))
 	r := s.put(0, ZoneMainTheater, c)
-	u := trunUnit(s, ZoneMainTheater, "Ally", true)
+	u := exhausted(s.put(0, ZoneMainTheater, unit("Ally", 1, 5, ability.Keywords{})))
 	s.script(0)
 	from := len(s.g.Log)
 	s.do(activate(r, 0))
@@ -315,7 +308,7 @@ func TestCard_TempestRunner_SourceGoneStillRegroups(t *testing.T) {
 	c := s.cardWithTrigger("Tempest Runner", exhaustTrigger(
 		ability.Step{Op: ability.OpKill, Subject: ability.SubjectSelf}))
 	r := s.put(0, ZoneMainTheater, c)
-	u := trunUnit(s, ZoneMainTheater, "Ally", true)
+	u := exhausted(s.put(0, ZoneMainTheater, unit("Ally", 1, 5, ability.Keywords{})))
 	s.script(0)
 	s.do(activate(r, 0))
 	if s.alive(r) {

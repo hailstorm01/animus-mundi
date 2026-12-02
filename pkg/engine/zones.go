@@ -68,11 +68,26 @@ func (g *Game) scratch(pid PlayerID, n int) {
 // discardFromHand has player chooser pick n cards from owner's hand, or the
 // whole hand if it holds fewer, and owner discard them. It returns the cards
 // discarded, in pick order: chooseHandCards, then discardCards.
-func (g *Game) discardFromHand(chooser, owner PlayerID, n int, upTo bool) []*Instance {
-	picked := g.chooseHandCards(chooser, owner, n, upTo)
+func (g *Game) discardFromHand(chooser, owner PlayerID, n int, pick handPick) []*Instance {
+	picked := g.chooseHandCards(chooser, owner, n, pick)
 	g.discardCards(owner, picked)
 	return picked
 }
+
+// handPick says how many cards a hand choice picks and what its timeout does.
+type handPick int
+
+const (
+	// handExactly picks exactly n cards, or the whole hand if it holds fewer; a
+	// timeout picks the cards most recently added (SVY-R16).
+	handExactly handPick = iota
+	// handUpTo picks up to n cards, possibly none; a timeout picks none
+	// (FR-MOD-001 §6, FR-TRN-003a).
+	handUpTo
+	// handX picks exactly n cards, as handExactly, but a timeout or an invalid
+	// answer picks none: a discard X, so X is not carried out (SVY-R63, SVY-R14).
+	handX
+)
 
 // chooseHandCards has player chooser pick n cards from owner's hand, or the
 // whole hand if it holds fewer, and returns them in pick order. It moves
@@ -80,10 +95,11 @@ func (g *Game) discardFromHand(chooser, owner PlayerID, n int, upTo bool) []*Ins
 // hand of exactly n cards is picked without asking (FR-MOD-001 §1, §6;
 // SVY-R16). A chooser who isn't the owner inspects the owner's revealed hand
 // (FR-MOD-001 §3), so the decision is Hidden and asked even for a hand of
-// exactly n cards (§1, SVY-R50). With upTo it picks up to n cards, possibly
+// exactly n cards (§1, SVY-R50). With handUpTo it picks up to n cards, possibly
 // none: the choice is asked whenever the hand isn't empty, and a timeout picks
-// none (FR-MOD-001 §6, FR-TRN-003a). Every hand-discard decision is built here.
-func (g *Game) chooseHandCards(chooser, owner PlayerID, n int, upTo bool) []*Instance {
+// none (FR-MOD-001 §6, FR-TRN-003a). With handX it picks exactly n, and a
+// timeout or an invalid answer picks none (SVY-R14, SVY-R63). Every hand-discard decision is built here.
+func (g *Game) chooseHandCards(chooser, owner PlayerID, n int, pick handPick) []*Instance {
 	hand := g.Players[owner].Hand
 	n = min(n, len(hand))
 	if n <= 0 {
@@ -93,7 +109,8 @@ func (g *Game) chooseHandCards(chooser, owner PlayerID, n int, upTo bool) []*Ins
 	if n > 1 {
 		d.Prompt = fmt.Sprintf("Discard %d cards", n)
 	}
-	if upTo {
+	d.NoneOnTimeout = pick == handX
+	if pick == handUpTo {
 		d.Min = 0
 		d.Prompt = fmt.Sprintf("Discard up to %d cards", n)
 		if n == 1 {
@@ -276,6 +293,25 @@ func battlefieldZone(z ability.Zone) (Zone, bool) {
 		return ZoneMainTheater, true
 	}
 	return 0, false
+}
+
+// chooseZone is the one place a player chooses a battlefield zone: p picks one
+// of zones, in the order listed, as a DecideZone. A single zone is taken
+// unasked, and a timeout or an invalid answer takes the first listed, so a
+// caller lists Reserves first when a timeout takes Reserves (SVY-R43). zones
+// must not be empty.
+func (g *Game) chooseZone(p PlayerID, prompt string, zones []Zone) Zone {
+	if len(zones) == 1 {
+		return zones[0]
+	}
+	d := Decision{Player: p, Kind: DecideZone, Prompt: prompt, Min: 1, Max: 1}
+	for _, z := range zones {
+		d.Options = append(d.Options, Option{Label: z.String()})
+	}
+	if picks := g.choose(d); len(picks) > 0 {
+		return zones[picks[0]]
+	}
+	return zones[0]
 }
 
 func remove[T comparable](s []T, v T) []T {

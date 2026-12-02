@@ -60,7 +60,7 @@ func loadCards(dir string, defs map[string]*ability.Def) (map[string]*Card, erro
 // checkShapeReads rejects a def that sets a field in a context no engine code
 // reads it in, where it would otherwise load and silently do nothing or the
 // wrong thing. The rules mirror the readers: Trigger.Watches only for
-// HookAttacks (fireHook), Step.Split only for an OpAddArmor SubjectPick over
+// HookAttacks (fireHook), Trigger.Victim only for HookCombatKill (fireHook), Step.Split only for an OpAddArmor SubjectPick over
 // assets with UpTo 0 (stepAddArmor), Step.ControllerChooses only for OpDiscard
 // (stepDiscard), Step.IfKilled only right after an OpDealDamage step
 // (stepDealDamage), and Value.Back only with ValueSourceDone and within its own step list, and
@@ -74,6 +74,9 @@ func checkShapeReads(d *ability.Def) error {
 	for _, t := range d.Triggers {
 		if t.Watches && t.Hook != ability.HookAttacks {
 			return fmt.Errorf("Trigger.Watches is read only for HookAttacks")
+		}
+		if t.Victim != nil && t.Hook != ability.HookCombatKill {
+			return fmt.Errorf("Trigger.Victim is read only for HookCombatKill")
 		}
 		if err := checkEffectReads(t.Effect); err != nil {
 			return err
@@ -114,6 +117,9 @@ func checkStepReads(steps []ability.Step) error {
 		}
 		if s.Split && (s.Op != ability.OpAddArmor || s.Subject != ability.SubjectPick || s.UpTo != 0 || s.Filter.InPile()) {
 			return fmt.Errorf("Step.Split is read only for OpAddArmor over SubjectPick assets with UpTo 0")
+		}
+		if s.ChooseTo && (s.Op != ability.OpMoveZone || s.To != ability.ZoneAny) {
+			return fmt.Errorf("Step.ChooseTo is read only for OpMoveZone with To ZoneAny")
 		}
 		if s.ControllerChooses && s.Op != ability.OpDiscard {
 			return fmt.Errorf("Step.ControllerChooses is read only for OpDiscard")

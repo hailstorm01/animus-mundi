@@ -46,8 +46,8 @@ func TestCard_Enclave_DiscardsExhaustsAndRegroupsTwoChosenAlliedUnits(t *testing
 	// Covers: FR-KWD-002n, FR-TRN-003a
 	s, e := enclaveScene(t)
 	p := s.g.Players[0]
-	a := trunUnit(s, ZoneReserves, "A", true)
-	b := trunUnit(s, ZoneMainTheater, "B", true)
+	a := exhausted(s.put(0, ZoneReserves, unit("A", 1, 5, ability.Keywords{})))
+	b := exhausted(s.put(0, ZoneMainTheater, unit("B", 1, 5, ability.Keywords{})))
 	c1 := enclaveCard(s, "C1")
 	c2 := enclaveCard(s, "C2")
 	s.script(0, Answer{Picks: []int{1}}, Answer{Picks: []int{0, 1}})
@@ -74,7 +74,7 @@ func TestCard_Enclave_DiscardsExhaustsAndRegroupsTwoChosenAlliedUnits(t *testing
 func TestCard_Enclave_CantBeActivatedWithAnEmptyHand(t *testing.T) {
 	// Covers: FR-ACT-002
 	s, e := enclaveScene(t)
-	trunUnit(s, ZoneMainTheater, "A", true)
+	exhausted(s.put(0, ZoneMainTheater, unit("A", 1, 5, ability.Keywords{})))
 	if offersActivate(s.g, e, 0) {
 		t.Errorf("Enclave is not offered with no card in hand: its discard can't be paid (FR-ACT-002)")
 	}
@@ -113,10 +113,10 @@ func TestCard_Enclave_OffersOnlyAlliedUnits(t *testing.T) {
 	// Covers: FR-TGT-001, SVY-R57
 	s, e := enclaveScene(t)
 	enclaveCard(s, "C1")
-	u1 := trunUnit(s, ZoneMainTheater, "Tired", true)
-	u2 := trunUnit(s, ZoneMainTheater, "Fresh", false)
-	u3 := trunUnit(s, ZoneReserves, "ResTired", true)
-	u4 := trunUnit(s, ZoneReserves, "ResFresh", false)
+	u1 := exhausted(s.put(0, ZoneMainTheater, unit("Tired", 1, 5, ability.Keywords{})))
+	u2 := s.put(0, ZoneMainTheater, unit("Fresh", 1, 5, ability.Keywords{}))
+	u3 := exhausted(s.put(0, ZoneReserves, unit("ResTired", 1, 5, ability.Keywords{})))
+	u4 := s.put(0, ZoneReserves, unit("ResFresh", 1, 5, ability.Keywords{}))
 	sc := s.putScratch(0)
 	s.put(0, ZoneMainTheater, structure("Wall", 0, 5, ability.Keywords{}))
 	s.put(1, ZoneMainTheater, unit("Foe", 1, 5, ability.Keywords{}))
@@ -130,8 +130,8 @@ func TestCard_Enclave_ChosenReadiedUnitStaysReadied(t *testing.T) {
 	// Covers: SVY-R57
 	s, e := enclaveScene(t)
 	enclaveCard(s, "C1")
-	ready := trunUnit(s, ZoneMainTheater, "Fresh", false)
-	tired := trunUnit(s, ZoneMainTheater, "Tired", true)
+	ready := s.put(0, ZoneMainTheater, unit("Fresh", 1, 5, ability.Keywords{}))
+	tired := exhausted(s.put(0, ZoneMainTheater, unit("Tired", 1, 5, ability.Keywords{})))
 	pickAllTargets(s)
 	from := len(s.g.Log)
 	s.do(activate(e, 0))
@@ -148,9 +148,9 @@ func TestCard_Enclave_UpToTwoMeansTwoDistinctUnits(t *testing.T) {
 	// Covers: SVY-R11
 	s, e := enclaveScene(t)
 	enclaveCard(s, "C1")
-	trunUnit(s, ZoneMainTheater, "A", true)
-	trunUnit(s, ZoneMainTheater, "B", true)
-	trunUnit(s, ZoneReserves, "C", true)
+	exhausted(s.put(0, ZoneMainTheater, unit("A", 1, 5, ability.Keywords{})))
+	exhausted(s.put(0, ZoneMainTheater, unit("B", 1, 5, ability.Keywords{})))
+	exhausted(s.put(0, ZoneReserves, unit("C", 1, 5, ability.Keywords{})))
 	s.script(0, Answer{Picks: []int{}})
 	s.do(activate(e, 0))
 	d := targetAsk(t, s)
@@ -163,7 +163,7 @@ func TestCard_Enclave_CostDiscardTriggerResolvesBeforeTheRegroup(t *testing.T) {
 	// Covers: FR-TRN-003a, FR-TRG-002
 	s, e := enclaveScene(t)
 	rem := s.give(0, s.card("Eerie Remnant"))
-	u := trunUnit(s, ZoneMainTheater, "Tired", true)
+	u := exhausted(s.put(0, ZoneMainTheater, unit("Tired", 1, 5, ability.Keywords{})))
 	remnantChooser(s, 0, nil, yes, u)
 	s.script(1)
 	from := len(s.g.Log)

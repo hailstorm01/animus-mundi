@@ -337,7 +337,7 @@ func TestCard_EchoingNightmare_FaceDownScratchDoesNothing(t *testing.T) {
 	foe := s.put(1, ZoneMainTheater, unit("Foe", 1, 5, ability.Keywords{}))
 	top := s.onTop(0, s.card("Echoing Nightmare"))
 	s.script(0)
-	inst := glEnact(s)
+	inst := s.givePaid(0, s.card("Growing Legion"), 0, 1)
 	s.do(enactAction(inst))
 	p := s.g.Players[0]
 	if !scratched(p, top[0]) || faceDownCount(p) != 1 {

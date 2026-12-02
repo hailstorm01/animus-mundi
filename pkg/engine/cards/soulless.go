@@ -383,6 +383,46 @@ var soullessDefs = map[string]*ability.Def{
 			},
 		},
 	},
+	"Piston Fist Prototype": {
+		Text: []string{"After this unit attacks, move this unit to your Reserves."},
+		Triggers: []ability.Trigger{
+			{
+				Hook: ability.HookAfterAttack,
+				Effect: ability.Effect{
+					Steps: []ability.Step{
+						{
+							Op:      ability.OpMoveZone,
+							To:      ability.ZoneReserves,
+							Subject: ability.SubjectSelf,
+						},
+					},
+				},
+			},
+		},
+	},
+	"Redlined Brawler": {
+		Text: []string{"When this unit deploys, you may discard 2 cards. If you do, move this unit to the Main Theater."},
+		Triggers: []ability.Trigger{
+			{
+				Hook:     ability.HookDeploy,
+				Optional: true,
+				Effect: ability.Effect{
+					Steps: []ability.Step{
+						{
+							Op:     ability.OpDiscard,
+							Amount: ability.Value{N: 2},
+						},
+						{
+							Op:      ability.OpMoveZone,
+							To:      ability.ZoneMainTheater,
+							Subject: ability.SubjectSelf,
+							IfDone:  true,
+						},
+					},
+				},
+			},
+		},
+	},
 	"Visionary's Eye": {
 		Text: []string{"Whenever this unit attacks, draw a card."},
 		Triggers: []ability.Trigger{
