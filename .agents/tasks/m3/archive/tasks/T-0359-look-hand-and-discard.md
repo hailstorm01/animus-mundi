@@ -4,7 +4,7 @@ title: "A look lists its destinations in printed order (Step.Look): deploy for f
 kind: shape
 tier: sonnet
 wave: D
-status: review
+status: done
 branch: m3/autoloop-wave-d/T-0359-look-hand-and-discard
 depends_on: [T-0358]
 claims: [shape:look destinations (ability.LookPart, ability.LookDest, Step.Look: a look step lists its parts in printed order, deploy for free, hand, discard pile, bottom of your deck, the last taking the rest), shape:look limits in printed order (SVY-R60, directive #188 (1)), shape:the loader's look checks (checkStepReads)]
@@ -13,7 +13,7 @@ requirements: [FR-MOD-001, FR-ZON-004]
 ---
 
 ## Goal
-A look at the top cards names its destinations in printed order, as `Step.Look`, a list of `ability.LookPart`: deploy for free, into your hand, into your discard pile, or the bottom of your deck, the last part taking the rest (survey §3 G15: *"Partition destinations: hand, discard pile, bottom"*). `stepLookTop` builds T-0358's partitioned `DecideLook` ([ADR 0010](../../../docs/architecture/decisions/0010-partitioned-looks-are-one-decision.md)) from those parts and sets each part's limits in printed order, so with too few cards the earlier destinations fill first (`SVY-R60`, directive #188 (1)). A hand card goes into its owner's hand, and a discard card into its owner's discard pile, where its enter-discard triggers fire (`FR-ZON-004`). `Step.Look` replaces `Step.UpTo`, `Step.Filter` and `Step.To` on a look, so *Devilhorn Scouting Party*'s definition moves to it, and there is one way to write a look (ADR 0007, D2.0). `LoadCards` rejects a look written any other way.
+A look at the top cards names its destinations in printed order, as `Step.Look`, a list of `ability.LookPart`: deploy for free, into your hand, into your discard pile, or the bottom of your deck, the last part taking the rest (survey §3 G15: *"Partition destinations: hand, discard pile, bottom"*). `stepLookTop` builds T-0358's partitioned `DecideLook` ([ADR 0010](../../../../../docs/architecture/decisions/0010-partitioned-looks-are-one-decision.md)) from those parts and sets each part's limits in printed order, so with too few cards the earlier destinations fill first (`SVY-R60`, directive #188 (1)). A hand card goes into its owner's hand, and a discard card into its owner's discard pile, where its enter-discard triggers fire (`FR-ZON-004`). `Step.Look` replaces `Step.UpTo`, `Step.Filter` and `Step.To` on a look, so *Devilhorn Scouting Party*'s definition moves to it, and there is one way to write a look (ADR 0007, D2.0). `LoadCards` rejects a look written any other way.
 
 Not this task:
 - *Hourglass Diviner*: T-0361 (card, flash), queued in this commit, with directive #188 (2)'s *Hourglass Diviner* half. It was in this task's first plan; the card's two files would take this task past four non-test files (D2.4).
@@ -26,12 +26,12 @@ Not this task:
 - Survey: `docs/design/survey/m3_full_catalog_ability_survey.md` §3 G15 (line 69), §6 lines 144 to 146 (the three G15 cards: *Hourglass Diviner* 1 hand, 1 bottom; *Samsara* 1 hand, 1 discard; *Light of the World Soul* up to 2 units deployed, up to 1 to hand, the rest on the bottom).
 - Directive #188 (1) (`BOARD.md`): the kernel's limits with too few cards are this task's.
 - The code, at `autoloop/m3-wave-d` (this task's base, after T-0358):
-  - [ability.go](../../../pkg/engine/ability/ability.go): `OpLookTop` (line 489), `Step.Filter` (line 515), `Step.UpTo` (line 516) and `Step.To` (line 518), whose comments give each an `OpLookTop` meaning today. The enum rules at the top of the file (lines 16 to 23): an enum with no default starts at `iota + 1`.
-  - [freedeploy.go](../../../pkg/engine/freedeploy.go): `stepLookTop` (line 73) builds two parts, *Deploy for free* (limits from `st.UpTo`: `0` to `min(UpTo, eligible)`, or both `min(1, eligible)` when `UpTo` is 0) and *Bottom of your deck*, and reads `st.Filter` and `st.To` (`freeDeployZones(inst.Card, st.To)`). `freeDeployZones` (line 49) and `deployCard` stay.
-  - [zones.go](../../../pkg/engine/zones.go): `putCard(inst, ZoneHand, false)` puts a card into its owner's hand; `putCard(inst, ZoneDiscard, false)` into its owner's discard pile, and is the one place that fires enter-discard triggers (line 158).
-  - [cardload.go](../../../pkg/engine/cardload.go): `checkShapeReads` and `checkStepReads` (lines 60 to 132) reject a field set where no code reads it.
-  - [cards/path.go](../../../pkg/engine/cards/path.go) line 473: *Devilhorn Scouting Party*, the one look definition (`Amount` 3, `UpTo` 1, `Filter` a unit costing 3 or less).
-  - [doc.go](../../../pkg/engine/doc.go) line 45: `OpLookTop (a look at the top cards with free deploys and a bottom order, FR-MOD-001 §4)`.
+  - [ability.go](../../../../../pkg/engine/ability/ability.go): `OpLookTop` (line 489), `Step.Filter` (line 515), `Step.UpTo` (line 516) and `Step.To` (line 518), whose comments give each an `OpLookTop` meaning today. The enum rules at the top of the file (lines 16 to 23): an enum with no default starts at `iota + 1`.
+  - [freedeploy.go](../../../../../pkg/engine/freedeploy.go): `stepLookTop` (line 73) builds two parts, *Deploy for free* (limits from `st.UpTo`: `0` to `min(UpTo, eligible)`, or both `min(1, eligible)` when `UpTo` is 0) and *Bottom of your deck*, and reads `st.Filter` and `st.To` (`freeDeployZones(inst.Card, st.To)`). `freeDeployZones` (line 49) and `deployCard` stay.
+  - [zones.go](../../../../../pkg/engine/zones.go): `putCard(inst, ZoneHand, false)` puts a card into its owner's hand; `putCard(inst, ZoneDiscard, false)` into its owner's discard pile, and is the one place that fires enter-discard triggers (line 158).
+  - [cardload.go](../../../../../pkg/engine/cardload.go): `checkShapeReads` and `checkStepReads` (lines 60 to 132) reject a field set where no code reads it.
+  - [cards/path.go](../../../../../pkg/engine/cards/path.go) line 473: *Devilhorn Scouting Party*, the one look definition (`Amount` 3, `UpTo` 1, `Filter` a unit costing 3 or less).
+  - [doc.go](../../../../../pkg/engine/doc.go) line 45: `OpLookTop (a look at the top cards with free deploys and a bottom order, FR-MOD-001 §4)`.
   - Tests that build a look step: `look_top_test.go` lines 45, 260 and 285 (`Filter: ltFilter, UpTo: …`). `git grep OpLookTop` finds no other test, and no package outside `pkg/engine` builds one.
 - Nothing reads the deploy-zone override `Step.To` on a look today (*Devilhorn Scouting Party* doesn't set it, and no G15 card prints a zone), so it goes with the move rather than into `LookPart`.
 
@@ -96,12 +96,12 @@ Before the implementation, the new and edited tests fail to compile only on the 
 - Tests (the `test(T-0359)` commit only): `pkg/engine/look_parts_test.go` (new), `pkg/engine/card_test.go` (test 5, added), `pkg/engine/look_top_test.go` (the edits above).
 
 ## Done When
-- [ ] The tests above are committed as `test(T-0359): …` and fail before the implementation
-- [ ] The implementation is committed as `feat(engine): … (T-0359)`, and every test passes: `go test ./pkg/engine -run 'TestFR_MOD_001_Look|TestFR_ZON_004_Look|TestLoadCards_Look|TestCard_DevilhornScoutingParty|TestFR_TRN_003a_LookTop'`
-- [ ] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
-- [ ] `go tool task sim` runs clean on the starter decks
-- [ ] `go tool task sim-compare -- autoloop/m3-wave-d` passes (*Devilhorn Scouting Party*'s new definition builds the same decision, so the starter and stress sims are byte-identical)
-- [ ] `go tool task sim-matrix` exits 0 (just over two minutes: use a timeout above the two-minute default)
+- [x] The tests above are committed as `test(T-0359): …` and fail before the implementation
+- [x] The implementation is committed as `feat(engine): … (T-0359)`, and every test passes: `go test ./pkg/engine -run 'TestFR_MOD_001_Look|TestFR_ZON_004_Look|TestLoadCards_Look|TestCard_DevilhornScoutingParty|TestFR_TRN_003a_LookTop'`
+- [x] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
+- [x] `go tool task sim` runs clean on the starter decks
+- [x] `go tool task sim-compare -- autoloop/m3-wave-d` passes (*Devilhorn Scouting Party*'s new definition builds the same decision, so the starter and stress sims are byte-identical)
+- [x] `go tool task sim-matrix` exits 0 (just over two minutes: use a timeout above the two-minute default)
 
 ## Log
 - 2026-12-02 lead-architect (wave D run, session 3): Queued by T-0358's plan (D2.4): the hand and discard destinations, `SVY-R60`'s limits and the first card that needs them. Inputs, Tests and Allowed Files are written against the code of the day once T-0358 is `done`.
@@ -109,3 +109,4 @@ Before the implementation, the new and edited tests fail to compile only on the 
 - 2026-12-02 rules-test-author: Tests written, status `tests-review`. `look_parts_test.go`: TestFR_MOD_001_LookPartsListedInPrintedOrder (Answered, TimedOut), TestFR_ZON_004_LookPutsACardIntoTheDiscardPile, TestFR_MOD_001_LookTooFewCardsFillsPartsInPrintedOrder (cases a to e), TestFR_MOD_001_LookOptionalPartsTimeOutTakingNone (TimedOut, Answered). `card_test.go`: TestLoadCards_LookShapeRejected (10 rows). `look_top_test.go`: `ltLook` helper, three literals and header comment edited as authorized. Helpers requested: none (new helpers are in the new test file). Cases left out: none. `go vet` fails only on the missing `ability.LookPart`, `LookDest` members and `Step.Look`; `cardtown lint rules` passes.
 - 2026-12-02 lead-architect (D4, round 1): Tests approved. Each of tests 1 to 5 checks what the Tests section and FRD 01 say (`FR-MOD-001` §1, §4, §6, `SVY-R60`, `SVY-R41`, `SVY-R42`, `FR-ZON-004`): the parts' labels and limits, each option's label and part, the destinations carried out, and the loader's ten rejections. The `look_top_test.go` edits are the authorized ones only (`ltLook`, its three callers, the header comment). `go vet ./pkg/engine` fails only on the missing `ability.LookPart`, `LookDest` members and `Step.Look`; gofmt clean. Status `ready`.
 - 2026-12-02 kernel-engineer: Implemented. Reuse: putCard, deployCard, freeDeployZones, cardMeets, the existing Part/DecideLook form. ability.go: LookDest, LookPart, Step.Look; Step.Filter/UpTo/To lost their OpLookTop clauses. freedeploy.go: stepLookTop builds parts from st.Look, limits in printed order (SVY-R60), options per part, carries out deploy/hand/discard/bottom. cardload.go: checkLookReads (called from checkStepReads) with the ten rejections. path.go: Devilhorn Scouting Party on Step.Look; doc.go line updated. Non-deploy parts use a placeholder zone slice (ZoneDeck) only so len>0 marks a card as takable. Ran: targeted go test (ok), go tool task check (pass), sim, sim-compare -- autoloop/m3-wave-d (byte-identical), sim-matrix (exit 0).
+- 2026-12-02 lead-architect (D5, round 1): Approved, merged into `autoloop/m3-wave-d` as 0010e5b8. Scope: only the Allowed Files changed after the test commit, and no test. Rules fidelity: the limits follow the Shape's printed-order rule for any parts, not only the tested ones; a part with `Max` 0 lists no option; each destination goes through `deployCard` or `putCard`. Reuse: `freeDeployZones`, `cardMeets`, `putCard`, `deployCard`; `git grep` finds no look written with `Step.UpTo`, `Step.Filter` or `Step.To`, and the loader rejects one. Gates re-run in a review worktree: `go tool task check` exit 0; `go tool task sim-compare -- autoloop/m3-wave-d` `[PASS]` (byte-identical); `go tool task sim` P0 61.0%, P1 38.0%, draws 1.0%, no monitor violation; `go tool task sim-matrix` exit 0. Nits, not changes: non-deploy parts keep a placeholder zone list (`[]Zone{ZoneDeck}`) so one slice answers "may this part take the card"; the destination is switched on in three places (`lookLabels`, the option verb, the carrying out), each saying a different thing about it.
