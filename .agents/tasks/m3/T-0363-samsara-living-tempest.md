@@ -4,7 +4,7 @@ title: "Samsara, Living Tempest: whenever it attacks, look at the top 2, one int
 kind: card
 tier: flash
 wave: D
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-d/T-0363-samsara-living-tempest
 depends_on: [T-0362]
 claims: [card:Samsara, Living Tempest]
