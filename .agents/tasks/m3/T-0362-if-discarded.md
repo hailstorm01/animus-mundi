@@ -4,7 +4,7 @@ title: "Step.IfDiscarded: a step that runs only if the look just before it put a
 kind: shape
 tier: sonnet
 wave: D
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-d/T-0362-if-discarded
 depends_on: [T-0359]
 claims: [shape:Step.IfDiscarded (a step gate: runs only if the OpLookTop step just before it put at least one card meeting the gate's filter into the discard pile; resolution.discarded records it per step beside done and lethal; LoadCards rejects it anywhere else)]
