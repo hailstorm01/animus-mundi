@@ -159,13 +159,17 @@ func TestCard_HourglassDiviner_OneCardLeftGoesIntoHand(t *testing.T) {
 
 func TestCard_HourglassDiviner_EmptyDeckAsksNothing(t *testing.T) {
 	// Covers: FR-MOD-001
-	s, c, _ := hdDeploy(t, nil)
+	s := newScene(t)
+	s.g.Players[0].Deck = nil
+	c := s.card("Hourglass Diviner")
+	before := len(s.g.Players[0].Hand) // includes the Diviner
+	s.deployPaid(0, c, ZoneReserves, 2, 0)
 	hdWantDiviner(t, s, c)
 	if n := len(ltLooks(s)); n != 0 {
 		t.Errorf("with no cards in the deck no look is asked: %d (FR-MOD-001 4)", n)
 	}
-	if len(s.g.Players[0].Hand) != 0 {
-		t.Errorf("nothing is added to the hand (only the Diviner left it): %d cards", len(s.g.Players[0].Hand))
+	if got := len(s.g.Players[0].Hand); got != before-1 {
+		t.Errorf("nothing is added to the hand (only the Diviner left it): %d cards, want %d", got, before-1)
 	}
 	if len(s.g.Players[0].Deck) != 0 {
 		t.Errorf("the deck is still empty: %d cards", len(s.g.Players[0].Deck))
