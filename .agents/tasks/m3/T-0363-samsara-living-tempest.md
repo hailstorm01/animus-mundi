@@ -4,7 +4,7 @@ title: "Samsara, Living Tempest: whenever it attacks, look at the top 2, one int
 kind: card
 tier: flash
 wave: D
-status: tests
+status: tests-review
 branch: m3/autoloop-wave-d/T-0363-samsara-living-tempest
 depends_on: [T-0362]
 claims: [card:Samsara, Living Tempest]
@@ -86,3 +86,4 @@ A new file, `pkg/engine/cards_concordia_samsara_test.go`, from the CSV text, loa
 ## Log
 - 2026-12-02 lead-architect (wave D run, session 6): Split off T-0362 (D2.4): the shape's four files leave no room for the card's two or `doc.go`'s gate sentence. Holds #188 (2)'s *Samsara* half. The lead's probe of T-0362 included this definition (`Targets: [{Filter: {}}]`, steps: the look at 2 with parts `{To: LookHand}`, `{To: LookDiscard}`, then `{Op: OpDealDamage, Amount: {N: 2}, Subject: SubjectTarget, Target: 0, IfDiscarded: &Filter{Kinds: KindManeuver}}`) and passed `check`, `sim` and `sim-matrix`.
 - 2026-12-02 lead-architect (wave D run, session 7): Written against `autoloop/m3-wave-d` at 9f810f55. Directives first (D2.0): #188 is `open: before T-0363`, and its part (2)'s *Samsara* half is test 5 here. `main` had no commits to sync. No waiting trigger has fired (#6, #7 (mode `serial`), #15 (2) (an attack hook, not a draw or end-of-turn one), #71, #91 (2), #106, #142, #183 (2) (the look puts a card into a discard pile; nothing takes it out and back), #184 (no `needsRework` `true` row), #197, #199, #200 (2)). No shape is added (a card task, D2.2), and no existing equivalent is kept (D2.3): the definition reuses T-0359's look and T-0362's gate. Probe as above. Status `tests`.
+- 2026-12-02 rules-test-author (wave D run): Wrote `pkg/engine/cards_concordia_samsara_test.go` (local helper `smSetup`; no scenario_test.go helpers needed). Tests: `TestCard_Samsara_DeploysToTheMainTheaterAsSixSeven`, `_AttackAsksTheTargetOnPlacementThenTheLook`, `_OnlyADiscardedManeuverDealsDamage` (UnitDiscarded, AlliedTarget), `_TimeoutPutsTheTopCardIntoHand` (ManeuverOnTop, UnitOnTop), `_OneCardLeftGoesIntoHandAndDealsNothing` (Answered, TimedOut), `_EmptyDeckAsksNoLookAndDealsNothing`, `_DiscardedCardFiresItsEnterDiscardTrigger`. `go vet ./pkg/engine` clean, `cardtown lint rules` passes, the tests fail now (card not executable). Notes: target options are checked with `wantOptions` (any order), the label order is checked for the look only. Nothing deliberately left out. Helpers requested: none. Status `tests-review`.
