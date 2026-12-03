@@ -14,15 +14,6 @@ import (
 //
 // scene.moveTo(a, z) is a requested helper (see the task's Helpers Needed).
 
-// tgtZone is one "chosen" slot with the given conjunction filter and zone.
-func tgtZone(a ability.Allegiance, k ability.Kinds, nonScratch bool, z ability.Zone) ability.Target {
-	f := ability.Filter{Allegiance: a, Kinds: k, Zone: z}
-	if nonScratch {
-		f.Scratch = ability.ScratchExcluded
-	}
-	return ability.Target{Filter: f}
-}
-
 // zoneBoard is a mixed board: some assets in the Main Theater (mt*), some in
 // Reserves (rs*), for both players.
 type zoneBoard struct {
@@ -30,7 +21,7 @@ type zoneBoard struct {
 	rsUnit0, rsUnit1, rsScratch1           *Asset
 }
 
-func (s *scene) zoneBoard() zoneBoard {
+func newZoneBoard(s *scene) zoneBoard {
 	return zoneBoard{
 		mtUnit0:    s.put(0, ZoneMainTheater, unit("Ally MT Unit", 1, 5, ability.Keywords{})),
 		mtStruct0:  s.put(0, ZoneMainTheater, structure("Ally MT Structure", 0, 5, ability.Keywords{})),
@@ -46,7 +37,7 @@ func (s *scene) zoneBoard() zoneBoard {
 
 func TestFR_TGT_001_MainTheaterZoneOffersOnlyMainTheaterAssetsOfEitherSide(t *testing.T) {
 	s := newScene(t)
-	b := s.zoneBoard()
+	b := newZoneBoard(s)
 	s.scriptRefs(0, nil, b.mtUnit1)
 	s.deployTargeter(0, []ability.Target{tgtZone(ability.AllegianceAny, 0, false, ability.ZoneMainTheater)}, dmgTo(2, 0))
 	asked := s.asked(0)
@@ -63,7 +54,7 @@ func TestFR_TGT_001_MainTheaterZoneOffersOnlyMainTheaterAssetsOfEitherSide(t *te
 
 func TestFR_TGT_001_ZoneCombinesWithAllegianceAndKindsAsAConjunction(t *testing.T) {
 	s := newScene(t)
-	b := s.zoneBoard()
+	b := newZoneBoard(s)
 	extra := s.put(1, ZoneMainTheater, unit("Second Enemy MT Unit", 1, 5, ability.Keywords{}))
 	s.scriptRefs(0, nil, extra)
 	s.deployTargeter(0, []ability.Target{tgtZone(ability.AllegianceOpposing, ability.KindUnit, true, ability.ZoneMainTheater)}, dmgTo(1, 0))
@@ -78,7 +69,7 @@ func TestFR_TGT_001_ZoneCombinesWithAllegianceAndKindsAsAConjunction(t *testing.
 
 func TestFR_TGT_001_ReservesZoneOffersOnlyReservesAssets(t *testing.T) {
 	s := newScene(t)
-	b := s.zoneBoard()
+	b := newZoneBoard(s)
 	s.scriptRefs(0, nil, b.rsUnit0)
 	s.deployTargeter(0, []ability.Target{{Filter: ability.Filter{Zone: ability.ZoneReserves, Other: true}}}, dmgTo(1, 0))
 	asked := s.asked(0)
@@ -92,7 +83,7 @@ func TestFR_TGT_001_ReservesZoneOffersOnlyReservesAssets(t *testing.T) {
 // An unset Zone means any battlefield zone: existing definitions are unchanged.
 func TestFR_TGT_001_NoZoneCriterionStillMeansAnyBattlefieldZone(t *testing.T) {
 	s := newScene(t)
-	b := s.zoneBoard()
+	b := newZoneBoard(s)
 	s.scriptRefs(0, nil, b.rsUnit1)
 	s.deployTargeter(0, []ability.Target{tgt(ability.AllegianceOpposing, ability.KindUnit, false)}, dmgTo(1, 0))
 	asked := s.asked(0)
@@ -173,7 +164,7 @@ func TestFR_TGT_003_TargetDestroyedBeforeResolutionTakesNoDamageAndNothingIsRedi
 
 func TestFR_TGT_001_AllAssetsInTheMainTheaterHitsExactlyThoseAssets(t *testing.T) {
 	s := newScene(t)
-	b := s.zoneBoard()
+	b := newZoneBoard(s)
 	src := trigUnit("Cataclysm", targetTrigger(nil, allDamage(1, ability.Filter{Zone: ability.ZoneMainTheater})))
 	s.deployFromHand(0, src)
 	for _, a := range []*Asset{b.mtUnit0, b.mtStruct0, b.mtUnit1, b.mtStruct1} {
@@ -188,7 +179,7 @@ func TestFR_TGT_001_AllAssetsInTheMainTheaterHitsExactlyThoseAssets(t *testing.T
 
 func TestFR_TGT_001_AllOpposingAssetsInTheMainTheaterCombinesZoneWithAllegiance(t *testing.T) {
 	s := newScene(t)
-	b := s.zoneBoard()
+	b := newZoneBoard(s)
 	f := ability.Filter{Allegiance: ability.AllegianceOpposing, Zone: ability.ZoneMainTheater}
 	s.deployFromHand(0, trigUnit("Cataclysm", targetTrigger(nil, allDamage(1, f))))
 	s.wantDamage(b.mtUnit1, 1)

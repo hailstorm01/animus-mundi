@@ -13,25 +13,6 @@ import (
 // take the Apostle itself), SVY-R16 (a timeout selects nothing).
 // Player 0 deploys the Apostle; player 1 is the opponent.
 
-// deployApostle gives player 0 the real Apostle with enough Requisition and
-// declares its deploy into Reserves. It returns the card's instance.
-func deployApostle(s *scene) *Instance {
-	s.t.Helper()
-	inst := s.give(0, s.card("Infested Apostle"))
-	s.g.Players[0].Req = 4
-	s.do(Action{Kind: ActDeploy, Player: 0, Card: inst.ID, Zone: ZoneReserves})
-	return inst
-}
-
-func inDiscard(p *Player, inst *Instance) bool {
-	for _, d := range p.Discard {
-		if d == inst {
-			return true
-		}
-	}
-	return false
-}
-
 // Covers: FR-MOD-001, FR-TGT-001, FR-TRG-005
 func TestCard_InfestedApostle_KillHappensOnResolutionAfterTargetLocked(t *testing.T) {
 	s := newScene(t)

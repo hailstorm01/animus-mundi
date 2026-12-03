@@ -20,7 +20,7 @@ import (
 
 // fallbackTrigger deploys a source for p whose trigger deals 2 damage to one
 // chosen target matching the filter.
-func (s *scene) fallbackTrigger(p PlayerID, a ability.Allegiance, k ability.Kinds) *Asset {
+func fallbackTrigger(s *scene, p PlayerID, a ability.Allegiance, k ability.Kinds) *Asset {
 	s.t.Helper()
 	return s.deployTargeter(p, []ability.Target{tgt(a, k, false)}, dmgTo(2, 0))
 }
@@ -49,7 +49,7 @@ func TestFR_MOD_001_TargetTimeoutPicksOwnAssetBeforeOpponents(t *testing.T) {
 		t.Fatalf("setup: the opponent's structure must be older (lower ID)")
 	}
 	s.script(0, Answer{Timeout: true})
-	s.fallbackTrigger(0, ability.AllegianceAny, ability.KindStructure)
+	fallbackTrigger(s, 0, ability.AllegianceAny, ability.KindStructure)
 	if n := len(s.asked(0)); n != 1 {
 		t.Fatalf("two options are asked once: %d", n)
 	}
@@ -63,7 +63,7 @@ func TestFR_MOD_001_TargetTimeoutPicksHeadquartersThenReservesThenMainTheater(t 
 		s.put(0, ZoneMainTheater, unit("Theater Unit", 1, 5, ability.Keywords{})) // oldest
 		s.put(0, ZoneReserves, unit("Reserves Unit", 1, 5, ability.Keywords{}))
 		s.script(0, Answer{Timeout: true})
-		s.fallbackTrigger(0, ability.AllegianceAllied, ability.KindUnit|ability.KindHeadquarters)
+		fallbackTrigger(s, 0, ability.AllegianceAllied, ability.KindUnit|ability.KindHeadquarters)
 		wantOnlyDamaged(t, s, s.g.Players[0].HQ, "the Headquarters comes before Reserves and the Main Theater (SVY-R16)")
 	})
 	t.Run("Reserves before Main Theater", func(t *testing.T) {
@@ -71,7 +71,7 @@ func TestFR_MOD_001_TargetTimeoutPicksHeadquartersThenReservesThenMainTheater(t 
 		s.put(0, ZoneMainTheater, unit("Theater Unit", 1, 5, ability.Keywords{})) // oldest
 		r := s.put(0, ZoneReserves, unit("Reserves Unit", 1, 5, ability.Keywords{}))
 		s.script(0, Answer{Timeout: true})
-		s.fallbackTrigger(0, ability.AllegianceAllied, ability.KindUnit)
+		fallbackTrigger(s, 0, ability.AllegianceAllied, ability.KindUnit)
 		wantOnlyDamaged(t, s, r, "Reserves come before the Main Theater, even for an older Main Theater unit (SVY-R16)")
 	})
 }
@@ -86,7 +86,7 @@ func TestFR_MOD_001_TargetTimeoutOrdersAZoneByArrivalNotByID(t *testing.T) {
 		t.Fatalf("setup: the moved unit must have the lower ID")
 	}
 	s.script(0, Answer{Timeout: true})
-	s.fallbackTrigger(0, ability.AllegianceOpposing, ability.KindUnit)
+	fallbackTrigger(s, 0, ability.AllegianceOpposing, ability.KindUnit)
 	wantOnlyDamaged(t, s, newer, "within a zone, assets are ordered by arrival, not by ID (SVY-R16, SVY-R7)")
 }
 
@@ -98,7 +98,7 @@ func TestFR_MOD_001_TargetTimeoutOrderIsRelativeToTheChoosingPlayer(t *testing.T
 		s.put(0, ZoneMainTheater, structure("P0 Structure", 0, 5, ability.Keywords{}))
 		mine := s.put(1, ZoneMainTheater, structure("P1 Structure", 0, 5, ability.Keywords{}))
 		s.script(1, Answer{Timeout: true})
-		s.fallbackTrigger(1, ability.AllegianceAny, ability.KindStructure)
+		fallbackTrigger(s, 1, ability.AllegianceAny, ability.KindStructure)
 		wantOnlyDamaged(t, s, mine, "the choosing player's assets come first, whichever seat that is (SVY-R16)")
 	})
 	t.Run("chooser is not the active player", func(t *testing.T) {
@@ -127,7 +127,7 @@ func TestFR_MOD_001_TargetTimeoutOrdersOpponentsAssetsTheSameWay(t *testing.T) {
 		s.put(1, ZoneMainTheater, unit("Theater Unit", 1, 5, ability.Keywords{})) // oldest
 		s.put(1, ZoneReserves, unit("Reserves Unit", 1, 5, ability.Keywords{}))
 		s.script(0, Answer{Timeout: true})
-		s.fallbackTrigger(0, ability.AllegianceOpposing, ability.KindUnit|ability.KindHeadquarters)
+		fallbackTrigger(s, 0, ability.AllegianceOpposing, ability.KindUnit|ability.KindHeadquarters)
 		wantOnlyDamaged(t, s, s.g.Players[1].HQ, "the opponent's Headquarters comes before their Reserves and Main Theater (SVY-R16)")
 	})
 	t.Run("Reserves before Main Theater", func(t *testing.T) {
@@ -135,7 +135,7 @@ func TestFR_MOD_001_TargetTimeoutOrdersOpponentsAssetsTheSameWay(t *testing.T) {
 		s.put(1, ZoneMainTheater, unit("Theater Unit", 1, 5, ability.Keywords{})) // oldest
 		r := s.put(1, ZoneReserves, unit("Reserves Unit", 1, 5, ability.Keywords{}))
 		s.script(0, Answer{Timeout: true})
-		s.fallbackTrigger(0, ability.AllegianceOpposing, ability.KindUnit)
+		fallbackTrigger(s, 0, ability.AllegianceOpposing, ability.KindUnit)
 		wantOnlyDamaged(t, s, r, "the opponent's Reserves come before their Main Theater (SVY-R16)")
 	})
 }
@@ -157,7 +157,7 @@ func TestFR_MOD_001_TargetNoChooserAndInvalidAnswerPickLikeATimeout(t *testing.T
 			s.put(0, ZoneMainTheater, unit("Theater Unit", 1, 5, ability.Keywords{})) // oldest
 			r := s.put(0, ZoneReserves, unit("Reserves Unit", 1, 5, ability.Keywords{}))
 			tc.install(s)
-			s.fallbackTrigger(0, ability.AllegianceAllied, ability.KindUnit)
+			fallbackTrigger(s, 0, ability.AllegianceAllied, ability.KindUnit)
 			wantOnlyDamaged(t, s, r, tc.name+" picks the first legal target in fixed order (FR-MOD-001 sec. 6, SVY-R16)")
 		})
 	}

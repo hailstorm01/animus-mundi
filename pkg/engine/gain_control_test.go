@@ -33,15 +33,6 @@ func hasAction(g *Game, want Action) bool {
 	return false
 }
 
-func inAssets(list []*Asset, a *Asset) bool {
-	for _, x := range list {
-		if x == a {
-			return true
-		}
-	}
-	return false
-}
-
 func TestFR_ZON_002_GainControlTakesOpposingUnit(t *testing.T) {
 	// Covers: FR-ZON-003
 	s := newScene(t)

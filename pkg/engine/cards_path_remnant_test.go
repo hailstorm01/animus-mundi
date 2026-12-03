@@ -11,64 +11,6 @@ import (
 // discard pile from your hand, you may deploy it from your discard pile for
 // free." Unit, Skeleton, Reaver, 1 Requisition, Reserves, 3/1.
 
-// remnantChooser installs a chooser for seat p that records every decision.
-// A hand question is answered with the pick (the first option when pick is
-// nil), an optional question with opt, a target question with the option
-// naming target (when set), and anything else times out.
-func remnantChooser(s *scene, p PlayerID, pick *Instance, opt Answer, target *Asset) {
-	s.byKind(p, func(d Decision) Answer {
-		switch d.Kind {
-		case DecideHand:
-			if pick == nil {
-				return Answer{Picks: []int{0}}
-			}
-			for i, o := range d.Options {
-				if o.Ref == pick.ID {
-					return Answer{Picks: []int{i}}
-				}
-			}
-		case DecideOptional:
-			return opt
-		case DecideTarget:
-			if target != nil {
-				for i, o := range d.Options {
-					if o.Ref == target.ID {
-						return Answer{Picks: []int{i}}
-					}
-				}
-			}
-		}
-		return Answer{Timeout: true}
-	})
-}
-
-// remnantExhaustedInReserves reports whether inst is an Exhausted asset in p's
-// Reserves, under p, and not in p's discard pile.
-func remnantExhaustedInReserves(s *scene, p PlayerID, inst *Instance) bool {
-	a := onField(s.g, inst)
-	return a != nil && a.Controller == p && a.Zone == ZoneReserves && a.Exhausted &&
-		!inZone(s.g.Players[p].Discard, inst)
-}
-
-// remnantOrdersScene gives player 0 a hand of Improvised Orders and Eerie
-// Remnant, a pool of R0 T2 and three vanilla cards on top of the deck, then
-// enacts the Orders, discarding Remnant and answering the optional question
-// with opt. It returns the scene, the Orders, Remnant and the drawn cards.
-func remnantOrdersScene(t *testing.T, opt Answer) (*scene, *Instance, *Instance, []*Instance) {
-	t.Helper()
-	s := newScene(t)
-	g0 := s.g.Players[0]
-	g0.Hand = nil
-	orders := s.give(0, s.card("Improvised Orders"))
-	rem := s.give(0, s.card("Eerie Remnant"))
-	g0.Req, g0.Tac = 0, 2
-	deck := s.onTop(0, vanilla("D1", "D2", "D3")...)
-	remnantChooser(s, 0, rem, opt, nil)
-	s.script(1)
-	s.do(enactAction(orders))
-	return s, orders, rem, deck
-}
-
 func TestCard_EerieRemnant_DeploysFromHandAsAThreeOneExhaustedForOneRequisition(t *testing.T) {
 	// Covers: FR-KWD-002l
 	s := newScene(t)

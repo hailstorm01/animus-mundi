@@ -13,29 +13,6 @@ import (
 // OpGrantKeyword lasts; the zero value is until end of turn. Cards are
 // synthetic. Player 0 is the active player.
 
-// powerFor is "chosen unit gets n power" lasting until.
-func powerFor(n int, until ability.Duration) ability.Step {
-	return ability.Step{Op: ability.OpModifyStat, Amount: ability.Value{N: n}, Subject: ability.SubjectTarget, Target: 0, Until: until}
-}
-
-// enactOn has player 0 enact a free Maneuver whose one chosen unit of the given
-// allegiance gets step. Each scene holds exactly one such unit, so the choice is forced.
-func enactOn(s *scene, a ability.Allegiance, step ability.Step) {
-	s.t.Helper()
-	inst := s.give(0, maneuver("Temporary", 0, 0, ability.Effect{
-		Targets: []ability.Target{tgt(a, ability.KindUnit, false)},
-		Steps:   []ability.Step{step},
-	}))
-	s.do(enactAction(inst))
-}
-
-func wantPower(t *testing.T, s *scene, a *Asset, want int, when string) {
-	t.Helper()
-	if got := s.g.Power(a); got != want {
-		t.Errorf("%s: power %d, want %d (FR-LAY-003)", when, got, want)
-	}
-}
-
 func TestFR_LAY_003_OpponentTurnPowerLastsThroughOpponentsTurn(t *testing.T) {
 	// Covers: FR-TRN-001, FR-LAY-001
 	s := newScene(t)

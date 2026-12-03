@@ -19,45 +19,6 @@ import (
 // (survey section 4). Lethal damage is not tested: the match ends at the
 // sweep, so the trigger's resolution cannot be observed.
 
-// hqScene starts a match like newScene, but with the named real
-// Headquarters cards in seats 0 and 1. It sets state and asserts nothing.
-func hqScene(t *testing.T, hq0, hq1 string) *scene {
-	t.Helper()
-	var hqs [2]*Card
-	for i, name := range []string{hq0, hq1} {
-		c, err := realCard(name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		hqs[i] = c
-	}
-	g, err := NewGame(Config{
-		Seed:      1,
-		Decks:     [2]DeckList{{HQ: hqs[0], Main: filler(20)}, {HQ: hqs[1], Main: filler(20)}},
-		PlayFirst: func(decider PlayerID) bool { return decider == 0 },
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return &scene{t: t, g: g}
-}
-
-// wantSettled fails unless the stack is empty and the invariants hold.
-func (s *scene) wantSettled(why string) {
-	s.t.Helper()
-	if n := len(s.g.Stack); n != 0 {
-		s.t.Errorf("stack has %d items, want 0: %s", n, why)
-	}
-	if err := s.g.CheckInvariants(); err != nil {
-		s.t.Errorf("invariants after %s: %v", why, err)
-	}
-}
-
-const (
-	rager    = "Animoceps Rager"
-	watchman = "Eternal Watchman"
-)
-
 // --- firing ---
 
 // Covers: FR-REP-004

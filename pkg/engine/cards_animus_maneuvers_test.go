@@ -14,26 +14,6 @@ import (
 // Reserves."
 // Deafening Aria: "Deal 1 damage to all opposing units in the Main Theater."
 
-// enactFor gives player 0 the named real Maneuver and enough resources, and
-// returns the card instance. Req is 3 and Tac is 5 beforehand.
-func enactFor(s *scene, name string) *Instance {
-	inst := s.give(0, s.card(name))
-	p := s.g.Players[0]
-	p.Req, p.Tac = 3, 5
-	return inst
-}
-
-// damageEventsOn returns how many damage events in the log hit asset a.
-func damageEventsOn(s *scene, a *Asset) int {
-	n := 0
-	for _, e := range damageEvents(s.g.Log) {
-		if e.Target == a.ID {
-			n++
-		}
-	}
-	return n
-}
-
 func TestCard_DespoilersEmergence_FourToEveryOpposingAssetInTheMainTheater(t *testing.T) {
 	s := newScene(t)
 	u1 := s.put(1, ZoneMainTheater, unit("E1", 1, 9, ability.Keywords{}))

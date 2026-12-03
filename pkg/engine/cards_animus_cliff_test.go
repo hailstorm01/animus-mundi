@@ -11,17 +11,6 @@ import (
 // from data/cards. Player 0 is the active player and activates from the Main
 // Theater.
 
-// cliffScene is a scene with Cliff of Portents on player 0's Main Theater, an
-// n-card named deck for player 0 and R3 T2 in the pool.
-func cliffScene(t *testing.T, n int) (*scene, *Asset, []*Instance) {
-	t.Helper()
-	s := newScene(t)
-	a := s.put(0, ZoneMainTheater, s.card("Cliff of Portents"))
-	insts := s.namedDeck(0, n)
-	s.setPool(0, 3, 2)
-	return s, a, insts
-}
-
 func TestCard_CliffOfPortents_PutsTheChosenCardIntoHand(t *testing.T) {
 	// Covers: FR-ACT-001, FR-DEK-001
 	s, a, insts := cliffScene(t, 3)

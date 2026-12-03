@@ -431,18 +431,6 @@ func TestFR_KWD_002f_AggressiveResolvesBeforeDamageAndExpires(t *testing.T) {
 
 // ---- Rulings KIM-J01, S03, S04 (2026-10-19) ----
 
-// declareThen declares a, runs between (standing in for Step 2 triggers), then
-// resolves the stack.
-func (s *scene) declareThen(a Action, between func()) {
-	s.t.Helper()
-	if err := s.g.check(a); err != nil {
-		s.t.Fatal(err)
-	}
-	s.g.declareAttack(a)
-	between()
-	s.g.resolveStack()
-}
-
 func TestFR_CBT_002_CommittedAttackIgnoresLaterGuardianAndEthereal(t *testing.T) {
 	s := newScene(t)
 	att := s.put(0, ZoneMainTheater, unit("Hitter", 3, 9, ability.Keywords{}))

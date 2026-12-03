@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"fmt"
 	"reflect"
 	"testing"
 
@@ -12,31 +11,6 @@ import (
 // SVY-R37, SVY-R38): OpSearchDeck asks its controller to choose a card from
 // their deck, shuffles the rest and puts the card into their hand. Cards are
 // synthetic: an activated ability whose cost is exhausting its source.
-
-func searchStep() ability.Step { return ability.Step{Op: ability.OpSearchDeck} }
-
-// searcher puts a unit on p's Main Theater whose only ability exhausts it to run steps.
-func (s *scene) searcher(p PlayerID, ss ...ability.Step) *Asset {
-	return s.put(p, ZoneMainTheater, actUnit("Searcher", nil, actAbility([]ability.Cost{actExhaust}, ss...)))
-}
-
-// namedDeck replaces p's deck with n distinct cards, "Card 0" on top.
-func (s *scene) namedDeck(p PlayerID, n int) []*Instance {
-	s.g.Players[p].Deck = nil
-	cards := make([]*Card, n)
-	for i := range cards {
-		cards[i] = unit(fmt.Sprintf("Card %d", i), 1, 1, ability.Keywords{})
-	}
-	return s.onTop(p, cards...)
-}
-
-func instIDs(xs []*Instance) []int {
-	out := []int{}
-	for _, x := range xs {
-		out = append(out, x.ID)
-	}
-	return out
-}
 
 func searchRecords(g *Game) []*DecisionRecord {
 	var out []*DecisionRecord

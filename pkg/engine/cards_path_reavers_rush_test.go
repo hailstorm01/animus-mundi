@@ -12,32 +12,6 @@ import (
 // Devilhorn Guerrillas and Chainbreaker Phalanx are synthetic, Reserves-only
 // unless a test says otherwise, so no deploy trigger asks anything.
 
-// rrUnit is a Reserves-only unit card of the given power.
-func rrUnit(name string, power int) *Card {
-	c := unit(name, power, 3, ability.Keywords{})
-	c.DeployZones = []Zone{ZoneReserves}
-	return c
-}
-
-// rrScene gives player 0 Reaver's Rush with exactly R0 T3.
-func rrScene(t *testing.T) (*scene, *Instance) {
-	t.Helper()
-	s := newScene(t)
-	inst := s.give(0, s.card("Reaver's Rush"))
-	s.setPool(0, 0, 3)
-	return s, inst
-}
-
-func rrZoneAsks(s *scene) []Decision {
-	var out []Decision
-	for _, d := range s.asked(0) {
-		if d.Kind == DecideZone {
-			out = append(out, d)
-		}
-	}
-	return out
-}
-
 func TestCard_ReaversRush_DeploysChosenUnitCardForFree(t *testing.T) {
 	// Covers: FR-TRN-003a, FR-CST-001
 	s, rush := rrScene(t)
@@ -138,23 +112,6 @@ func TestCard_ReaversRush_NotEnactableWithoutLegalCard(t *testing.T) {
 			t.Errorf("Enact is offered with a power-3 unit card in the pile (FR-MNV-001)")
 		}
 	})
-}
-
-// rrGuerrillas sets up the real Devilhorn Guerrillas in player 0's pile and an
-// opposing unit in the Main Theater, answers the one DecideZone with ans, and
-// enacts. It returns the scene, the Guerrillas card and the opposing unit.
-func rrGuerrillas(t *testing.T, ans Answer) (*scene, *Card, *Asset) {
-	t.Helper()
-	s, rush := rrScene(t)
-	g := s.card("Devilhorn Guerrillas")
-	s.inDiscard(0, g)
-	foe := s.put(1, ZoneMainTheater, unit("Foe", 1, 9, ability.Keywords{}))
-	s.script(0, ans)
-	s.do(enactAction(rush))
-	if n := len(s.asked(0)); n != 1 || len(rrZoneAsks(s)) != 1 {
-		t.Fatalf("the one decision player 0 is asked is a DecideZone: %v (FR-TRN-003a 1)", kindsOf(s.asked(0)))
-	}
-	return s, g, foe
 }
 
 func TestCard_ReaversRush_GuerrillasZoneTimeoutEntersReserves(t *testing.T) {

@@ -11,35 +11,8 @@ import (
 // the exact card instance in its owner's discard pile and does nothing if that
 // instance has already left it.
 
-func returnSelf() ability.Step {
-	return ability.Step{Op: ability.OpReturnToHand, Subject: ability.SubjectSelf}
-}
-
 func putSelfOnDeck(bottom bool) ability.Step {
 	return ability.Step{Op: ability.OpPutOnDeck, Subject: ability.SubjectSelf, Bottom: bottom}
-}
-
-func inZone(list []*Instance, inst *Instance) bool {
-	for _, x := range list {
-		if x == inst {
-			return true
-		}
-	}
-	return false
-}
-
-// killOnP1 has a 5/9 hitter of player 0 kill the given card, played by
-// player 1. It returns the dead card's instance.
-func killOnP1(s *scene, c *Card) *Instance {
-	s.t.Helper()
-	att := s.put(0, ZoneMainTheater, unit("Hitter", 5, 9, ability.Keywords{}))
-	def := s.put(1, ZoneMainTheater, c)
-	inst := def.Inst
-	s.do(s.attack(att, def))
-	if s.alive(def) {
-		s.t.Fatalf("precondition: the unit is destroyed by the combat")
-	}
-	return inst
 }
 
 func TestFR_ZON_004_DeathTriggerReturnsItselfToOwnersHand(t *testing.T) {

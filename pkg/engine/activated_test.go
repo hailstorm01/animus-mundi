@@ -3,7 +3,6 @@ package engine
 import (
 	"fmt"
 	"reflect"
-	"sort"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -17,57 +16,12 @@ import (
 // on declaration, except in the SVY-R36 cases (T-0163), which name it. Player 0
 // is the active player.
 
-var (
-	actExhaust = ability.Cost{Kind: ability.CostExhaustSelf}
-	actKill    = ability.Cost{Kind: ability.CostKillSelf}
-)
-
 func actRes(req, tac int) ability.Cost {
 	return ability.Cost{Kind: ability.CostResources, Req: req, Tac: tac}
 }
 
-// actAbility is one activated ability paying costs for the steps.
-func actAbility(costs []ability.Cost, ss ...ability.Step) ability.Activated {
-	return ability.Activated{Costs: costs, Effect: ability.Effect{Steps: ss}}
-}
-
-// actUnit is a 1/5 unit printing the activated abilities, and the triggers if any.
-func actUnit(name string, trigs []ability.Trigger, acts ...ability.Activated) *Card {
-	c := unit(name, 1, 5, ability.Keywords{})
-	c.Ability = &ability.Def{Triggers: trigs, Activated: acts}
-	return c
-}
-
-func activate(a *Asset, i int) Action {
-	return Action{Kind: ActActivate, Player: a.Controller, Asset: a.ID, Ability: i}
-}
-
-func offersActivate(g *Game, a *Asset, i int) bool {
-	for _, x := range g.LegalActions() {
-		if x.Kind == ActActivate && x.Asset == a.ID && x.Ability == i {
-			return true
-		}
-	}
-	return false
-}
-
-func actHQDamage(n int) ability.Step {
-	return ability.Step{Op: ability.OpDealDamage, Amount: ability.Value{N: n}, Subject: ability.SubjectAll,
-		Filter: ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindHeadquarters}}
-}
-
 func actArmorSelf(n int) ability.Step {
 	return ability.Step{Op: ability.OpAddArmor, Amount: ability.Value{N: n}, Subject: ability.SubjectSelf}
-}
-
-func (s *scene) setPool(p PlayerID, req, tac int) {
-	s.g.Players[p].Req, s.g.Players[p].Tac = req, tac
-}
-
-func sortedCopy(xs []int) []int {
-	out := append([]int{}, xs...)
-	sort.Ints(out)
-	return out
 }
 
 func TestFR_ACT_001_CostsPaidAndEffectResolves(t *testing.T) {
@@ -508,25 +462,6 @@ func actRecaller() *Card {
 	})
 	c.Subtypes = []string{"Fungus"}
 	return c
-}
-
-// actNotOffered checks ability i of a is neither offered nor accepted, and that
-// the rejection changes nothing the cost would have changed.
-func actNotOffered(t *testing.T, s *scene, a *Asset, i int, why string) {
-	t.Helper()
-	p := s.g.Players[a.Controller]
-	req, tac, pile, hand := p.Req, p.Tac, len(p.Discard), len(p.Hand)
-	if offersActivate(s.g, a, i) {
-		t.Errorf("%s: the ability is not offered (SVY-R36, FR-ACT-001)", why)
-	}
-	s.reject(activate(a, i))
-	if !s.alive(a) || a.Exhausted || p.Req != req || p.Tac != tac || len(p.Discard) != pile || len(p.Hand) != hand {
-		t.Errorf("%s: a rejected Activate pays nothing and moves nothing: alive %v exhausted %v R%d T%d pile %d hand %d (SVY-R36)",
-			why, s.alive(a), a.Exhausted, p.Req, p.Tac, len(p.Discard), len(p.Hand))
-	}
-	if n := len(s.asked(a.Controller)); n != 0 {
-		t.Errorf("%s: no decision is asked, got %d (SVY-R36)", why, n)
-	}
 }
 
 func TestFR_ACT_001_NoLegalTargetCannotActivate(t *testing.T) {

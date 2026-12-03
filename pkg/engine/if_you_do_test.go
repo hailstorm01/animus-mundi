@@ -12,48 +12,11 @@ import (
 // scene deploys a unit "Source" from player 0's hand into Reserves; its deploy
 // trigger runs the steps under test. Player 1 is the opponent.
 
-var (
-	iydAlly   = ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, Other: true}
-	iydEnemy  = ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindUnit}
-	iydOneOpp = []ability.Target{{Filter: iydEnemy}}
-)
-
-// iydPick is "[kill] a unit matching f", picked as the step resolves.
-func iydPick(f ability.Filter, upTo int) ability.Step {
-	return ability.Step{Op: ability.OpKill, Subject: ability.SubjectPick, Filter: f, UpTo: upTo}
-}
-
-// iydIfDone gates a step on the step before it.
-func iydIfDone(s ability.Step) ability.Step { s.IfDone = true; return s }
-
-// iydTrigger is one deploy ability, optional ("you may") or not.
-func iydTrigger(optional bool, targets []ability.Target, steps ...ability.Step) ability.Trigger {
-	return ability.Trigger{Hook: ability.HookDeploy, Optional: optional,
-		Effect: ability.Effect{Targets: targets, Steps: steps}}
-}
-
-// iydDeploy deploys the Source from player 0's hand and returns its card.
-func (s *scene) iydDeploy(trig ability.Trigger) *Card {
-	s.t.Helper()
-	c := trigUnit("Source", trig)
-	s.deployFromHand(0, c)
-	return c
-}
-
-func (s *scene) iydWantDead(why string, as ...*Asset) {
+func iydWantDead(s *scene, why string, as ...*Asset) {
 	s.t.Helper()
 	for _, a := range as {
 		if s.alive(a) {
 			s.t.Errorf("%s should be destroyed: %s", a, why)
-		}
-	}
-}
-
-func (s *scene) iydWantAlive(why string, as ...*Asset) {
-	s.t.Helper()
-	for _, a := range as {
-		if !s.alive(a) {
-			s.t.Errorf("%s should still be on the battlefield: %s", a, why)
 		}
 	}
 }
@@ -88,7 +51,7 @@ func TestFR_TGT_001_UntargetedPickIsMadeOnResolutionFromWhatMatchesThen(t *testi
 	if pk.Player != 0 || pk.Min != 1 || pk.Max != 1 {
 		t.Errorf("the controller picks exactly one: %+v", pk)
 	}
-	s.iydWantDead("A was chosen and B was picked", a, b)
+	iydWantDead(s, "A was chosen and B was picked", a, b)
 	s.iydWantAlive("C was not picked", c)
 	s.wantDamage(v, 2)
 }
@@ -107,7 +70,7 @@ func TestFR_TGT_001_UntargetedPickIgnoresWard(t *testing.T) {
 	if got := refs(asks[0]); !slices.Equal(got, ids(w, p)) {
 		t.Errorf("Ward does not apply to an untargeted selection: options %v, want %v", got, ids(w, p))
 	}
-	s.iydWantDead("the Ward unit was picked and killed", w)
+	iydWantDead(s, "the Ward unit was picked and killed", w)
 	s.iydWantAlive("only the picked unit dies", p)
 }
 
@@ -154,7 +117,7 @@ func TestFR_MOD_001_SinglePickWithOneMatchIsNotAsked(t *testing.T) {
 	if n := len(s.asked(0)); n != 0 {
 		t.Errorf("a single pick with one match is made without a question (FR-MOD-001 sec. 1): %d decisions", n)
 	}
-	s.iydWantDead("the only match was picked", v)
+	iydWantDead(s, "the only match was picked", v)
 }
 
 func TestFR_MOD_001_SinglePickTimeoutPicksFirstInFixedOrder(t *testing.T) {
@@ -167,7 +130,7 @@ func TestFR_MOD_001_SinglePickTimeoutPicksFirstInFixedOrder(t *testing.T) {
 	if n := len(s.asked(0)); n != 1 {
 		t.Fatalf("two matches are asked once: %d", n)
 	}
-	s.iydWantDead("on a timeout the first in fixed order is picked: Reserves before the Main Theater (SVY-R16)", newer)
+	iydWantDead(s, "on a timeout the first in fixed order is picked: Reserves before the Main Theater (SVY-R16)", newer)
 	s.iydWantAlive("the older Main Theater unit comes later in fixed order", older)
 }
 
@@ -210,7 +173,7 @@ func TestFR_LAY_002_KillDestroysAtOnceDuringResolution(t *testing.T) {
 	all := ability.Step{Op: ability.OpDealDamage, Amount: ability.Value{N: 2}, Subject: ability.SubjectAll, Filter: iydEnemy}
 	s.scriptPlan(0, nil, nil, pick(v))
 	s.iydDeploy(iydTrigger(false, iydOneOpp, kill, all))
-	s.iydWantDead("a kill destroys at once", v)
+	iydWantDead(s, "a kill destroys at once", v)
 	if !inDiscardPile(s.g.Players[1], v.Inst) {
 		t.Errorf("the killed unit is in its owner's discard pile (FR-ZON-002)")
 	}
@@ -234,7 +197,7 @@ func TestFR_LAY_002_KilledScratchCompanyGoesFaceUpToItsOwnersDiscard(t *testing.
 	s := newScene(t)
 	sc := s.putScratch(1)
 	s.iydDeploy(iydTrigger(false, nil, iydPick(iydEnemy, 0)))
-	s.iydWantDead("the face-down Scratch Company is a unit and was the only match", sc)
+	iydWantDead(s, "the face-down Scratch Company is a unit and was the only match", sc)
 	if !inDiscardPile(s.g.Players[1], sc.Inst) {
 		t.Errorf("a killed Scratch Company is revealed into its owner's discard pile (FR-ZON-002)")
 	}
@@ -247,7 +210,7 @@ func TestFR_LAY_002_KillSkipsAHeadquarters(t *testing.T) {
 	killAll := ability.Step{Op: ability.OpKill, Subject: ability.SubjectAll,
 		Filter: ability.Filter{Allegiance: ability.AllegianceAllied}}
 	c := s.iydDeploy(iydTrigger(false, nil, killAll))
-	s.iydWantDead("kill reaches every allied asset except a Headquarters", u)
+	iydWantDead(s, "kill reaches every allied asset except a Headquarters", u)
 	if assetOf(s.g, c) != nil {
 		t.Errorf("the source is an allied asset and is killed too")
 	}
@@ -265,7 +228,7 @@ func TestFR_TRG_005_IfYouDoRunsYWhenXWasDone(t *testing.T) {
 	v := s.put(1, ZoneMainTheater, unit("Victim", 0, 5, ability.Keywords{}))
 	s.scriptPlan(0, nil, []Answer{yes})
 	s.iydDeploy(iydTrigger(true, iydOneOpp, iydPick(iydAlly, 0), iydIfDone(dmgTo(2, 0))))
-	s.iydWantDead("X killed the ally", a)
+	iydWantDead(s, "X killed the ally", a)
 	s.wantDamage(v, 2)
 }
 
@@ -297,7 +260,7 @@ func TestFR_TRG_004_DeathTriggersOfAnXKillArePlacedAfterTheTriggerFinishes(t *te
 	v := s.put(1, ZoneMainTheater, unit("Victim", 0, 10, ability.Keywords{}))
 	s.scriptPlan(0, nil, []Answer{yes})
 	s.iydDeploy(iydTrigger(true, iydOneOpp, iydPick(iydAlly, 0), iydIfDone(dmgTo(2, 0))))
-	s.iydWantDead("X killed it", d)
+	iydWantDead(s, "X killed it", d)
 	ev := damageTo(s.g.Log, v)
 	if len(ev) != 2 || ev[0].Amount != 2 || ev[1].Amount != 3 {
 		t.Errorf("Y's 2 damage comes first, then the death trigger's 3: got %+v (FR-TRG-004, SVY-R14)", ev)

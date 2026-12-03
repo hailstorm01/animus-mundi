@@ -11,18 +11,6 @@ import (
 // and the opponents subject (T-0010). The turn gate and the opponents subject
 // have no dedicated FR in FRD 01; those tests use the TestShape_ prefix.
 
-// attackTrigger is one "Whenever this unit attacks, <steps>" ability.
-func attackTrigger(steps ...ability.Step) ability.Trigger {
-	return ability.Trigger{Hook: ability.HookAttacks, Effect: ability.Effect{Steps: steps}}
-}
-
-// striker is a unit with the given keywords printing the given triggers.
-func striker(name string, power, health int, kw ability.Keywords, trigs ...ability.Trigger) *Card {
-	c := unit(name, power, health, kw)
-	c.Ability = &ability.Def{Triggers: trigs}
-	return c
-}
-
 func opponentsDraw(n int) ability.Step {
 	return ability.Step{Op: ability.OpDraw, Subject: ability.SubjectOpponents, Amount: ability.Value{N: n}}
 }

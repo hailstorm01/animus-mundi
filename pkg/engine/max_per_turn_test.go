@@ -17,21 +17,6 @@ import (
 // This file does not compile until ability.Trigger has a MaxPerTurn int field;
 // that is expected until T-0054 is implemented.
 
-// limited is trig with MaxPerTurn n (0 means no limit).
-func limited(n int, trig ability.Trigger) ability.Trigger {
-	trig.MaxPerTurn = n
-	return trig
-}
-
-// hitters puts n power-1 player-0 attackers on the battlefield.
-func (s *scene) hitters(n int) []*Asset {
-	out := make([]*Asset, n)
-	for i := range out {
-		out[i] = s.put(0, ZoneMainTheater, unit("Hitter", 1, 9, ability.Keywords{}))
-	}
-	return out
-}
-
 // --- the limit within one turn ---
 
 // Covers: FR-REP-004

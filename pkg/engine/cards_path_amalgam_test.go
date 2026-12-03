@@ -22,27 +22,6 @@ func amalgamUnits(s *scene, n int) []*Card {
 	return cs
 }
 
-func amalgamCost(t *testing.T, s *scene, inst *Instance, wantReq int, why string) {
-	t.Helper()
-	req, tac := s.g.EffectiveCost(inst)
-	if req != wantReq || tac != 0 {
-		t.Errorf("%s: effective cost R%d T%d, want R%d T0 (FR-CST-001)", why, req, tac, wantReq)
-	}
-}
-
-func amalgamDeployLegal(s *scene, inst *Instance) bool {
-	for _, a := range s.g.LegalActions() {
-		if a.Kind == ActDeploy && a.Card == inst.ID && a.Zone == ZoneReserves {
-			return true
-		}
-	}
-	return false
-}
-
-func amalgamDeploy(inst *Instance) Action {
-	return Action{Kind: ActDeploy, Player: 0, Card: inst.ID, Zone: ZoneReserves}
-}
-
 func TestCard_BoneyardAmalgam_PrintedCostWithNoUnitCards(t *testing.T) {
 	s, inst := amalgamScene(t)
 	s.inDiscard(0, s.card("Steel Rain"), s.card("Hammerhand Bivouac"))

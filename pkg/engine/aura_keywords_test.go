@@ -9,26 +9,12 @@ import (
 // alliedHorrorSame is "allied Horror units in the same zone".
 var alliedHorrorSame = ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, Subtypes: []string{"Horror"}, ZoneRef: ability.ZoneRefSame}
 
-// horrorUnit is a Horror unit printing Resistant r.
-func horrorUnit(name string, power, health, r int) *Card {
-	c := unit(name, power, health, ability.Keywords{Resistant: r})
-	c.Subtypes = []string{"Horror"}
-	return c
-}
-
 // resistAuraHorror is a Horror unit printing "allied Horror units in the same
 // zone have Resistant n" (the filter includes the source).
 func resistAuraHorror(name string, power, health, n int) *Card {
 	c := horrorUnit(name, power, health, 0)
 	c.Ability = &ability.Def{Statics: []ability.Static{{Kind: ability.StaticAura, Filter: alliedHorrorSame, Keywords: ability.Keywords{Resistant: n}}}}
 	return c
-}
-
-func (s *scene) wantResistant(a *Asset, want int, why string) {
-	s.t.Helper()
-	if got := s.g.Keywords(a).Resistant; got != want {
-		s.t.Errorf("%s Resistant = %d, want %d (%s)", a, got, want, why)
-	}
 }
 
 // Covers: SVY-R44

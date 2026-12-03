@@ -21,19 +21,19 @@ const colossus = "Colossus Platform"
 func cpScene(t *testing.T) *scene { return hqScene(t, colossus, watchman) }
 
 // cpAttack has seat 0's Platform attack seat 1's Headquarters.
-func (s *scene) cpAttack() {
+func cpAttack(s *scene) {
 	s.do(s.attack(s.g.Players[0].HQ, s.g.Players[1].HQ))
 }
 
 // cpWantResolved checks that the attack went through: 3 damage each way.
-func (s *scene) cpWantResolved() {
+func cpWantResolved(s *scene) {
 	s.t.Helper()
 	s.wantDamage(s.g.Players[1].HQ, 3)
 	s.wantDamage(s.g.Players[0].HQ, 3)
 }
 
 // cpWantNoArmor fails if any listed asset or either Headquarters has armor.
-func (s *scene) cpWantNoArmor(as ...*Asset) {
+func cpWantNoArmor(s *scene, as ...*Asset) {
 	s.t.Helper()
 	as = append(as, s.g.Players[0].HQ, s.g.Players[1].HQ)
 	for _, a := range as {
@@ -61,7 +61,7 @@ func TestCard_ColossusPlatform_AttackGivesTheChosenUnitOneArmor(t *testing.T) {
 	res := s.put(0, ZoneReserves, unit("InReserves", 1, 5, ability.Keywords{}))
 	main := s.put(0, ZoneMainTheater, unit("InMain", 1, 5, ability.Keywords{}))
 	s.scriptRefs(0, nil, res)
-	s.cpAttack()
+	cpAttack(s)
 	asks := s.asked(0)
 	if len(asks) != 1 || asks[0].Kind != DecideTarget {
 		t.Fatalf("the controller is asked one Target decision, got %+v", asks)
@@ -73,7 +73,7 @@ func TestCard_ColossusPlatform_AttackGivesTheChosenUnitOneArmor(t *testing.T) {
 	if main.Armor != 0 {
 		t.Errorf("the unchosen unit gains no armor: Armor = %d", main.Armor)
 	}
-	s.cpWantResolved()
+	cpWantResolved(s)
 	s.wantSettled("the Platform's trigger resolved")
 }
 
@@ -90,7 +90,7 @@ func TestCard_ColossusPlatform_OffersOnlyAlliedUnits(t *testing.T) {
 	s.put(1, ZoneMainTheater, structure("FoeWall", 0, 5, ability.Keywords{}))
 	s.putScratch(1)
 	s.scriptRefs(0, nil, main)
-	s.cpAttack()
+	cpAttack(s)
 	asks := s.asked(0)
 	if len(asks) != 1 || asks[0].Kind != DecideTarget {
 		t.Fatalf("the controller is asked one Target decision, got %+v", asks)
@@ -104,7 +104,7 @@ func TestCard_ColossusPlatform_OneAlliedUnitTakesItWithoutAsking(t *testing.T) {
 	ally := s.put(0, ZoneMainTheater, unit("Ally", 1, 5, ability.Keywords{}))
 	foe := s.put(1, ZoneMainTheater, unit("Foe", 1, 5, ability.Keywords{}))
 	s.script(0)
-	s.cpAttack()
+	cpAttack(s)
 	if n := len(s.asked(0)); n != 0 {
 		t.Errorf("a single legal target is taken without asking (Single-Option Fast-Path): %d asked", n)
 	}
@@ -121,11 +121,11 @@ func TestCard_ColossusPlatform_NoAlliedUnitStillAttacks(t *testing.T) {
 	s := cpScene(t)
 	foe := s.put(1, ZoneMainTheater, unit("Foe", 1, 5, ability.Keywords{}))
 	s.script(0)
-	s.cpAttack()
+	cpAttack(s)
 	if n := len(s.asked(0)); n != 0 {
 		t.Errorf("with no legal target nothing is asked: %d asked", n)
 	}
-	s.cpWantNoArmor(foe)
+	cpWantNoArmor(s, foe)
 	s.wantDamage(s.g.Players[1].HQ, 3)
 	s.wantSettled("the clause with no legal target fizzled and the rest resolved")
 }
@@ -135,7 +135,7 @@ func TestCard_ColossusPlatform_ArmorStacksAndLasts(t *testing.T) {
 	s := cpScene(t)
 	ally := s.put(0, ZoneMainTheater, unit("Armored", 1, 5, ability.Keywords{Armor: 1}))
 	s.script(0)
-	s.cpAttack()
+	cpAttack(s)
 	if ally.Armor != 2 {
 		t.Fatalf("1 printed armor plus 1 gained is Armor 2, got %d", ally.Armor)
 	}
@@ -152,7 +152,7 @@ func TestCard_ColossusPlatform_ArmorAbsorbsLaterDamage(t *testing.T) {
 	ally := s.put(0, ZoneMainTheater, unit("Ally", 0, 3, ability.Keywords{}))
 	foe := s.put(1, ZoneMainTheater, unit("Hitter", 1, 5, ability.Keywords{}))
 	s.script(0)
-	s.cpAttack()
+	cpAttack(s)
 	if ally.Armor != 1 {
 		t.Fatalf("setup: the ally should have Armor 1, got %d", ally.Armor)
 	}
@@ -175,11 +175,11 @@ func TestCard_ColossusPlatform_TargetGoneGivesNothing(t *testing.T) {
 			stormKill(s, chosen)
 		}
 	})
-	s.cpAttack()
+	cpAttack(s)
 	if s.alive(chosen) {
 		t.Fatalf("setup: the chosen unit should have been removed before resolution")
 	}
-	s.cpWantNoArmor(other)
+	cpWantNoArmor(s, other)
 	s.wantDamage(s.g.Players[1].HQ, 3)
 	s.wantSettled("the trigger resolved without its removed target")
 }
@@ -194,11 +194,11 @@ func TestCard_ColossusPlatform_OnlyItsOwnAttackTriggers(t *testing.T) {
 	if n := len(s.asked(0)); n != 0 {
 		t.Errorf("an allied unit's attack does not fire the Platform: %d asked", n)
 	}
-	s.cpWantNoArmor(ally, foe)
+	cpWantNoArmor(s, ally, foe)
 	s.endTurn()
 	s.do(s.attack(foe, s.g.Players[0].HQ))
 	if n := len(s.asked(0)); n != 0 {
 		t.Errorf("an attack on the Platform does not fire it: %d asked", n)
 	}
-	s.cpWantNoArmor(ally, foe)
+	cpWantNoArmor(s, ally, foe)
 }

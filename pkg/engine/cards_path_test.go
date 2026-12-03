@@ -13,20 +13,6 @@ import (
 // ActDeploy. Targets are chosen by asset (scriptRefs, never by option index)
 // and options are read from the recorded Decisions.
 
-// deployPath gives player 0 the real card with req Requisition and declares its
-// deploy into Reserves. It returns the card; find the asset with assetOf.
-func deployPath(s *scene, name string, req int) *Card {
-	s.t.Helper()
-	c := s.card(name)
-	inst := s.give(0, c)
-	s.g.Players[0].Req = req
-	s.do(Action{Kind: ActDeploy, Player: 0, Card: inst.ID, Zone: ZoneReserves})
-	return c
-}
-
-func deploySaboteur(s *scene) *Card { return deployPath(s, "Saboteur", 3) }
-func deploySappers(s *scene) *Card  { return deployPath(s, "Chainbreaker Sappers", 2) }
-
 // --- Saboteur ---
 // "When this unit deploys, deal 2 damage to chosen opposing non-Scratch unit
 // and 1 damage to chosen allied unit."  Unit, 3 Requisition, Reserves, 3/3.
@@ -457,19 +443,6 @@ func TestCard_ChainbreakerSappers_SoleLegalTargetIsNotAsked(t *testing.T) {
 	}
 	s.wantDamage(s.g.Players[0].HQ, 1)
 	s.wantDamage(s.g.Players[1].HQ, 0)
-}
-
-// colossusCycle marches a freshly deployed Reserves unit to the Main Theater
-// and passes a full round, so it is Readied there on its controller's next
-// turn. Deploying is not moving (FR-ZON-002), so the march is a separate action.
-func colossusCycle(s *scene, a *Asset) {
-	s.t.Helper()
-	s.do(Action{Kind: ActMarch, Player: a.Controller, Asset: a.ID})
-	if a.Zone != ZoneMainTheater {
-		s.t.Fatalf("precondition: %s marched to the Main Theater, zone %s", a, a.Zone)
-	}
-	s.endTurn()
-	s.endTurn()
 }
 
 // --- Devilhorn Guerrillas ---
@@ -1168,7 +1141,7 @@ func TestCard_NecropolisHunt_DealsItsLastKnownEffectivePowerNotAFixedFive(t *tes
 
 // putBrigands places the real card in zone z for player p with the given
 // current Armor (0 for none).
-func (s *scene) putBrigands(p PlayerID, z Zone, armor int) *Asset {
+func putBrigands(s *scene, p PlayerID, z Zone, armor int) *Asset {
 	s.t.Helper()
 	a := s.put(p, z, s.card("Hammerhand Brigands"))
 	a.Armor = armor
@@ -1203,7 +1176,7 @@ func TestCard_HammerhandBrigands_LethalCombatDamageAsDefenderScratchesFromDiscar
 	s.script(0)
 	s.script(1)
 	att := s.put(0, ZoneMainTheater, unit("Hitter", 3, 9, ability.Keywords{}))
-	def := s.putBrigands(1, ZoneMainTheater, 0)
+	def := putBrigands(s, 1, ZoneMainTheater, 0)
 	inst := def.Inst
 	s.do(s.attack(att, def))
 	if s.alive(def) || !inZone(s.g.Players[1].Discard, inst) {
@@ -1225,7 +1198,7 @@ func TestCard_HammerhandBrigands_LethalCombatDamageAsDefenderScratchesFromDiscar
 // Covers: FR-ZON-004, FR-CBT-002
 func TestCard_HammerhandBrigands_LethalRetaliationAsAttackerScratchesFromDiscard(t *testing.T) {
 	s := newScene(t)
-	att := s.putBrigands(0, ZoneMainTheater, 0)
+	att := putBrigands(s, 0, ZoneMainTheater, 0)
 	def := s.put(1, ZoneMainTheater, unit("Wall", 2, 9, ability.Keywords{}))
 	inst := att.Inst
 	s.do(s.attack(att, def))
@@ -1240,7 +1213,7 @@ func TestCard_HammerhandBrigands_LethalRetaliationAsAttackerScratchesFromDiscard
 func TestCard_HammerhandBrigands_ArmorAbsorbingAllDamageStillScratches(t *testing.T) {
 	s := newScene(t)
 	att := s.put(0, ZoneMainTheater, unit("Hitter", 2, 9, ability.Keywords{}))
-	def := s.putBrigands(1, ZoneMainTheater, 3)
+	def := putBrigands(s, 1, ZoneMainTheater, 3)
 	s.do(s.attack(att, def))
 	if !s.alive(def) {
 		t.Fatalf("precondition: Armor 3 absorbs all 2 damage and the Brigands survives")
@@ -1254,7 +1227,7 @@ func TestCard_HammerhandBrigands_SaboteurDamageToAlliedBrigandsInReservesScratch
 	s := newScene(t)
 	e1 := s.put(1, ZoneMainTheater, unit("Enemy A", 1, 5, ability.Keywords{}))
 	s.put(1, ZoneMainTheater, unit("Enemy B", 1, 5, ability.Keywords{}))
-	b := s.putBrigands(0, ZoneReserves, 0)
+	b := putBrigands(s, 0, ZoneReserves, 0)
 	inst := b.Inst
 	s.scriptRefs(0, nil, e1, b)
 	deploySaboteur(s)
@@ -1268,7 +1241,7 @@ func TestCard_HammerhandBrigands_SaboteurDamageToAlliedBrigandsInReservesScratch
 // Covers: FR-TGT-001, FR-REP-004
 func TestCard_HammerhandBrigands_OpposingGuerrillasDamageScratchesForTheBrigandsController(t *testing.T) {
 	s := newScene(t)
-	b := s.putBrigands(1, ZoneMainTheater, 0)
+	b := putBrigands(s, 1, ZoneMainTheater, 0)
 	s.put(1, ZoneMainTheater, unit("Enemy B", 1, 5, ability.Keywords{}))
 	s.scriptRefs(0, nil, b)
 	deployGuerrillas(s, ZoneMainTheater)
@@ -1282,8 +1255,8 @@ func TestCard_HammerhandBrigands_OpposingGuerrillasDamageScratchesForTheBrigands
 // Covers: FR-REP-004, FR-TRG-004
 func TestCard_HammerhandBrigands_TwoBrigandsHitByOneAllAssetsEffectScratchTwice(t *testing.T) {
 	s := newScene(t)
-	s.putBrigands(1, ZoneMainTheater, 0)
-	s.putBrigands(1, ZoneReserves, 0)
+	putBrigands(s, 1, ZoneMainTheater, 0)
+	putBrigands(s, 1, ZoneReserves, 0)
 	s.deployFromHand(0, trigUnit("Cataclysm", targetTrigger(nil, allDamage(1, ability.Filter{}))))
 	s.wantScratches(1, 2, "each Brigands took damage in the one effect, so each fires its own Unbowed: 2 Scratches (FR-KWD-002a)")
 	s.wantScratches(0, 0, "player 0 has no Unbowed asset")
@@ -1297,7 +1270,7 @@ func TestCard_HammerhandBrigands_OneBrigandsHitByTwoSeparateInstancesScratchesTw
 	s := newScene(t)
 	a1 := s.put(0, ZoneMainTheater, unit("Hitter One", 1, 9, ability.Keywords{}))
 	a2 := s.put(0, ZoneMainTheater, unit("Hitter Two", 1, 9, ability.Keywords{}))
-	def := s.putBrigands(1, ZoneMainTheater, 5)
+	def := putBrigands(s, 1, ZoneMainTheater, 5)
 	s.do(s.attack(a1, def))
 	s.wantScratches(1, 1, "the first damage instance fires Unbowed once")
 	s.do(s.attack(a2, def))
@@ -1327,7 +1300,7 @@ func TestCard_HammerhandBrigands_ScratchGoesToTheControllerNotTheOwner(t *testin
 func TestCard_HammerhandBrigands_ZeroPowerAttackerDoesNotScratch(t *testing.T) {
 	s := newScene(t)
 	att := s.put(0, ZoneMainTheater, unit("Pacifist", 0, 9, ability.Keywords{}))
-	def := s.putBrigands(1, ZoneMainTheater, 0)
+	def := putBrigands(s, 1, ZoneMainTheater, 0)
 	s.do(s.attack(att, def))
 	s.wantDamage(def, 0)
 	s.wantScratches(1, 0, "0 damage commits and absorbs nothing, so nothing is taken (FR-REP-004 Stage 5)")
@@ -1349,7 +1322,7 @@ func TestCard_HammerhandBrigands_DamageToAnotherAssetDoesNotScratch(t *testing.T
 	s := newScene(t)
 	att := s.put(0, ZoneMainTheater, unit("Hitter", 2, 9, ability.Keywords{}))
 	def := s.put(1, ZoneMainTheater, unit("Plain", 1, 5, ability.Keywords{}))
-	s.putBrigands(1, ZoneMainTheater, 0)
+	putBrigands(s, 1, ZoneMainTheater, 0)
 	s.do(s.attack(att, def))
 	s.wantScratches(1, 0, "Unbowed fires for damage to the Brigands itself only (FR-KWD-002a)")
 }

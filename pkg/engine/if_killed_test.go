@@ -16,10 +16,6 @@ func killedDraw() ability.Step {
 	return ability.Step{Op: ability.OpDraw, Amount: ability.Value{N: 1}, IfKilled: true}
 }
 
-func anyUnitSlot() []ability.Target {
-	return []ability.Target{tgt(ability.AllegianceAny, ability.KindUnit, false)}
-}
-
 // ikRun enacts, as player 0, a free Maneuver with one any-unit slot that
 // picks chosen and runs st. It puts a known card on top of player 0's deck.
 // It returns the Maneuver, the top card and player 0's hand and deck sizes
@@ -32,20 +28,6 @@ func ikRun(s *scene, chosen *Asset, st ...ability.Step) (m, top *Instance, hand,
 	hand, deck = len(p.Hand), len(p.Deck)
 	s.do(enactAction(m))
 	return m, top, hand, deck
-}
-
-func wantDrew(t *testing.T, s *scene, top *Instance, hand, deck int, drew bool) {
-	t.Helper()
-	p := s.g.Players[0]
-	if drew {
-		if !inHand(p, top) || len(p.Hand) != hand || len(p.Deck) != deck-1 {
-			t.Errorf("the IfKilled draw runs: the top card is in hand, hand %d -> %d (Maneuver left, one drawn), deck %d -> %d (FR-LAY-002)", hand, len(p.Hand), deck, len(p.Deck))
-		}
-		return
-	}
-	if inHand(p, top) || len(p.Hand) != hand-1 || len(p.Deck) != deck {
-		t.Errorf("the IfKilled draw is skipped: hand %d -> %d (only the Maneuver left), deck %d -> %d (FR-LAY-002)", hand, len(p.Hand), deck, len(p.Deck))
-	}
 }
 
 func TestFR_LAY_002_IfKilledRunsWhenTheDamageIsLethal(t *testing.T) {

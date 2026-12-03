@@ -24,12 +24,6 @@ func readinessManeuver(f ability.Filter) *Card {
 	})
 }
 
-// exhausted exhausts a and returns it.
-func exhausted(a *Asset) *Asset {
-	a.Exhausted = true
-	return a
-}
-
 // readinessOptions enacts a Maneuver with filter f and returns the one target
 // question put to player 0.
 func readinessOptions(t *testing.T, s *scene, f ability.Filter) Decision {

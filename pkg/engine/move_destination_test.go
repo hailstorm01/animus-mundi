@@ -29,41 +29,6 @@ func mdEffect() ability.Effect {
 	}
 }
 
-// mdChooser installs a recording chooser for seat p: each DecideTarget takes the
-// option whose Ref is the next of targets, each DecideZone takes the next of
-// zones, and any other decision times out. It returns the decisions asked.
-func (s *scene) mdChooser(p PlayerID, targets []int, zones []Answer) *[]Decision {
-	asked := &[]Decision{}
-	ti, zi := 0, 0
-	s.g.choosers[p] = func(_ *Game, d Decision) Answer {
-		*asked = append(*asked, d)
-		switch d.Kind {
-		case DecideTarget:
-			if ti >= len(targets) {
-				s.t.Errorf("asked a target past the script: %q", d.Prompt)
-				return Answer{Timeout: true}
-			}
-			ti++
-			for i, o := range d.Options {
-				if o.Ref == targets[ti-1] {
-					return Answer{Picks: []int{i}}
-				}
-			}
-			s.t.Errorf("target %d is not offered: %q", targets[ti-1], d.Prompt)
-			return Answer{Timeout: true}
-		case DecideZone:
-			if zi >= len(zones) {
-				s.t.Errorf("asked a zone past the script: %q", d.Prompt)
-				return Answer{Timeout: true}
-			}
-			zi++
-			return zones[zi-1]
-		}
-		return Answer{Timeout: true}
-	}
-	return asked
-}
-
 // mdPair puts allied unit A in Reserves and allied unit B in the Main Theater.
 func mdPair(s *scene, mk func(string) *Card) (a, b *Asset) {
 	a = s.put(0, ZoneReserves, mk("A"))
@@ -72,11 +37,6 @@ func mdPair(s *scene, mk func(string) *Card) (a, b *Asset) {
 }
 
 func mdPlain(name string) *Card { return unit(name, 1, 5, ability.Keywords{}) }
-
-var (
-	mdReserves = Answer{Picks: []int{0}}
-	mdMain     = Answer{Picks: []int{1}}
-)
 
 func TestFR_TGT_001_MoveDestinationIsAskedOnPlacementAfterTheTarget(t *testing.T) {
 	// Covers: SVY-R62, FR-TGT-001

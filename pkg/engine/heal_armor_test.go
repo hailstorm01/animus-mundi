@@ -20,11 +20,6 @@ func healStep(n, slot int) ability.Step {
 	return ability.Step{Op: ability.OpHeal, Amount: ability.Value{N: n}, Subject: ability.SubjectTarget, Target: slot}
 }
 
-// armorStep is "chosen <slot> gains n armor".
-func armorStep(n, slot int) ability.Step {
-	return ability.Step{Op: ability.OpAddArmor, Amount: ability.Value{N: n}, Subject: ability.SubjectTarget, Target: slot}
-}
-
 // gatedDeploy is "When this unit deploys, if it was deployed to z, <steps>".
 func gatedDeploy(z ability.Zone, targets []ability.Target, steps ...ability.Step) ability.Trigger {
 	return ability.Trigger{Hook: ability.HookDeploy, ToZone: z, Effect: ability.Effect{Targets: targets, Steps: steps}}
@@ -35,14 +30,6 @@ func zonedUnit(name string, trigs ...ability.Trigger) *Card {
 	c := trigUnit(name, trigs...)
 	c.DeployZones = []Zone{ZoneReserves, ZoneMainTheater}
 	return c
-}
-
-// deployTo deploys c from p's hand into the declared zone and returns its asset.
-func (s *scene) deployTo(p PlayerID, c *Card, z Zone) *Asset {
-	s.t.Helper()
-	inst := s.give(p, c)
-	s.do(Action{Kind: ActDeploy, Player: p, Card: inst.ID, Zone: z})
-	return assetOf(s.g, c)
 }
 
 func orderAsks(ds []Decision) int {

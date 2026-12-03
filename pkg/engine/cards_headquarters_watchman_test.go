@@ -19,14 +19,11 @@ import (
 // (SVY-R3). "Chosen" without "up to" is exactly one and there is no "you may",
 // so the trigger is not optional. The Watchman's printed power is 3.
 
-// wmScene starts a match with the Watchman in seat 0 and the Rager in seat 1.
-func wmScene(t *testing.T) *scene { return hqScene(t, watchman, rager) }
-
 // wmAttack has seat 0's Watchman attack def, with the given scripted answers
 // for seat 0. It returns the number of decisions seat 0 had been asked when
 // the first ability item was placed (-1 if none was placed) and how many
 // ability items were placed.
-func (s *scene) wmAttack(def *Asset, answers ...Answer) (askedAtPlace, places int) {
+func wmAttack(s *scene, def *Asset, answers ...Answer) (askedAtPlace, places int) {
 	s.script(0, answers...)
 	askedAtPlace = -1
 	s.ptPlaceHook(func(asked int, _ StackItem) {
@@ -44,7 +41,7 @@ func TestCard_EternalWatchman_KillingAUnitReturnsTheChosenUnitCardToHand(t *test
 	s := wmScene(t)
 	cards := s.inDiscard(0, unit("A", 1, 1, ability.Keywords{}), unit("B", 1, 1, ability.Keywords{}))
 	def := s.put(1, ZoneMainTheater, unit("Victim", 1, 3, ability.Keywords{}))
-	atPlace, places := s.wmAttack(def, Answer{Picks: []int{1}})
+	atPlace, places := wmAttack(s, def, Answer{Picks: []int{1}})
 	if s.alive(def) {
 		t.Fatalf("setup: the Watchman's 3 power should kill the Victim")
 	}
@@ -73,7 +70,7 @@ func TestCard_EternalWatchman_KillingAStructureReturnsAUnitCard(t *testing.T) {
 	s := wmScene(t)
 	cards := s.inDiscard(0, unit("A", 1, 1, ability.Keywords{}), unit("B", 1, 1, ability.Keywords{}))
 	def := s.put(1, ZoneMainTheater, structure("Wall", 0, 3, ability.Keywords{}))
-	atPlace, _ := s.wmAttack(def, Answer{Picks: []int{0}})
+	atPlace, _ := wmAttack(s, def, Answer{Picks: []int{0}})
 	if s.alive(def) {
 		t.Fatalf("setup: the Watchman's 3 power should destroy the Wall")
 	}
@@ -97,7 +94,7 @@ func TestCard_EternalWatchman_OnlyYourUnitCardsAreOffered(t *testing.T) {
 	theirs := s.inDiscard(1, unit("Theirs", 1, 1, ability.Keywords{}))
 	def := s.put(1, ZoneMainTheater, unit("Victim", 1, 3, ability.Keywords{}))
 	victim := def.Inst
-	s.wmAttack(def, Answer{Picks: []int{0}})
+	wmAttack(s, def, Answer{Picks: []int{0}})
 	asks := s.asked(0)
 	if len(asks) != 1 {
 		t.Fatalf("one Target decision, got %d", len(asks))
@@ -119,7 +116,7 @@ func TestCard_EternalWatchman_ADefenderThatSurvivesReturnsNothing(t *testing.T) 
 	cards := s.inDiscard(0, unit("A", 1, 1, ability.Keywords{}), unit("B", 1, 1, ability.Keywords{}))
 	def := s.put(1, ZoneMainTheater, unit("Tough", 1, 9, ability.Keywords{}))
 	handBefore := len(s.g.Players[0].Hand)
-	_, places := s.wmAttack(def)
+	_, places := wmAttack(s, def)
 	if !s.alive(def) {
 		t.Fatalf("setup: the Tough defender should survive")
 	}
@@ -163,7 +160,7 @@ func TestCard_EternalWatchman_NoUnitCardInYourPileReturnsNothing(t *testing.T) {
 	theirs := s.inDiscard(1, unit("Theirs", 1, 1, ability.Keywords{}))
 	def := s.put(1, ZoneMainTheater, unit("Victim", 1, 3, ability.Keywords{}))
 	handBefore := len(s.g.Players[0].Hand)
-	_, places := s.wmAttack(def)
+	_, places := wmAttack(s, def)
 	if s.alive(def) {
 		t.Fatalf("setup: the Victim should die")
 	}
@@ -185,7 +182,7 @@ func TestCard_EternalWatchman_TimeoutReturnsTheTopUnitCard(t *testing.T) {
 	s := wmScene(t)
 	cards := s.inDiscard(0, unit("A", 1, 1, ability.Keywords{}), unit("B", 1, 1, ability.Keywords{}), unit("C", 1, 1, ability.Keywords{}))
 	def := s.put(1, ZoneMainTheater, unit("Victim", 1, 3, ability.Keywords{}))
-	s.wmAttack(def, Answer{Timeout: true})
+	wmAttack(s, def, Answer{Timeout: true})
 	if n := len(s.asked(0)); n != 1 {
 		t.Fatalf("three matches are asked once: %d", n)
 	}

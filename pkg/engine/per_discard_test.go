@@ -35,57 +35,6 @@ func perDiscardScene(t *testing.T, f ability.Filter, n int) (*scene, *Instance, 
 	return s, inst, others
 }
 
-// pdScript installs seat 0's chooser and records every Decision. A DecideHand
-// is answered with the leading discards options; a DecideTarget with the
-// options referring to targets in order, or a timeout when timeoutTargets.
-func pdScript(s *scene, discards int, timeoutTargets bool, targets ...*Asset) {
-	if s.asks == nil {
-		s.asks = map[PlayerID][]Decision{}
-	}
-	s.asks[0] = nil
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
-		s.asks[0] = append(s.asks[0], d)
-		switch d.Kind {
-		case DecideHand:
-			picks := []int{}
-			for i := 0; i < discards && i < len(d.Options); i++ {
-				picks = append(picks, i)
-			}
-			return Answer{Picks: picks}
-		case DecideTarget:
-			if timeoutTargets {
-				return Answer{Timeout: true}
-			}
-			picks := []int{}
-			for _, a := range targets {
-				found := -1
-				for i, o := range d.Options {
-					if o.Ref == a.ID {
-						found = i
-					}
-				}
-				if found < 0 {
-					s.t.Errorf("no option referring to asset %d among the options of %q", a.ID, d.Prompt)
-				}
-				picks = append(picks, found)
-			}
-			return Answer{Picks: picks}
-		}
-		return Answer{Timeout: true}
-	}
-}
-
-// maneuverDamage lists the Amount and Target of each damage event in the log.
-func maneuverDamage(s *scene) (amounts, targets []int) {
-	for _, e := range s.g.Log {
-		if e.Kind == EventDamage {
-			amounts = append(amounts, e.Amount)
-			targets = append(targets, e.Target)
-		}
-	}
-	return
-}
-
 func TestFR_TGT_001_PerDiscardSlotChoosesOncePerDiscard(t *testing.T) {
 	// Covers: SVY-R3, SVY-R4
 	for _, n := range []int{0, 1, 3} {

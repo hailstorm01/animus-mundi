@@ -27,29 +27,6 @@ func poolScene(t *testing.T) *scene {
 	return s
 }
 
-// runPool scripts player 0's answers, leaves player 1 unscripted-but-recording
-// (it must never be asked), and runs to the start of player 0's next turn.
-func (s *scene) runPool(answers ...Answer) (from int) {
-	s.script(0, answers...)
-	s.script(1)
-	from = len(s.g.Log)
-	s.endTurn()
-	s.endTurn()
-	return from
-}
-
-func picksAsked(s *scene) []Decision {
-	var out []Decision
-	for _, p := range []PlayerID{0, 1} {
-		for _, d := range s.asked(p) {
-			if d.Kind == DecidePick {
-				out = append(out, d)
-			}
-		}
-	}
-	return out
-}
-
 func TestFR_TGT_002_UntargetedPoolSplitAsItResolves(t *testing.T) {
 	// Covers: FR-MOD-001
 	cases := []struct {

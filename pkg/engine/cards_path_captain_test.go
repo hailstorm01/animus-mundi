@@ -11,27 +11,6 @@ import (
 // "Unbowed: You may deal 1 damage to chosen asset in the Main Theater." Cards are the
 // real ones loaded with s.card.
 
-// captainBoard is player 1's Captain in the Main Theater facing player 0 (the
-// active player), with units, structures and Reserves assets of both sides.
-type captainBoard struct {
-	cap                                      *Asset
-	u0, s0, u1, s1, ward0, rs0, rs1, scratch *Asset
-}
-
-func (s *scene) captainBoard() captainBoard {
-	return captainBoard{
-		cap:     s.put(1, ZoneMainTheater, s.card("Devilhorn Captain")),
-		u0:      s.put(0, ZoneMainTheater, unit("Enemy Unit", 1, 5, ability.Keywords{})),
-		s0:      s.put(0, ZoneMainTheater, structure("Enemy Structure", 0, 5, ability.Keywords{})),
-		u1:      s.put(1, ZoneMainTheater, unit("Ally Unit", 1, 5, ability.Keywords{})),
-		s1:      s.put(1, ZoneMainTheater, structure("Ally Structure", 0, 5, ability.Keywords{})),
-		ward0:   s.put(0, ZoneMainTheater, unit("Warded Enemy", 1, 5, ability.Keywords{Ward: true})),
-		rs0:     s.put(0, ZoneReserves, unit("Enemy Reserves Unit", 1, 5, ability.Keywords{})),
-		rs1:     s.put(1, ZoneReserves, unit("Ally Reserves Unit", 1, 5, ability.Keywords{})),
-		scratch: s.putScratch(0),
-	}
-}
-
 // Control: a 2/3 that enters Reserves for 2 Requisition and does nothing on deploy.
 func TestCard_DevilhornCaptain_EntersReservesAsTwoThreeForTwoRequisitionAndDoesNothing(t *testing.T) {
 	s := newScene(t)
@@ -61,7 +40,7 @@ func TestCard_DevilhornCaptain_EntersReservesAsTwoThreeForTwoRequisitionAndDoesN
 // Covers: FR-TGT-001, FR-KWD-002h, FR-KWD-002a
 func TestCard_DevilhornCaptain_DamagedOffersEveryMainTheaterAssetOfEitherSideButNotOpposingWard(t *testing.T) {
 	s := newScene(t)
-	b := s.captainBoard()
+	b := newCaptainBoard(s)
 	hitter := s.put(0, ZoneMainTheater, unit("Hitter", 1, 9, ability.Keywords{}))
 	s.scriptPlan(1, nil, []Answer{yes}, pick(b.u0))
 	s.do(s.attack(hitter, b.cap))
@@ -83,7 +62,7 @@ func TestCard_DevilhornCaptain_DamagedOffersEveryMainTheaterAssetOfEitherSideBut
 // Covers: FR-TGT-001, FR-KWD-002a
 func TestCard_DevilhornCaptain_CanDamageAnAlliedStructureInTheMainTheater(t *testing.T) {
 	s := newScene(t)
-	b := s.captainBoard()
+	b := newCaptainBoard(s)
 	hitter := s.put(0, ZoneMainTheater, unit("Hitter", 1, 9, ability.Keywords{}))
 	s.scriptPlan(1, nil, []Answer{yes}, pick(b.s1))
 	s.do(s.attack(hitter, b.cap))
@@ -132,7 +111,7 @@ func TestCard_DevilhornCaptain_FiresInReservesAndStillOffersOnlyMainTheaterAsset
 // Covers: FR-TGT-001, FR-KWD-002a
 func TestCard_DevilhornCaptain_CanChooseItselfAndItsOwnDamageFiresUnbowedAgain(t *testing.T) {
 	s := newScene(t)
-	b := s.captainBoard()
+	b := newCaptainBoard(s)
 	hitter := s.put(0, ZoneMainTheater, unit("Hitter", 1, 9, ability.Keywords{}))
 	s.scriptPlan(1, nil, []Answer{yes, yes}, pick(b.cap), pick(b.u1))
 	s.do(s.attack(hitter, b.cap))
@@ -150,7 +129,7 @@ func TestCard_DevilhornCaptain_CanChooseItselfAndItsOwnDamageFiresUnbowedAgain(t
 // Covers: FR-ZON-004, FR-KWD-002a
 func TestCard_DevilhornCaptain_LethalDamageResolvesFromDiscardAndTheDeadCaptainIsNotAnOption(t *testing.T) {
 	s := newScene(t)
-	b := s.captainBoard()
+	b := newCaptainBoard(s)
 	hitter := s.put(0, ZoneMainTheater, unit("Hitter", 5, 9, ability.Keywords{}))
 	inst := b.cap.Inst
 	s.scriptPlan(1, nil, []Answer{yes}, pick(b.u1))
@@ -215,7 +194,7 @@ func TestCard_DevilhornCaptain_SoleLegalTargetIsNotAsked(t *testing.T) {
 // Covers: FR-MOD-001
 func TestCard_DevilhornCaptain_TimeoutDeclinesAndDealsNothing(t *testing.T) {
 	s := newScene(t)
-	b := s.captainBoard()
+	b := newCaptainBoard(s)
 	hitter := s.put(0, ZoneMainTheater, unit("Hitter", 5, 9, ability.Keywords{}))
 	s.script(1, Answer{Timeout: true})
 	s.do(s.attack(hitter, b.cap))
@@ -238,7 +217,7 @@ func TestCard_DevilhornCaptain_TimeoutDeclinesAndDealsNothing(t *testing.T) {
 
 // pingCaptain has player 0 deploy a Reserves unit whose deploy trigger deals 1
 // non-combat damage to chosen opposing unit; the Captain is the only one.
-func (s *scene) pingCaptain() {
+func pingCaptain(s *scene) {
 	s.t.Helper()
 	s.deployTargeter(0, []ability.Target{tgt(ability.AllegianceOpposing, ability.KindUnit, false)}, dmgTo(1, 0))
 }
@@ -246,7 +225,7 @@ func (s *scene) pingCaptain() {
 // Covers: FR-TGT-002, FR-MOD-001
 func TestCard_DevilhornCaptain_DecliningDealsNoDamage(t *testing.T) {
 	s := newScene(t)
-	b := s.captainBoard()
+	b := newCaptainBoard(s)
 	hitter := s.put(0, ZoneMainTheater, unit("Hitter", 1, 9, ability.Keywords{}))
 	s.scriptPlan(1, nil, []Answer{no})
 	s.do(s.attack(hitter, b.cap))
@@ -266,7 +245,7 @@ func TestCard_DevilhornCaptain_LoneDamagedCaptainCanDeclineAndSurvives(t *testin
 	captain := s.put(1, ZoneMainTheater, s.card("Devilhorn Captain"))
 	s.script(0)
 	s.scriptPlan(1, nil, []Answer{no})
-	s.pingCaptain()
+	pingCaptain(s)
 	if a := s.asked(1); len(a) != 1 || a[0].Kind != DecideOptional {
 		t.Fatalf("the lone Captain is asked its \"you may\" once (it is a legal target itself): %+v", a)
 	}
@@ -282,7 +261,7 @@ func TestCard_DevilhornCaptain_EmptyMainTheaterAsksNothing(t *testing.T) {
 	captain := s.put(1, ZoneReserves, s.card("Devilhorn Captain"))
 	s.script(0)
 	s.script(1)
-	s.pingCaptain()
+	pingCaptain(s)
 	s.wantDamage(captain, 1)
 	if n := len(s.asked(1)); n != 0 {
 		t.Errorf("no Main Theater asset, so the \"you may\" could do nothing and is not asked (SVY-R48): asked %d times", n)
@@ -311,7 +290,7 @@ func TestCard_DevilhornCaptain_ChoosingAnAlliedUnbowedUnitFiresItsUnbowed(t *tes
 // Covers: FR-REP-004, FR-KWD-002b
 func TestCard_DevilhornCaptain_DamageReducedToZeroByResistantDoesNotFire(t *testing.T) {
 	s := newScene(t)
-	b := s.captainBoard()
+	b := newCaptainBoard(s)
 	b.cap.Inst.Card.Keywords.Resistant = 2
 	hitter := s.put(0, ZoneMainTheater, unit("Hitter", 2, 9, ability.Keywords{}))
 	s.script(1)
@@ -328,7 +307,7 @@ func TestCard_DevilhornCaptain_DamageReducedToZeroByResistantDoesNotFire(t *test
 // Covers: FR-REP-004
 func TestCard_DevilhornCaptain_ZeroPowerAttackerDoesNotFireIt(t *testing.T) {
 	s := newScene(t)
-	b := s.captainBoard()
+	b := newCaptainBoard(s)
 	hitter := s.put(0, ZoneMainTheater, unit("Pacifist", 0, 9, ability.Keywords{}))
 	s.script(1)
 	s.do(s.attack(hitter, b.cap))

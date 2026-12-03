@@ -21,29 +21,6 @@ func mhStep(n int, until ability.Duration) ability.Step {
 	return s
 }
 
-func mhWant(t *testing.T, s *scene, a *Asset, maxH, cur, dmg int, when string) {
-	t.Helper()
-	if got := s.g.MaxHealth(a); got != maxH {
-		t.Errorf("%s: Maximum Health %d, want %d (FR-LAY-002)", when, got, maxH)
-	}
-	if got := s.g.CurrentHealth(a); got != cur {
-		t.Errorf("%s: Current Health %d, want %d (FR-LAY-002)", when, got, cur)
-	}
-	if a.Damage != dmg {
-		t.Errorf("%s: Damage %d, want %d (a Maximum Health change adds no damage counters, FR-LAY-002)", when, a.Damage, dmg)
-	}
-}
-
-func mhEventsNaming(s *scene, from int, kind string, a *Asset) int {
-	n := 0
-	for _, e := range effectEvents(s.g, from, kind) {
-		if e.Target == a.ID {
-			n++
-		}
-	}
-	return n
-}
-
 func TestFR_LAY_002_ModifyStepLowersMaxHealth(t *testing.T) {
 	s := newScene(t)
 	foe := s.put(1, ZoneMainTheater, unit("Foe", 2, 5, ability.Keywords{}))

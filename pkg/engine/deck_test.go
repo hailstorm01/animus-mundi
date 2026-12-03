@@ -10,16 +10,6 @@ import (
 // Deck-construction fixtures. They build synthetic cards only; ValidateDeck
 // itself is the code under test (FR-SET-001).
 
-func deckHQ(faction string) *Card {
-	return &Card{Name: "Deck HQ " + faction, Type: TypeHeadquarters, Faction: faction, Rarity: "HQ",
-		Power: 3, Health: 20, DeployZones: []Zone{ZoneHeadquarters}}
-}
-
-func deckCard(name, faction, rarity string) *Card {
-	return &Card{Name: name, Type: TypeUnit, Faction: faction, Rarity: rarity, Power: 1, Health: 1,
-		DeployZones: []Zone{ZoneReserves, ZoneMainTheater}}
-}
-
 // legalMain returns n distinct-named COMMON cards of the given faction.
 func legalMain(n int, faction string) []*Card {
 	out := make([]*Card, n)

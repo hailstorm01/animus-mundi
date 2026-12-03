@@ -13,48 +13,6 @@ import (
 //
 // Devilhorn Sanction: "Kill chosen opposing unit." Cost 3 Tactics.
 
-// chooseAsset installs a chooser for seat 0 that answers every decision by
-// picking the option that refers to target, and records the decisions asked.
-func chooseAsset(s *scene, target *Asset) {
-	if s.asks == nil {
-		s.asks = map[PlayerID][]Decision{}
-	}
-	s.asks[0] = nil
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
-		s.asks[0] = append(s.asks[0], d)
-		for i, o := range d.Options {
-			if o.Ref == target.ID {
-				return Answer{Picks: []int{i}}
-			}
-		}
-		s.t.Errorf("target %s is not offered in %q: %v", target, d.Prompt, d.Options)
-		return Answer{Timeout: true}
-	}
-}
-
-// activateChoosing activates a's first activated ability, player 0 choosing
-// target for every decision it asks (chooseAsset).
-func activateChoosing(s *scene, a, target *Asset) {
-	s.t.Helper()
-	chooseAsset(s, target)
-	s.do(activate(a, 0))
-}
-
-// targetOffers returns the Ref set of the first target decision seat 0 was asked.
-func targetOffers(s *scene) map[int]bool {
-	for _, d := range s.asked(0) {
-		if d.Kind == DecideTarget {
-			m := map[int]bool{}
-			for _, o := range d.Options {
-				m[o.Ref] = true
-			}
-			return m
-		}
-	}
-	s.t.Fatalf("no target decision was asked of seat 0")
-	return nil
-}
-
 func TestCard_DevilhornSanction_KillsChosenOpposingUnit(t *testing.T) {
 	// Covers: FR-MNV-001, FR-TGT-001
 	s := newScene(t)
@@ -233,17 +191,6 @@ func improvisedScene(t *testing.T, hand, deck []string, emptyDeck bool) (*scene,
 	}
 	ds := s.onTop(0, vanilla(deck...)...)
 	return s, enactFor(s, "Improvised Orders"), hs, ds
-}
-
-// handDiscards returns the instances of the cards discarded from a hand, in order.
-func handDiscards(s *scene) []int {
-	var out []int
-	for _, e := range s.g.Log {
-		if e.Kind == EventDiscard && e.Zone == ZoneHand.String() {
-			out = append(out, e.Inst)
-		}
-	}
-	return out
 }
 
 func TestCard_ImprovisedOrders_DrawsThreeThenDiscardsTheCardPicked(t *testing.T) {

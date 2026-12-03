@@ -2,7 +2,6 @@ package engine
 
 import (
 	"animus-mundi/pkg/engine/ability"
-	"fmt"
 	"strings"
 	"testing"
 )
@@ -12,101 +11,6 @@ import (
 // cost 3 or less from among them for free. Put the rest on the bottom of your
 // deck in any order. Then, Scratch 1." (FR-MOD-001 4 and 6, FR-TRN-003a,
 // FR-KWD-002m, FR-ZON-004, SVY-R41, SVY-R42, SVY-R43, directive #140 (3)).
-
-// sctDeploy and sctBottom are DecideLook option labels (ADR 0010): one option per
-// card and destination; k is the card's 1-based position from the top.
-func sctDeploy(k int, name string, zone Zone) string {
-	return fmt.Sprintf("Card %d, %s: deploy to %s", k, name, zone.String())
-}
-
-func sctBottom(k int, name string) string {
-	return fmt.Sprintf("Card %d, %s: bottom of your deck", k, name)
-}
-
-func sctLabels(d Decision) []string {
-	var out []string
-	for _, o := range d.Options {
-		out = append(out, o.Label)
-	}
-	return out
-}
-
-// sctScript scripts seat 0: a DecideLook is answered with the options labelled
-// look, each picked in the order given (a timeout when look is empty); any other
-// decision picks its first option.
-func sctScript(s *scene, look []string) {
-	if s.asks == nil {
-		s.asks = map[PlayerID][]Decision{}
-	}
-	s.asks[0] = nil
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
-		s.asks[0] = append(s.asks[0], d)
-		if d.Kind != DecideLook {
-			return Answer{Picks: []int{0}}
-		}
-		if len(look) == 0 {
-			return Answer{Timeout: true}
-		}
-		var picks []int
-		for _, l := range look {
-			found := false
-			for i, o := range d.Options {
-				if o.Label == l {
-					picks = append(picks, i)
-					found = true
-					break
-				}
-			}
-			if !found {
-				s.t.Errorf("no DecideLook option is labelled %q; options: %v", l, sctLabels(d))
-				return Answer{Timeout: true}
-			}
-		}
-		return Answer{Picks: picks}
-	}
-}
-
-// sctScene gives player 0 exactly the deck deckOf returns (first card on top)
-// and Scouting Party with exactly R0 T2, scripts the look, and enacts the card.
-// setup, if any, runs before the enactment.
-func sctScene(t *testing.T, deckOf func(s *scene) []*Card, look []string, setup func(s *scene)) (*scene, []*Instance, *Instance) {
-	t.Helper()
-	s := newScene(t)
-	s.g.Players[0].Deck = nil
-	insts := s.onTop(0, deckOf(s)...)
-	if setup != nil {
-		setup(s)
-	}
-	man := s.give(0, s.card("Devilhorn Scouting Party"))
-	s.setPool(0, 0, 2)
-	sctScript(s, look)
-	s.do(enactAction(man))
-	return s, insts, man
-}
-
-// sctReal builds a deck of real cards by name; "X" is a filler Maneuver.
-func sctReal(names ...string) func(s *scene) []*Card {
-	return func(s *scene) []*Card {
-		var cs []*Card
-		for _, n := range names {
-			if n == "X" {
-				cs = append(cs, ltOther("X"))
-			} else {
-				cs = append(cs, s.card(n))
-			}
-		}
-		return cs
-	}
-}
-
-func sctNoZoneAsked(t *testing.T, s *scene) {
-	t.Helper()
-	for _, d := range s.asked(0) {
-		if d.Kind == DecideZone {
-			t.Errorf("the zone of the free deploy is part of the look's prompt, no DecideZone is asked (SVY-R43): %q", d.Prompt)
-		}
-	}
-}
 
 func sctWantScratch(t *testing.T, s *scene, inst *Instance, why string) {
 	t.Helper()

@@ -20,16 +20,6 @@ import (
 // This file does not compile until ability has a HookMoves constant; that is
 // expected until T-0203 is implemented.
 
-// moveTrigger is one "Whenever this moves [to zone], <steps>" ability.
-func moveTrigger(to ability.Zone, steps ...ability.Step) ability.Trigger {
-	return ability.Trigger{Hook: ability.HookMoves, ToZone: to, Effect: ability.Effect{Steps: steps}}
-}
-
-// moveWatcher is a unit printing a "whenever this moves, Scratch 1" trigger.
-func moveWatcher(name string) *Card {
-	return striker(name, 1, 5, ability.Keywords{}, moveTrigger(ability.ZoneAny, scratchN(1)))
-}
-
 // selfDamage is "this deals 1 damage to itself", a step observed through the
 // "damage" log event, so the order of a trigger's resolution can be told apart
 // from a Scratch.
@@ -39,7 +29,7 @@ func selfDamage() ability.Step {
 
 // moveTargetFree has player 0 enact a free Maneuver that moves the allied unit
 // w to zone z, then runs the extra steps.
-func (s *scene) moveTargetFree(w *Asset, z ability.Zone, extra ...ability.Step) {
+func moveTargetFree(s *scene, w *Asset, z ability.Zone, extra ...ability.Step) {
 	s.t.Helper()
 	s.choosesAssets(0, w.ID)
 	steps := append([]ability.Step{moveStep(ability.SubjectTarget, 0, ability.Filter{}, z)}, extra...)
@@ -80,7 +70,7 @@ func TestFR_ZON_002_MarchFiresMoveTrigger(t *testing.T) {
 func TestFR_ZON_002_MoveStepFiresMoveTrigger(t *testing.T) {
 	s := newScene(t)
 	w := s.put(0, ZoneReserves, striker("Watcher", 1, 5, ability.Keywords{}, moveTrigger(ability.ZoneAny, selfDamage())))
-	s.moveTargetFree(w, ability.ZoneMainTheater, scratchN(1))
+	moveTargetFree(s, w, ability.ZoneMainTheater, scratchN(1))
 	if got := s.g.Asset(w.ID); got == nil || got.Zone != ZoneMainTheater {
 		t.Fatalf("precondition: the move step moves the watcher to the Main Theater, got %v", got)
 	}
@@ -127,11 +117,11 @@ func TestFR_ZON_002_MovesToZoneGate(t *testing.T) {
 func TestFR_ZON_002_NoMoveNoTrigger(t *testing.T) {
 	s := newScene(t)
 	front := s.put(0, ZoneMainTheater, moveWatcher("Front Watcher"))
-	s.moveTargetFree(front, ability.ZoneMainTheater)
+	moveTargetFree(s, front, ability.ZoneMainTheater)
 	s.wantScratches(0, 0, "a move step to the zone the unit is already in moves nothing, so it fires no move trigger (FR-ZON-002)")
 
 	back := s.put(0, ZoneReserves, moveWatcher("Back Watcher"))
-	s.moveTargetFree(back, ability.ZoneReserves)
+	moveTargetFree(s, back, ability.ZoneReserves)
 	s.wantScratches(0, 0, "a move step to Reserves for a unit already in Reserves fires no move trigger (FR-ZON-002)")
 	s.wantSettled("two move steps that move nothing")
 }

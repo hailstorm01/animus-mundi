@@ -3,74 +3,11 @@ package engine
 import (
 	"reflect"
 	"testing"
-
-	"animus-mundi/pkg/engine/ability"
 )
 
 // Tests for the self-deploy trigger pipeline (FR-TRG-003, FR-TRG-004) and the
 // DecideOrder decision kind. Cross-player APNAP and the deep-cascade case of
 // FR-TRG-004 are out of scope here (T-0008, board directive #11).
-
-func scratchN(n int) ability.Step {
-	return ability.Step{Op: ability.OpScratch, Amount: ability.Value{N: n}}
-}
-func drawN(n int) ability.Step { return ability.Step{Op: ability.OpDraw, Amount: ability.Value{N: n}} }
-
-// deployTrigger is one "When this deploys, <steps>" ability.
-func deployTrigger(steps ...ability.Step) ability.Trigger {
-	return ability.Trigger{Hook: ability.HookDeploy, Effect: ability.Effect{Steps: steps}}
-}
-
-// trigUnit is a free Reserves unit printing the given deploy triggers in order.
-func trigUnit(name string, trigs ...ability.Trigger) *Card {
-	c := unit(name, 1, 1, ability.Keywords{})
-	c.DeployZones = []Zone{ZoneReserves}
-	c.Ability = &ability.Def{Triggers: trigs}
-	return c
-}
-
-func vanilla(names ...string) []*Card {
-	out := make([]*Card, len(names))
-	for i, n := range names {
-		out[i] = unit(n, 1, 1, ability.Keywords{})
-	}
-	return out
-}
-
-func (s *scene) deployFromHand(p PlayerID, c *Card) {
-	s.t.Helper()
-	inst := s.give(p, c)
-	s.do(Action{Kind: ActDeploy, Player: p, Card: inst.ID, Zone: ZoneReserves})
-}
-
-func inHand(p *Player, inst *Instance) bool {
-	for _, h := range p.Hand {
-		if h == inst {
-			return true
-		}
-	}
-	return false
-}
-
-// scratched reports whether inst is one of p's face-down Scratch Companies.
-func scratched(p *Player, inst *Instance) bool {
-	for _, a := range p.Reserves {
-		if a.FaceDown && a.Inst == inst {
-			return true
-		}
-	}
-	return false
-}
-
-func faceDownCount(p *Player) int {
-	n := 0
-	for _, a := range p.Reserves {
-		if a.FaceDown {
-			n++
-		}
-	}
-	return n
-}
 
 // --- deploy triggers resolve after the card is on the battlefield ---
 

@@ -13,19 +13,11 @@ import (
 // in full. Maneuvers are synthetic; Mutation Swell itself is T-0266. Player 0
 // is the active player and enacts.
 
-var alliedScratchFilter = ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, Scratch: ability.ScratchOnly}
-
 // killCountManeuver is a Maneuver that draws one card, with the printed cost
 // "As an additional cost to enact this maneuver, kill 2 or 4 allied Scratch
 // Company units."
 func killCountManeuver() *Card {
 	return killCountManeuverOf(alliedScratchFilter, steps(drawN(1)), 2, 4)
-}
-
-func killCountManeuverOf(f ability.Filter, e ability.Effect, counts ...int) *Card {
-	c := maneuver("Mass Sacrifice", 0, 0, e)
-	c.Ability.ExtraCosts = []ability.Cost{{Kind: ability.CostKill, Filter: f, Counts: counts}}
-	return c
 }
 
 // kcCountScript installs a chooser for seat 0 that records every Decision. A
@@ -66,14 +58,6 @@ func kcCountScript(s *scene, count int, kill ...*Asset) {
 		}
 		return Answer{Timeout: true}
 	}
-}
-
-func kcRefs(d Decision) []int {
-	var r []int
-	for _, o := range d.Options {
-		r = append(r, o.Ref)
-	}
-	return r
 }
 
 func TestFR_TRN_003a_KillCountCostNeedsTheLowestCount(t *testing.T) {

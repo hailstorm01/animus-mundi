@@ -17,24 +17,11 @@ import (
 // triggers in printed order (FR-TRG-003, SVY-R7). The first pick of an Order
 // answer is placed first and resolves last.
 
-// powerStep is "deal damage equal to its power to chosen <slot>".
-func powerStep(slot int) ability.Step {
-	return ability.Step{Op: ability.OpDealDamage, Amount: ability.Value{From: ability.ValueSourcePower},
-		Subject: ability.SubjectTarget, Target: slot}
-}
-
-// allStep is "<op> n to all assets matching f".
-func allStep(op ability.Op, n int, f ability.Filter) ability.Step {
-	return ability.Step{Op: op, Amount: ability.Value{N: n}, Subject: ability.SubjectAll, Filter: f}
-}
-
-func allDamage(n int, f ability.Filter) ability.Step { return allStep(ability.OpDealDamage, n, f) }
-
 // scriptAnyOf installs a chooser for seat p that answers every DecideOrder with
 // order and every DecideTarget by picking the first option referring to any of
 // want. It records every Decision like scene.script, and reports a target
 // decision none of whose options is wanted.
-func (s *scene) scriptAnyOf(p PlayerID, order []int, want ...*Asset) {
+func scriptAnyOf(s *scene, p PlayerID, order []int, want ...*Asset) {
 	if s.asks == nil {
 		s.asks = map[PlayerID][]Decision{}
 	}
@@ -54,37 +41,6 @@ func (s *scene) scriptAnyOf(p PlayerID, order []int, want ...*Asset) {
 		s.t.Errorf("none of the wanted assets is among the options of %q", d.Prompt)
 		return Answer{Timeout: true}
 	}
-}
-
-// noFormatErrors fails if any event Detail shows a fmt failure such as "%!s(<nil>)".
-func noFormatErrors(t *testing.T, g *Game) {
-	t.Helper()
-	for _, e := range g.Log {
-		if strings.Contains(e.Detail, "%!") {
-			t.Errorf("event %d (%s) Detail contains a formatting failure: %q", e.Seq, e.Kind, e.Detail)
-		}
-	}
-}
-
-// nonCombatDamage returns the non-combat damage events of the log.
-func nonCombatDamage(log []Event) []Event {
-	var out []Event
-	for _, e := range damageEvents(log) {
-		if !e.Combat {
-			out = append(out, e)
-		}
-	}
-	return out
-}
-
-func damageTo(log []Event, target *Asset) []Event {
-	var out []Event
-	for _, e := range nonCombatDamage(log) {
-		if e.Target == target.ID {
-			out = append(out, e)
-		}
-	}
-	return out
 }
 
 // --- SVY-R10: the power is read when the step resolves ---
@@ -113,8 +69,8 @@ func TestFR_TRG_004_SourcePowerIsReadWhenTheStepResolves(t *testing.T) {
 		trig := targetTrigger([]ability.Target{tgt(ability.AllegianceOpposing, ability.KindUnit, false)}, powerStep(0))
 		trig.Hook = ability.HookAttacks
 		s, raider, dummy, victim := raiderScene(t, 9, trig)
-		s.scriptAnyOf(0, tc.picks, victim)
-		s.scriptAnyOf(1, nil)
+		scriptAnyOf(s, 0, tc.picks, victim)
+		scriptAnyOf(s, 1, nil)
 		s.do(s.attack(raider, dummy))
 		if victim.Damage != tc.want {
 			t.Errorf("%s: damage equal to its power = %d, want %d (power is read when the step resolves, SVY-R10)", tc.name, victim.Damage, tc.want)
@@ -134,8 +90,8 @@ func TestFR_ZON_004_SourceGoneBeforeResolutionDealsItsLastKnownEffectivePower(t 
 	t2 := targetTrigger([]ability.Target{tgt(ability.AllegianceOpposing, ability.KindUnit, false)}, powerStep(0))
 	t2.Hook = ability.HookAttacks
 	s, raider, dummy, victim := raiderScene(t, 4, t1, t2)
-	s.scriptAnyOf(0, []int{2, 1, 0}, raider, victim)
-	s.scriptAnyOf(1, nil)
+	scriptAnyOf(s, 0, []int{2, 1, 0}, raider, victim)
+	scriptAnyOf(s, 1, nil)
 	s.do(s.attack(raider, dummy))
 	if s.alive(raider) {
 		t.Fatalf("precondition: T1's 9 damage destroys Raider before T2 resolves")
@@ -187,8 +143,8 @@ func powerDeath(t *testing.T, power, aggr int, attacking bool) deathBoard {
 		b.bystander = s.put(1, ZoneMainTheater, unit("Bystander", 0, 20, ability.Keywords{}))
 		keep := s.put(0, ZoneMainTheater, structure("Ally Keep", 0, 20, ability.Keywords{}))
 		b.others = []*Asset{wall, b.bystander, keep}
-		s.scriptAnyOf(0, nil, b.bystander)
-		s.scriptAnyOf(1, nil)
+		scriptAnyOf(s, 0, nil, b.bystander)
+		scriptAnyOf(s, 1, nil)
 		s.do(s.attack(b.dead, wall))
 	} else {
 		s.endTurn()
@@ -197,8 +153,8 @@ func powerDeath(t *testing.T, power, aggr int, attacking bool) deathBoard {
 		b.bystander = s.put(1, ZoneMainTheater, unit("Bystander", 0, 20, ability.Keywords{}))
 		keep := s.put(0, ZoneMainTheater, structure("Ally Keep", 0, 20, ability.Keywords{}))
 		b.others = []*Asset{hitter, b.bystander, keep}
-		s.scriptAnyOf(0, nil, b.bystander)
-		s.scriptAnyOf(1, nil)
+		scriptAnyOf(s, 0, nil, b.bystander)
+		scriptAnyOf(s, 1, nil)
 		s.do(s.attack(hitter, b.dead))
 	}
 	if s.alive(b.dead) {
@@ -441,20 +397,6 @@ func TestFR_CBT_003_AllAssetsOneHeadquartersDestroyedLosesThatPlayer(t *testing.
 }
 
 // --- FR-TGT-002: filtered "all" ---
-
-// sweeper deploys a free Reserves unit for player p whose deploy trigger is the
-// given step, on a board with one entity of each kind per side. It returns the
-// source's asset (nil if the step destroyed it) and its card.
-func sweeper(t *testing.T, p PlayerID, step ability.Step) (*scene, tboard, *Asset, *Card) {
-	t.Helper()
-	s := newScene(t)
-	b := s.targetBoard()
-	s.script(0)
-	s.script(1)
-	c := trigUnit("Sweeper", targetTrigger(nil, step))
-	s.deployFromHand(p, c)
-	return s, b, assetOf(s.g, c), c
-}
 
 func TestFR_TGT_002_FilteredAllOpposingUnitsHitsOnlyOpposingUnits(t *testing.T) {
 	s, b, src, _ := sweeper(t, 0, allDamage(1, ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindUnit}))

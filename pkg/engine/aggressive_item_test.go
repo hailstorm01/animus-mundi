@@ -10,19 +10,6 @@ import (
 // Tests for T-0074 (board directive #60 part 1): Aggressive N is an ability.Trigger
 // placed as an ordinary StackAbility item marked with the keyword it came from.
 
-// recordPlaced makes s record a copy of every item at the moment it is placed.
-func recordPlaced(s *scene) *[]StackItem {
-	var items []StackItem
-	r := &recorder{}
-	r.onEvent = func(e Event) {
-		if e.Kind == "place" {
-			items = append(items, *s.g.Stack[len(s.g.Stack)-1])
-		}
-	}
-	s.g.obs = r
-	return &items
-}
-
 func placeDepths(log []Event) []int {
 	var out []int
 	for _, e := range eventsOfKind(log, "place") {

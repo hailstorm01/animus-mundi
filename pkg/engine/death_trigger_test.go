@@ -13,18 +13,6 @@ import (
 // face-down rule (FR-ZON-004). Collection order is battlefield order, then
 // printed order (board directive #10).
 
-// killedTrigger is one "When this is killed, <steps>" ability.
-func killedTrigger(steps ...ability.Step) ability.Trigger {
-	return ability.Trigger{Hook: ability.HookKilled, Effect: ability.Effect{Steps: steps}}
-}
-
-// mortal is a unit printing the given death triggers in order.
-func mortal(name string, power, health int, trigs ...ability.Trigger) *Card {
-	c := unit(name, power, health, ability.Keywords{})
-	c.Ability = &ability.Def{Triggers: trigs}
-	return c
-}
-
 // --- FR-TRG-003: cross-player APNAP ---
 
 func TestFR_TRG_003_NonActivePlayersDeathTriggerResolvesFirst(t *testing.T) {

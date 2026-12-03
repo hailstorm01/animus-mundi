@@ -39,7 +39,7 @@ func rhScene(t *testing.T, names ...string) (*scene, []*Instance) {
 	return s, insts
 }
 
-func (s *scene) rhRun(steps ...ability.Step) {
+func rhRun(s *scene, steps ...ability.Step) {
 	s.t.Helper()
 	s.deployFromHand(0, trigUnit("Source", deployTrigger(steps...)))
 }
@@ -68,7 +68,7 @@ func TestFR_MOD_001_ControllerChoosesFromOpponentsHand(t *testing.T) {
 	s.script(0, Answer{Picks: []int{1}})
 	s.script(1)
 	hand0 := len(s.g.Players[0].Hand)
-	s.rhRun(rhControllerDiscard())
+	rhRun(s, rhControllerDiscard())
 	if len(s.asked(1)) != 0 {
 		t.Errorf("the hand's owner is asked nothing: the controller chooses, got %d decisions (FR-MOD-001 §3)", len(s.asked(1)))
 	}
@@ -106,7 +106,7 @@ func TestFR_MOD_001_RevealedHandTimeoutTakesMostRecent(t *testing.T) {
 	s, insts := rhScene(t, "A", "B", "C")
 	s.script(0, Answer{Timeout: true})
 	s.script(1)
-	s.rhRun(rhControllerDiscard())
+	rhRun(s, rhControllerDiscard())
 	rhDiscardedFromOpponent(t, s, insts, insts[2], "a timeout takes the card most recently added to the opponent's hand, C (FR-MOD-001 §6, SVY-R50)")
 }
 
@@ -115,7 +115,7 @@ func TestFR_MOD_001_RevealedHandInvalidAnswerTakesMostRecent(t *testing.T) {
 	s, insts := rhScene(t, "A", "B", "C")
 	s.script(0, Answer{Picks: []int{7}})
 	s.script(1)
-	s.rhRun(rhControllerDiscard())
+	rhRun(s, rhControllerDiscard())
 	rhDiscardedFromOpponent(t, s, insts, insts[2], "an out-of-range pick falls back to the card most recently added to the opponent's hand, C (FR-MOD-001 §6, SVY-R50)")
 }
 
@@ -123,7 +123,7 @@ func TestFR_MOD_001_RevealedOneCardHandIsAsked(t *testing.T) {
 	s, insts := rhScene(t, "A")
 	s.script(0, Answer{Picks: []int{0}})
 	s.script(1)
-	s.rhRun(rhControllerDiscard())
+	rhRun(s, rhControllerDiscard())
 	asks := s.asked(0)
 	if len(asks) != 1 {
 		t.Fatalf("an inspection of a one-card opponent hand is still asked, got %d decisions (FR-MOD-001 §1, §3)", len(asks))
@@ -140,7 +140,7 @@ func TestFR_MOD_001_RevealedEmptyHandAsksNothing(t *testing.T) {
 	s.script(1)
 	drawStep := ability.Step{Op: ability.OpDraw, Subject: ability.SubjectController, Amount: ability.Value{N: 1}, IfDone: true}
 	hand0 := len(s.g.Players[0].Hand)
-	s.rhRun(rhControllerDiscard(), drawStep)
+	rhRun(s, rhControllerDiscard(), drawStep)
 	if len(s.asked(0))+len(s.asked(1)) != 0 {
 		t.Errorf("an empty hand asks no one, asked %d and %d (FR-MOD-001)", len(s.asked(0)), len(s.asked(1)))
 	}
@@ -167,7 +167,7 @@ func TestFR_MOD_001_RevealedHandDiscardFiresOwnersTrigger(t *testing.T) {
 		}
 		return Answer{Timeout: true}
 	})
-	s.rhRun(rhControllerDiscard())
+	rhRun(s, rhControllerDiscard())
 	if got := askedKind(s, 1, DecideOptional); len(got) != 1 {
 		t.Fatalf("Remnant's trigger is its owner's: player 1 is asked its \"you may\" once, got %d (FR-TRG-002)", len(got))
 	}

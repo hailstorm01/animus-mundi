@@ -13,20 +13,6 @@ import (
 // is always a legal target of its own trigger, so a case with no other legal
 // unit asks nothing (the Single-Option Fast-Path, FR-TGT-003).
 
-// crOneQuestion returns the one DecideTarget question put to player 0.
-func crOneQuestion(t *testing.T, s *scene) Decision {
-	t.Helper()
-	asked := s.asked(0)
-	if len(asked) != 1 {
-		t.Fatalf("one chosen target is one question: asked %d times (FR-TGT-001)", len(asked))
-	}
-	d := asked[0]
-	if d.Kind != DecideTarget || d.Player != 0 || d.Min != 1 || d.Max != 1 {
-		t.Errorf("the question is a mandatory single DecideTarget for the deploying player: %+v", d)
-	}
-	return d
-}
-
 func TestCard_ConscriptRifles_EntersReservesAsTwoTwo(t *testing.T) {
 	// Covers: FR-TRN-003, FR-SET-004
 	s := newScene(t)

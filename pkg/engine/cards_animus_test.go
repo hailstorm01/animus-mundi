@@ -545,15 +545,6 @@ func TestCard_DespoilerWorm_FaceDownCopyDoesNotMakeOpponentDraw(t *testing.T) {
 
 // --- Stormfront of Ideals and Unceasing Tide: self-relocating death triggers ---
 
-func inDiscardPile(p *Player, inst *Instance) bool {
-	for _, d := range p.Discard {
-		if d == inst {
-			return true
-		}
-	}
-	return false
-}
-
 // bottomOfDeck reports whether inst is the last card of p's deck.
 func bottomOfDeck(p *Player, inst *Instance) bool {
 	return len(p.Deck) > 0 && p.Deck[len(p.Deck)-1] == inst
@@ -1217,16 +1208,6 @@ func TestCard_CraterfallAncient_AttackThenLethalRetaliationFiresBothTriggers(t *
 // target is chosen when the trigger is placed, and FR-TGT-003 checks it again
 // when the trigger resolves. SVY-R16: a timeout picks the first legal option
 // in fixed order. Heal is FR-KWD-002d.
-
-const shambler = "Animoceps Shambler"
-
-// putShambler puts a Readied real Animoceps Shambler for p into zone z with
-// the given damage. It sets state and asserts nothing.
-func putShambler(s *scene, p PlayerID, z Zone, damage int) *Asset {
-	a := s.put(p, z, s.card(shambler))
-	a.Damage = damage
-	return a
-}
 
 // putDamaged puts a Readied vanilla unit for p into zone z with the given
 // damage. It sets state and asserts nothing.

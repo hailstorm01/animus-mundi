@@ -19,21 +19,6 @@ import (
 // cards go there. Cards are synthetic. Player 0 enacts a Maneuver with no targets
 // whose steps are the look and then a Scratch 1, which takes the deck's new top.
 
-// ltFilter is "a unit costing 3 or less".
-var ltFilter = ability.Filter{Kinds: ability.KindUnit, Stat: ability.StatRequisition, AtMost: 3}
-
-// ltEligible is an eligible unit: Requisition cost 3, printing both zones.
-func ltEligible(name string) *Card {
-	c := unit(name, 2, 2, ability.Keywords{})
-	c.ReqCost = 3
-	return c
-}
-
-// ltOther is a card no ltFilter look can deploy: a Maneuver.
-func ltOther(name string) *Card {
-	return maneuver(name, 0, 0, ability.Effect{})
-}
-
 // ltLook is a look at amount cards whose parts are deploy for free (up to
 // upTo, each meeting ltFilter) and the bottom.
 func ltLook(amount, upTo int) ability.Step {
@@ -55,67 +40,6 @@ func ltScene(t *testing.T, amount, upTo int, cards []*Card, mid []ability.Step, 
 	s.script(0, answers...)
 	s.do(enactAction(man))
 	return s, insts
-}
-
-func ltLooks(s *scene) []Decision {
-	var out []Decision
-	for _, d := range s.asked(0) {
-		if d.Kind == DecideLook {
-			out = append(out, d)
-		}
-	}
-	return out
-}
-
-// ltDeck is player 0's deck as indexes into insts, top first.
-func ltDeck(s *scene, insts []*Instance) []int {
-	var out []int
-	for _, d := range s.g.Players[0].Deck {
-		out = append(out, slices.Index(insts, d))
-	}
-	return out
-}
-
-// ltWantDeck checks the deck's top-first order, as indexes into insts.
-func ltWantDeck(t *testing.T, s *scene, insts []*Instance, why string, want ...int) {
-	t.Helper()
-	if got := ltDeck(s, insts); !slices.Equal(got, want) {
-		t.Errorf("deck top first (indexes of the listed cards) = %v, want %v: %s", got, want, why)
-	}
-}
-
-// ltAsset is the battlefield asset a card instance became, or nil.
-func ltAsset(s *scene, inst *Instance) *Asset {
-	for _, a := range s.g.Assets() {
-		if a.Inst == inst {
-			return a
-		}
-	}
-	return nil
-}
-
-func ltOneLook(t *testing.T, s *scene, looked, wantOptions int) Decision {
-	t.Helper()
-	looks := ltLooks(s)
-	if len(looks) != 1 {
-		t.Fatalf("player 0 is asked one DecideLook, got %d (FR-MOD-001 4)", len(looks))
-	}
-	d := looks[0]
-	if d.Player != 0 || d.Min != looked || d.Max != looked || !d.Hidden || len(d.Options) != wantOptions ||
-		len(d.Parts) != 2 || d.Parts[0].Label != "Deploy for free" || d.Parts[1].Label != "Bottom of your deck" {
-		t.Fatalf("one hidden partition of the %d looked cards into Deploy for free and Bottom of your deck, %d options: %+v (FR-MOD-001 4)", looked, wantOptions, d)
-	}
-	return d
-}
-
-// ltLookEvent is the recorded decision of the DecideLook, or nil.
-func ltLookEvent(s *scene) *DecisionRecord {
-	for _, e := range eventsOfKind(s.g.Log, "decision") {
-		if e.Decision != nil && e.Decision.Kind == DecideLook.String() {
-			return e.Decision
-		}
-	}
-	return nil
 }
 
 func TestFR_MOD_001_LookTopTimeoutDeploysNothingKeepsOrderSeen(t *testing.T) {
