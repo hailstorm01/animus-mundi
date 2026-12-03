@@ -2,6 +2,8 @@ package rules
 
 import (
 	"fmt"
+	"io/fs"
+	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -15,7 +17,7 @@ var (
 	testNameRegex = regexp.MustCompile(`^func (TestFR_([A-Z]{3})_(\d{3}[a-z]?)\w*)\(`)
 	coversRegex   = regexp.MustCompile(`^// Covers: (.+)$`)
 
-	// EngineDir holds the executable rules and their scenario tests.
+	// EngineDir holds the executable rules and their scenario tests, subfolders included.
 	EngineDir = filepath.Join("pkg", "engine")
 )
 
@@ -26,7 +28,8 @@ type Coverage struct {
 	Problems []string
 }
 
-// Analyze reads FRD 01 and the engine's TestFR_* scenario tests.
+// Analyze reads FRD 01 and the TestFR_* scenario tests in every _test.go file
+// under EngineDir, subfolders included.
 func Analyze(repoRoot string) (*Coverage, error) {
 	defined, subsumed, err := frdRequirements(filepath.Join(repoRoot, specdoc.FRDDir, specdoc.RulesFRD))
 	if err != nil {
@@ -40,13 +43,32 @@ func Analyze(repoRoot string) (*Coverage, error) {
 	}
 	sort.Strings(cov.Active)
 
-	files, err := filepath.Glob(filepath.Join(repoRoot, EngineDir, "*_test.go"))
-	if err != nil {
+	engineRoot := filepath.Join(repoRoot, EngineDir)
+	var files []string
+	if _, err := os.Stat(engineRoot); err == nil {
+		err = filepath.WalkDir(engineRoot, func(path string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if d.IsDir() || !strings.HasSuffix(path, "_test.go") {
+				return nil
+			}
+			rel, err := filepath.Rel(engineRoot, path)
+			if err != nil {
+				return err
+			}
+			files = append(files, filepath.ToSlash(rel))
+			return nil
+		})
+		if err != nil {
+			return nil, err
+		}
+	} else if !os.IsNotExist(err) {
 		return nil, err
 	}
 	sort.Strings(files)
-	for _, f := range files {
-		lines, err := specdoc.ReadLines(f)
+	for _, rel := range files {
+		lines, err := specdoc.ReadLines(filepath.Join(engineRoot, filepath.FromSlash(rel)))
 		if err != nil {
 			return nil, err
 		}
@@ -65,7 +87,7 @@ func Analyze(repoRoot string) (*Coverage, error) {
 				}
 				continue
 			}
-			where := fmt.Sprintf("%s:%d", filepath.Base(f), i+1)
+			where := fmt.Sprintf("%s:%d", rel, i+1)
 			for _, id := range append([]string{fmt.Sprintf("FR-%s-%s", m[2], m[3])}, covers...) {
 				switch {
 				case !defined[id]:

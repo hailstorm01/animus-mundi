@@ -4,7 +4,7 @@ title: "The rules linter reads every engine test file, and the fences know the n
 kind: harness
 tier: flash
 wave: D.1
-status: ready
+status: review
 branch: m3/autoloop-wave-d.1/T-0366-linters-know-test-layout
 depends_on: [T-0365]
 claims: [func:rules.Analyze, table:fences.allowedImports]
@@ -58,10 +58,17 @@ Turn each case into a test, committed first as `test(T-0366): …`; cases 1, 2, 
 - This task file (status and Log)
 
 ## Done When
-- [ ] `go test ./pkg/toolchain/linter/rules/ ./pkg/toolchain/linter/fences/` passes
-- [ ] `go run ./cmd/cardtown lint rules` prints `59 of 62 active FRD 01 requirements have a TestFR_* scenario test.`
-- [ ] `go run ./cmd/cardtown lint fences` passes
-- [ ] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
+- [x] `go test ./pkg/toolchain/linter/rules/ ./pkg/toolchain/linter/fences/` passes
+- [x] `go run ./cmd/cardtown lint rules` prints `59 of 62 active FRD 01 requirements have a TestFR_* scenario test.`
+- [x] `go run ./cmd/cardtown lint fences` passes
+- [x] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
 
 ## Log
 - 2026-12-03 lead-architect (wave D.1 run, session 2): Written from directive #209; `ready` (a harness task skips `tests`). Two details beyond the directive's text, with the same intent: case 6 (a problem in a subfolder names its path relative to `pkg/engine`, because `filepath.Base` alone would hide which package it is in) and case 16 (the card-name fence reaches `enginetest`, which the directive says "already covers"; one test pins it). No engine file changes, so no `sim-compare` (the sims don't read the linters).
+- 2026-12-03 kernel-engineer: Implemented T-0366, status `review`.
+  - Pre-implementation tests (`test(T-0366)` `ff7a385d`): added `setupRulesFixture` and `TestAnalyze_Case01`–`Case06` in `pkg/toolchain/linter/rules/rules_test.go` (Case 7 is covered by the existing `TestRulesLint` and checked via CLI below) and `TestFences_Case53`–`Case61` in `pkg/toolchain/linter/fences/fences_test.go` (cases 8–16), leaving all existing tests untouched. Confirmed before implementation that cases 1, 2, 6, 9 (`Case54`), 11 (`Case56`), 13 (`Case58`), and 14 (`Case59`) failed while regression guards 3, 4, 5, 7 (`TestRulesLint`), 8 (`Case53`), 10 (`Case55`), 12 (`Case57`), 15 (`Case60`), and 16 (`Case61`) passed.
+  - Implementation (`feat(linter)` `ca1abfe1`):
+    - `pkg/toolchain/linter/rules/rules.go`: replaced `filepath.Glob(<EngineDir>/*_test.go)` in `Analyze` with `filepath.WalkDir` over `<repoRoot>/<EngineDir>` (ignoring a missing `EngineDir` via `os.IsNotExist` to preserve `Glob`'s behavior when `pkg/engine` is absent in a fixture), collecting slash-separated paths relative to `EngineDir`, sorting them, and formatting problem locations as `<rel>:<line>` (`ruletests/x_test.go:3` in subfolders, `w_test.go:3` at top level). Updated `EngineDir` and `Analyze` doc comments to state that subfolders are read; `Reads` left unchanged.
+    - `pkg/toolchain/linter/fences/fences.go`: updated only `allowedImports` (`"pkg/engine"` appends `"pkg/engine/internal/access"`, preserving `TestFences_Case39_EngineImports`; added `"pkg/engine/internal/access": {}`, `"pkg/engine/enginetest": {"pkg/engine", "pkg/engine/ability", "pkg/engine/internal/access"}`, `"pkg/engine/ruletests": {}`, and `"pkg/engine/cardtests": {}`).
+  - Reuse: searched `pkg/toolchain` for `WalkDir`; `fences.goFilesUnder` is unexported and skips `_test.go`, so `rules.Analyze` follows its `os.Stat`/`os.IsNotExist` + `filepath.WalkDir` + `filepath.ToSlash(rel)` pattern directly and reuses `specdoc.ReadLines` and `specdoc.DefLineRegex`; tests reuse `setupFixtureRepo`, `writePkgFile`, `expectPass`, `expectFail`, and `steelRainSrc`.
+  - Verification: `go test -count=1 ./pkg/toolchain/linter/rules/ ./pkg/toolchain/linter/fences/` passed (exit 0); `go run ./cmd/cardtown lint rules` exited 0 and printed `59 of 62 active FRD 01 requirements have a TestFR_* scenario test.` and `Not yet executable: FR-ENT-102, FR-KWD-002p, FR-TRG-006`; `go run ./cmd/cardtown lint fences` exited 0 (`[PASS]`); `go tool task check` exited 0 (`fmt-check`, `vet`, all Go test packages, and `cardtown lint --all` `All executed checks PASSED!`).
