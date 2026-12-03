@@ -27,7 +27,7 @@ func regentChoose(s *scene, want *Asset) {
 		s.asks = map[PlayerID][]Decision{}
 	}
 	s.asks[0] = nil
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		for i, o := range d.Options {
 			if o.Ref == want.ID {
@@ -36,7 +36,7 @@ func regentChoose(s *scene, want *Asset) {
 		}
 		s.t.Errorf("the chosen asset %d is not among the options %v", want.ID, refs(d))
 		return Answer{Timeout: true}
-	}
+	})
 }
 
 func TestCard_IcewindRegent_ReturnsChosenOpposingUnit(t *testing.T) {

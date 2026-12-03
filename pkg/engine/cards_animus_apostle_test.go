@@ -49,7 +49,7 @@ func TestCard_InfestedApostle_MayKillItself(t *testing.T) {
 	v := s.put(1, ZoneMainTheater, unit("Victim", 0, 5, ability.Keywords{}))
 	// Say yes to "you may", then pick whichever allied unit is not Ally.
 	s.asks = map[PlayerID][]Decision{}
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		if d.Kind == DecideOptional {
 			return yes
@@ -60,7 +60,7 @@ func TestCard_InfestedApostle_MayKillItself(t *testing.T) {
 			}
 		}
 		return Answer{Timeout: true}
-	}
+	})
 	inst := deployApostle(s)
 	if got := len(s.asked(0)); got != 2 {
 		t.Fatalf("'you may' and the kill pick are asked, the lone opposing unit is chosen automatically: %d decisions (SVY-R14, FR-MOD-001)", got)

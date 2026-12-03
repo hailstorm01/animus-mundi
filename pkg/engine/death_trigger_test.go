@@ -168,11 +168,11 @@ func TestFR_TRG_004_DeathTriggersAreOrderedAfterTheSweepAndResolveWithoutTheirSo
 	handBefore := len(p.Hand)
 	var handAtAsk int
 	var aliveAtAsk bool
-	s.g.choosers[1] = func(_ *Game, _ Decision) Answer {
+	s.fx.SetChooser(1, func(_ *Game, _ Decision) Answer {
 		handAtAsk = len(p.Hand)
 		aliveAtAsk = s.alive(def)
 		return Answer{Picks: []int{0, 1}}
-	}
+	})
 	s.do(s.attack(att, def))
 	if aliveAtAsk {
 		t.Errorf("the sweep has completed before the death triggers are placed (FR-TRG-004): source still on the battlefield")

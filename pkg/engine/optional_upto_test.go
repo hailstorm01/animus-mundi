@@ -88,7 +88,7 @@ func TestFR_MOD_001_OptionalTriggerTimeoutNoChooserAndInvalidAnswerDecline(t *te
 		wantInvalid int
 	}{
 		{"timeout", func(a *arena) { a.s.scriptPlan(0, nil, []Answer{{Timeout: true}}) }, true, 0},
-		{"no chooser", func(a *arena) { a.s.g.choosers[0] = nil }, false, 0},
+		{"no chooser", func(a *arena) { a.s.fx.SetChooser(0, nil) }, false, 0},
 		{"out-of-range answer", func(a *arena) { a.s.scriptPlan(0, nil, []Answer{{Picks: []int{5}}}) }, true, 1},
 	} {
 		a := newArena(t, 1, attackTrig(true, []ability.Target{tgt(ability.AllegianceOpposing, ability.KindUnit, false)}, dmgTo(3, 0)))
@@ -325,7 +325,7 @@ func TestFR_MOD_001_UpToTimeoutAndNoChooserPickNone(t *testing.T) {
 		how     string
 	}{
 		{"timeout", func(a *arena) { a.s.scriptPlan(0, nil, nil, timeoutPick) }, "timeout"},
-		{"no chooser", func(a *arena) { a.s.g.choosers[0] = nil }, ""},
+		{"no chooser", func(a *arena) { a.s.fx.SetChooser(0, nil) }, ""},
 	} {
 		a := upToArena(t)
 		tc.install(a)

@@ -140,7 +140,7 @@ func (s *scene) ppScript(picks ...Answer) {
 	}
 	s.asks[0] = nil
 	next := 0
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		switch d.Kind {
 		case DecideOptional:
@@ -153,7 +153,7 @@ func (s *scene) ppScript(picks ...Answer) {
 			return picks[next-1]
 		}
 		return Answer{Picks: []int{0}}
-	}
+	})
 }
 
 // ppRefs returns the option refs in option order (unlike refs, which sorts).
@@ -205,7 +205,7 @@ func (s *scene) ptPlaceHook(fn func(asked int, it StackItem)) {
 			fn(len(s.asked(0)), *top)
 		}
 	}
-	s.g.obs = r
+	s.fx.SetObserver(r)
 }
 
 func ptLast(is []*Instance) *Instance {
@@ -229,10 +229,10 @@ func (s *scene) byKind(p PlayerID, fn func(d Decision) Answer) {
 		s.asks = map[PlayerID][]Decision{}
 	}
 	s.asks[p] = nil
-	s.g.choosers[p] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(p, func(_ *Game, d Decision) Answer {
 		s.asks[p] = append(s.asks[p], d)
 		return fn(d)
-	}
+	})
 }
 
 // yesAndTimeouts accepts every optional question and lets everything else

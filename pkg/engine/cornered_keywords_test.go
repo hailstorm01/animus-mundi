@@ -45,7 +45,7 @@ func snapKeywords(t *testing.T, s *scene, a *Asset) ability.Keywords {
 // option referring to victim, and a DecideOrder with the Aggressive keyword
 // item first (placed first, so it resolves last), then the rest.
 func pickTarget(s *scene, p PlayerID, victim *Asset) {
-	s.g.choosers[p] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(p, func(_ *Game, d Decision) Answer {
 		switch d.Kind {
 		case DecideTarget:
 			for i, o := range d.Options {
@@ -69,7 +69,7 @@ func pickTarget(s *scene, p PlayerID, victim *Asset) {
 		}
 		s.t.Errorf("unexpected decision %q", d.Prompt)
 		return Answer{Timeout: true}
-	}
+	})
 }
 
 // --- Allshan, Chainbreaker Revenant (SVY-R18) ---
@@ -302,8 +302,8 @@ func TestFR_ZON_005_FaceDownAssetHasNoCorneredKeyword(t *testing.T) {
 	t.Run("attack", func(t *testing.T) {
 		s := newScene(t)
 		c := corneredCard("Hidden", 1, 1, ability.WhileCornered{Keywords: ability.Keywords{Aggressive: 3, Resistant: 1}}, attackTrigger(scratchN(1)))
-		f := &Asset{ID: s.g.newID(), Inst: &Instance{ID: s.g.newID(), Card: c, Owner: 0}, Controller: 0, FaceDown: true}
-		s.g.placeOnBattlefield(f, ZoneMainTheater)
+		f := &Asset{ID: s.fx.NewID(), Inst: &Instance{ID: s.fx.NewID(), Card: c, Owner: 0}, Controller: 0, FaceDown: true}
+		s.fx.Place(f, ZoneMainTheater)
 		def := s.put(1, ZoneMainTheater, unit("Wall", 0, 20, ability.Keywords{}))
 		s.put(1, ZoneMainTheater, unit("Second Wall", 0, 20, ability.Keywords{}))
 		if got, want := s.g.Keywords(f), f.Printed().Keywords; !reflect.DeepEqual(got, want) {
@@ -318,8 +318,8 @@ func TestFR_ZON_005_FaceDownAssetHasNoCorneredKeyword(t *testing.T) {
 	t.Run("hit", func(t *testing.T) {
 		s := newScene(t)
 		c := corneredCard("Hidden", 1, 1, ability.WhileCornered{Keywords: ability.Keywords{Aggressive: 3, Resistant: 1}})
-		f := &Asset{ID: s.g.newID(), Inst: &Instance{ID: s.g.newID(), Card: c, Owner: 1}, Controller: 1, FaceDown: true}
-		s.g.placeOnBattlefield(f, ZoneMainTheater)
+		f := &Asset{ID: s.fx.NewID(), Inst: &Instance{ID: s.fx.NewID(), Card: c, Owner: 1}, Controller: 1, FaceDown: true}
+		s.fx.Place(f, ZoneMainTheater)
 		a := s.put(0, ZoneMainTheater, unit("Hitter", 1, 9, ability.Keywords{}))
 		s.put(0, ZoneMainTheater, unit("Ally", 0, 5, ability.Keywords{}))
 		s.do(s.attack(a, f))

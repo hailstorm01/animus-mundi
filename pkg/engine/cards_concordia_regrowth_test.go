@@ -18,7 +18,7 @@ func lrChoosePile(s *scene, target *Instance) {
 		s.asks = map[PlayerID][]Decision{}
 	}
 	s.asks[0] = nil
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		for i, o := range d.Options {
 			if o.Ref == target.ID {
@@ -27,7 +27,7 @@ func lrChoosePile(s *scene, target *Instance) {
 		}
 		s.t.Errorf("pile card %d is not offered in %q: %v", target.ID, d.Prompt, d.Options)
 		return Answer{Timeout: true}
-	}
+	})
 }
 
 func TestCard_LeylineRegrowth_ReturnsChosenUnitCardThenDraws(t *testing.T) {
@@ -147,8 +147,8 @@ func TestCard_LeylineRegrowth_TargetLeftThePileStillDraws(t *testing.T) {
 	moved := false
 	s.atPlace(nil, func() {
 		moved = true
-		if s.g.takeCard(chosen) {
-			s.g.putCard(chosen, ZoneDeck, true)
+		if s.fx.TakeCard(chosen) {
+			s.fx.PutCard(chosen, ZoneDeck, true)
 		}
 	})
 	s.do(enactAction(inst))

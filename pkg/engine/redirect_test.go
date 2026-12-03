@@ -243,12 +243,12 @@ func TestFR_REP_004_KillIsNotRedirected(t *testing.T) {
 	s := newScene(t)
 	red := s.put(0, ZoneMainTheater, redirector("Cloud", 9, ability.Keywords{}))
 	u := s.put(0, ZoneMainTheater, unit("Ward", 1, 5, ability.Keywords{}))
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		if d.Kind == DecideTarget {
 			return Answer{Picks: []int{0}}
 		}
 		return Answer{Timeout: true}
-	}
+	})
 	s.enactAlliedStep(killTarget())
 	if s.alive(u) {
 		t.Errorf("a kill is not damage, so the allied unit is destroyed (FR-REP-004 Stage 1 redirects damage only)")

@@ -1,6 +1,6 @@
 # Engine Struct & File Map
 
-- **Scope:** `pkg/engine`, `pkg/engine/ability`, `pkg/engine/cards` | **Source spec:** [FRD 01](../frd/01_Game_Rules_FRD.md) | **Design note:** [M2 Ability Model](m2-ability-model.md)
+- **Scope:** `pkg/engine`, `pkg/engine/ability`, `pkg/engine/cards`, `pkg/engine/internal/access` | **Source spec:** [FRD 01](../frd/01_Game_Rules_FRD.md) | **Design note:** [M2 Ability Model](m2-ability-model.md)
 
 This document maps every struct, interface, and function type across the executable rules kernel (`pkg/engine/...`), grouped by the `.go` file that defines it, together with the relationships between them.
 
@@ -15,6 +15,10 @@ This document maps every struct, interface, and function type across the executa
 flowchart TB
     subgraph setup_go["setup.go"]
         Config["Config"]
+    end
+
+    subgraph fixture_go["fixture.go"]
+        Fixture["Fixture"]
     end
 
     subgraph deck_go["deck.go"]
@@ -118,6 +122,7 @@ flowchart TB
     keywordDef -.->|"mutates/formats"| Keywords
 
     %% Core Game State relationships
+    Fixture -->|"g"| Game
     Game -->|"Players [2]*Player"| Player
     Game -->|"Theater []*Asset"| Asset
     Game -->|"Stack []*StackItem"| StackItem
@@ -278,6 +283,7 @@ Several files in `pkg/engine` define no structs (or only an enum) because they h
 | | [`cardload.go`](../../pkg/engine/cardload.go) | *(none)* | `LoadCards`, CSV parsing, attaching `cards.Defs`, `checkShapeReads` |
 | | [`deck.go`](../../pkg/engine/deck.go) | `DeckList` | `LoadDeck`, `ValidateDeck` |
 | | [`setup.go`](../../pkg/engine/setup.go) | `Config` | `NewGame` (HQ placement, first-player choice, draw 6, mulligan) |
+| | [`fixture.go`](../../pkg/engine/fixture.go) | `Fixture` | Test setup without the rules, opened with `access.Key` (ADR 0011): `NewID`, `Place`, `Remove`, `Move`, `TakeCard`, `PutCard`, `Chooser`, `SetChooser`, `SetObserver` |
 | **Turn & Zones** | [`turn.go`](../../pkg/engine/turn.go) | *(none)* | `beginTurn`, `endTurn` (Ready, Draw, Main, End 4a–4d) |
 | | [`zones.go`](../../pkg/engine/zones.go) | *(none)* | `deployCard`, `scratch`, `draw`, `discardFromHand`, `takeCard`, `putCard`, `pileCard` (a card by ID in a hand or discard pile), `leaveBattlefield`, `moveOnBattlefield` |
 | | [`resources.go`](../../pkg/engine/resources.go) | *(enum `Resource` only)* | `generate`, `convert`, `canYield`, `canPay`, `pay` |

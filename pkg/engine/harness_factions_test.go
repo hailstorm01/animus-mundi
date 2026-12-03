@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"animus-mundi/pkg/engine/internal/access"
 	"testing"
 )
 
@@ -62,7 +63,7 @@ func stormChoose(s *scene, pick func() *Asset) {
 		s.asks = map[PlayerID][]Decision{}
 	}
 	s.asks[0] = nil
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		want := pick()
 		for i, o := range d.Options {
@@ -72,13 +73,13 @@ func stormChoose(s *scene, pick func() *Asset) {
 		}
 		s.t.Errorf("the chosen asset is not among the options %v", refs(d))
 		return Answer{Timeout: true}
-	}
+	})
 }
 
 // stormKill removes a from the battlefield into its owner's discard pile.
 func stormKill(s *scene, a *Asset) {
-	s.g.removeFromBattlefield(a)
-	s.g.putCard(a.Inst, ZoneDiscard, false)
+	s.fx.Remove(a)
+	s.fx.PutCard(a.Inst, ZoneDiscard, false)
 }
 
 // hqScene starts a match like newScene, but with the named real
@@ -101,7 +102,7 @@ func hqScene(t *testing.T, hq0, hq1 string) *scene {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &scene{t: t, g: g}
+	return &scene{t: t, g: g, fx: g.Fixture(access.Key{})}
 }
 
 // wantSettled fails unless the stack is empty and the invariants hold.

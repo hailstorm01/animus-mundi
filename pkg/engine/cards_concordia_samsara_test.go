@@ -39,7 +39,7 @@ func smSetup(t *testing.T, target func(*smScene) *Asset, look Answer, cards ...*
 		want = target(sm)
 	}
 	s.asks = map[PlayerID][]Decision{}
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		switch d.Kind {
 		case DecideTarget:
@@ -55,7 +55,7 @@ func smSetup(t *testing.T, target func(*smScene) *Asset, look Answer, cards ...*
 		}
 		t.Errorf("unexpected decision %v: %q", d.Kind, d.Prompt)
 		return Answer{Timeout: true}
-	}
+	})
 	return sm, insts
 }
 

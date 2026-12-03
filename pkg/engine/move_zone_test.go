@@ -155,7 +155,7 @@ func TestFR_MOD_001_MovedUnitIsLastInItsNewZone(t *testing.T) {
 	y := s.put(0, ZoneMainTheater, unit("Y", 1, 5, ability.Keywords{}))
 	x := s.put(0, ZoneReserves, unit("X", 1, 5, ability.Keywords{}))
 	z := s.put(0, ZoneMainTheater, unit("Z", 1, 5, ability.Keywords{}))
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer { return Answer{Timeout: true} }
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer { return Answer{Timeout: true} })
 	pick := func() ability.Step {
 		return ability.Step{Op: ability.OpKill, Subject: ability.SubjectPick,
 			Filter: ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, Zone: ability.ZoneMainTheater}}

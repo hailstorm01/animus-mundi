@@ -135,7 +135,7 @@ func TestFR_MOD_001_SearchTimeoutTakesTopCard(t *testing.T) {
 			if tc.chooser {
 				s.script(0, Answer{Timeout: true})
 			} else {
-				s.g.choosers[0] = nil
+				s.fx.SetChooser(0, nil)
 			}
 			s.do(activate(a, 0))
 			if !inHand(s.g.Players[0], insts[0]) {

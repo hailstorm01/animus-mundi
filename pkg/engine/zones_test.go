@@ -21,7 +21,7 @@ func snapPiles(g *Game) piles {
 }
 
 func loose(s *scene, p PlayerID) *Instance {
-	return &Instance{ID: s.g.newID(), Card: unit("Loose", 1, 1, ability.Keywords{}), Owner: p}
+	return &Instance{ID: s.fx.NewID(), Card: unit("Loose", 1, 1, ability.Keywords{}), Owner: p}
 }
 
 func samePiles(a, b piles) bool {
@@ -40,7 +40,7 @@ func TestPutCard_DeckTop(t *testing.T) {
 	p := s.g.Players[0]
 	before := slices.Clone(p.Deck)
 	x := loose(s, 0)
-	s.g.putCard(x, ZoneDeck, false)
+	s.fx.PutCard(x, ZoneDeck, false)
 	if p.Deck[0] != x || !slices.Equal(p.Deck[1:], before) {
 		t.Errorf("deck top: x not first, or the others reordered")
 	}
@@ -51,7 +51,7 @@ func TestPutCard_DeckBottom(t *testing.T) {
 	p := s.g.Players[0]
 	before := slices.Clone(p.Deck)
 	x := loose(s, 0)
-	s.g.putCard(x, ZoneDeck, true)
+	s.fx.PutCard(x, ZoneDeck, true)
 	if p.Deck[len(p.Deck)-1] != x || !slices.Equal(p.Deck[:len(p.Deck)-1], before) {
 		t.Errorf("deck bottom: x not last, or the others reordered")
 	}
@@ -63,8 +63,8 @@ func TestPutCard_HandAndDiscardAddAtEnd(t *testing.T) {
 		p := s.g.Players[0]
 		hand, discard := slices.Clone(p.Hand), slices.Clone(p.Discard)
 		x, y := loose(s, 0), loose(s, 0)
-		s.g.putCard(x, ZoneHand, bottom)
-		s.g.putCard(y, ZoneDiscard, bottom)
+		s.fx.PutCard(x, ZoneHand, bottom)
+		s.fx.PutCard(y, ZoneDiscard, bottom)
 		if p.Hand[len(p.Hand)-1] != x || !slices.Equal(p.Hand[:len(hand)], hand) {
 			t.Errorf("bottom=%v: hand does not end with x", bottom)
 		}
@@ -79,7 +79,7 @@ func TestPutCard_OwnersPileWhenOtherPlayerActive(t *testing.T) {
 	s.g.Active = 1
 	before := snapPiles(s.g)
 	x := loose(s, 0)
-	s.g.putCard(x, ZoneHand, false)
+	s.fx.PutCard(x, ZoneHand, false)
 	after := snapPiles(s.g)
 	if after[0][1][len(after[0][1])-1] != x {
 		t.Errorf("x is not at the end of its owner's hand")
@@ -99,7 +99,7 @@ func TestTakeCard_FromEachPile(t *testing.T) {
 		src := *all[pile]
 		x := src[1]
 		want := slices.Clone(slices.DeleteFunc(slices.Clone(src), func(i *Instance) bool { return i == x }))
-		if !s.g.takeCard(x) {
+		if !s.fx.TakeCard(x) {
 			t.Errorf("%s: takeCard = false, want true", name)
 		}
 		for _, q := range all {
@@ -117,7 +117,7 @@ func TestTakeCard_InNoPile(t *testing.T) {
 	s := newScene(t)
 	a := s.put(0, ZoneReserves, unit("Soldier", 1, 1, ability.Keywords{}))
 	before := snapPiles(s.g)
-	if s.g.takeCard(a.Inst) {
+	if s.fx.TakeCard(a.Inst) {
 		t.Errorf("takeCard on a battlefield asset's instance = true, want false")
 	}
 	if !samePiles(before, snapPiles(s.g)) {
@@ -134,7 +134,7 @@ func TestPutCard_PanicsOnOtherZones(t *testing.T) {
 					t.Errorf("putCard to zone %v did not panic", z)
 				}
 			}()
-			s.g.putCard(loose(s, 0), z, false)
+			s.fx.PutCard(loose(s, 0), z, false)
 		}()
 	}
 }

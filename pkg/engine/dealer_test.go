@@ -105,7 +105,7 @@ func TestFR_TGT_003_DealerGoneBeforeResolutionDealsNothing(t *testing.T) {
 	}))
 	b.s.scriptModal(0, nil, nil, nil, pick(b.x), pick(b.y))
 	// After the Maneuver is placed and before it resolves, X leaves.
-	b.s.atPlace(func(e Event) bool { return e.Card == "Ambush" }, func() { b.s.g.removeFromBattlefield(b.x) })
+	b.s.atPlace(func(e Event) bool { return e.Card == "Ambush" }, func() { b.s.fx.Remove(b.x) })
 	b.s.onTop(0, vanilla("Top")...)
 	p := b.s.g.Players[0]
 	hand, deck := len(p.Hand), len(p.Deck)

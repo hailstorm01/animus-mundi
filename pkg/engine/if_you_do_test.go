@@ -82,13 +82,13 @@ func TestFR_TGT_001_UntargetedPickMayPickTheSource(t *testing.T) {
 	allies := ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit} // Other unset
 	// The chooser says yes to "you may" and picks the newest option, which is the source.
 	s.asks = map[PlayerID][]Decision{}
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		if d.Kind == DecideOptional {
 			return yes
 		}
 		return Answer{Picks: []int{len(d.Options) - 1}} // options are oldest first
-	}
+	})
 	s.iydDeploy(iydTrigger(true, iydOneOpp, iydPick(allies, 0), iydIfDone(dmgTo(2, 0))))
 	asks := s.asked(0)
 	if len(asks) != 2 || len(asks[1].Options) != 2 {

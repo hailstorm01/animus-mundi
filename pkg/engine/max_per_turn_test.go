@@ -121,7 +121,7 @@ func TestFR_TRN_001_AFizzledFiringStillUsesTheTurnsAllowance(t *testing.T) {
 	trig := limited(1, unbowed([]ability.Target{tgt(ability.AllegianceOpposing, ability.KindUnit, true)}, dmgTo(1, 0)))
 	def := s.put(1, ZoneMainTheater, bowed("Rager", 0, 9, ability.Keywords{}, trig))
 	first := true
-	s.g.choosers[1] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(1, func(_ *Game, d Decision) Answer {
 		if d.Kind == DecideOrder {
 			return Answer{}
 		}
@@ -133,14 +133,14 @@ func TestFR_TRN_001_AFizzledFiringStillUsesTheTurnsAllowance(t *testing.T) {
 		for i, o := range d.Options {
 			if o.Ref == want.ID {
 				if want == fragile {
-					s.g.removeFromBattlefield(fragile) // gone before resolution
+					s.fx.Remove(fragile) // gone before resolution
 				}
 				return Answer{Picks: []int{i}}
 			}
 		}
 		t.Errorf("wanted asset %d is not among the options of %q", want.ID, d.Prompt)
 		return Answer{Timeout: true}
-	}
+	})
 	s.do(s.attack(h[0], def))
 	if first {
 		t.Fatalf("precondition: the first firing asked for a target")

@@ -122,7 +122,7 @@ func TestFR_TGT_001_IfDiscardedTargetIsChosenOnPlacement(t *testing.T) {
 	s, insts, man, a := ifdScene(t, []*Card{ifdUnit("U"), ltOther("M")}, ifdLook, ifdGate(ifdManeuverGate))
 	b := s.put(1, ZoneMainTheater, unit("Target B", 1, 3, ability.Keywords{}))
 	s.asks = map[PlayerID][]Decision{}
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		if d.Kind == DecideTarget {
 			for i, o := range d.Options {
@@ -134,7 +134,7 @@ func TestFR_TGT_001_IfDiscardedTargetIsChosenOnPlacement(t *testing.T) {
 			return Answer{Timeout: true}
 		}
 		return Answer{Picks: []int{0, 3}}
-	}
+	})
 	s.do(enactAction(man))
 	ti, li := -1, -1
 	for i, d := range s.asked(0) {
@@ -158,7 +158,7 @@ func TestFR_TGT_001_IfDiscardedTargetIsChosenOnPlacement(t *testing.T) {
 func TestFR_TGT_003_IfDiscardedTargetGoneTheLookStillResolves(t *testing.T) {
 	// Covers: FR-TGT-003, FR-TGT-001
 	s, insts, man, target := ifdScene(t, []*Card{ifdUnit("U"), ltOther("M")}, ifdLook, ifdGate(ifdManeuverGate))
-	s.atPlace(func(e Event) bool { return e.Card == "Gated Look" }, func() { s.g.removeFromBattlefield(target) })
+	s.atPlace(func(e Event) bool { return e.Card == "Gated Look" }, func() { s.fx.Remove(target) })
 	s.script(0, Answer{Picks: []int{0, 3}})
 	s.do(enactAction(man))
 	if s.alive(target) {

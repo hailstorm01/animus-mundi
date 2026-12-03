@@ -12,7 +12,7 @@ import (
 // and picks target (if set) for any target question.
 func (s *scene) midStack(mutate func(), target *Asset) {
 	s.t.Helper()
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		switch d.Kind {
 		case DecideOptional:
 			mutate()
@@ -34,7 +34,7 @@ func (s *scene) midStack(mutate func(), target *Asset) {
 		}
 		s.t.Errorf("unexpected %v decision %q", d.Kind, d.Prompt)
 		return Answer{Timeout: true}
-	}
+	})
 }
 
 func mayDraw() ability.Trigger { return attackTrig(true, nil, drawN(1)) }

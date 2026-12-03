@@ -135,11 +135,11 @@ func TestFR_CBT_002_CombatKillTriggerFiresWhenTheAttackerDiesInTheSameSweep(t *t
 	s.script(1)
 	type seen struct{ att, def bool }
 	var placed []seen
-	s.g.obs = &recorder{onEvent: func(e Event) {
+	s.fx.SetObserver(&recorder{onEvent: func(e Event) {
 		if e.Kind == EventPlace && e.Source == att.ID {
 			placed = append(placed, seen{s.alive(att), s.alive(def)})
 		}
-	}}
+	}})
 	s.do(s.attack(att, def))
 	if s.alive(att) || s.alive(def) {
 		t.Fatalf("precondition: the attacker and the defender destroy each other")

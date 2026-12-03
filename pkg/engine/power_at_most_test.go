@@ -68,7 +68,7 @@ func TestFR_TGT_003_PowerAtMostTargetCheckedAgainOnResolution(t *testing.T) {
 	// The chooser picks A, then A gains +1 power (effective 4) before the
 	// effect resolves.
 	s.asks = map[PlayerID][]Decision{}
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		for i, o := range d.Options {
 			if o.Ref == a.ID {
@@ -78,7 +78,7 @@ func TestFR_TGT_003_PowerAtMostTargetCheckedAgainOnResolution(t *testing.T) {
 		}
 		s.t.Errorf("A (power 3) is a legal target on placement: %+v", d.Options)
 		return Answer{Timeout: true}
-	}
+	})
 	s.iydDeploy(iydTrigger(false, []ability.Target{slot}, armorStep(1, 0)))
 	if len(s.asked(0)) == 0 {
 		t.Fatalf("precondition: the target was chosen on placement")

@@ -114,7 +114,7 @@ func TestFR_TGT_003_ExhaustedTargetReadiedBeforeResolutionIsSkipped(t *testing.T
 			chosen.Exhausted = false
 		}
 	}
-	s.g.obs = r
+	s.fx.SetObserver(r)
 	s.do(enactAction(inst))
 	if chosen.Exhausted {
 		t.Fatalf("setup: the chosen asset should have been readied at the Maneuver's placement")

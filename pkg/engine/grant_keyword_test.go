@@ -247,8 +247,8 @@ func TestFR_TGT_003_LaterStepWithoutTheDeployDoesNothing(t *testing.T) {
 		moved := false
 		s.atPlace(nil, func() {
 			moved = true
-			if s.g.takeCard(inst) {
-				s.g.putCard(inst, ZoneHand, false)
+			if s.fx.TakeCard(inst) {
+				s.fx.PutCard(inst, ZoneHand, false)
 			}
 		})
 		from := len(s.g.Log)

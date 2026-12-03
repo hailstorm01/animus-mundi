@@ -18,7 +18,7 @@ func TestFR_TRG_004_DeployTriggerResolvesAfterCardIsOnBattlefield(t *testing.T) 
 	handBefore := len(p.Hand)
 	var sawSource bool
 	var handAtAsk int
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		for _, a := range p.Reserves {
 			if a.ID == d.Options[0].Ref {
 				sawSource = true
@@ -26,7 +26,7 @@ func TestFR_TRG_004_DeployTriggerResolvesAfterCardIsOnBattlefield(t *testing.T) 
 		}
 		handAtAsk = len(p.Hand)
 		return Answer{Timeout: true}
-	}
+	})
 	s.deployFromHand(0, trigUnit("Source", deployTrigger(drawN(1)), deployTrigger(scratchN(1))))
 	if !sawSource {
 		t.Errorf("triggers are ordered after the deploy resolved, with the source asset already on the battlefield (FR-TRG-004)")

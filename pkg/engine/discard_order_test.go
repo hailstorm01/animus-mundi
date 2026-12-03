@@ -30,7 +30,7 @@ func dcScript(s *scene, hand []*Instance, timeoutHand bool, target any) {
 		s.t.Errorf("no option referring to %d among the options of %q", ref, d.Prompt)
 		return -1
 	}
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		switch d.Kind {
 		case DecideHand:
@@ -55,7 +55,7 @@ func dcScript(s *scene, hand []*Instance, timeoutHand bool, target any) {
 			}
 		}
 		return Answer{Timeout: true}
-	}
+	})
 }
 
 // discardTargetScene gives player 0 the Maneuver "As an additional cost,

@@ -99,7 +99,7 @@ func TestFR_LAY_003_PlacedCorneredTriggerResolvesAfterTheCountsChange(t *testing
 		targetedAttack([]ability.Target{tgt(ability.AllegianceOpposing, ability.KindUnit, true)}, dmgTo(99, 0))))
 	def := s.put(1, ZoneMainTheater, wall("Wall"))
 	victim := s.put(1, ZoneMainTheater, unit("Victim", 0, 1, ability.Keywords{}))
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		switch d.Kind {
 		case DecideOrder:
 			return Answer{Picks: []int{0, 1}}
@@ -112,7 +112,7 @@ func TestFR_LAY_003_PlacedCorneredTriggerResolvesAfterTheCountsChange(t *testing
 		}
 		t.Errorf("unexpected decision %q", d.Prompt)
 		return Answer{Timeout: true}
-	}
+	})
 	s.do(s.attack(att, def))
 	if s.alive(victim) {
 		t.Fatalf("precondition: the kill trigger resolves first and removes the victim")
@@ -202,12 +202,12 @@ func TestFR_LAY_001_NegativeModifyStatClampsPowerAtZero(t *testing.T) {
 	att := s.put(0, ZoneMainTheater, striker("Raider", 1, 9, ability.Keywords{},
 		targetedAttack([]ability.Target{tgt(ability.AllegianceOpposing, ability.KindUnit, true)}, modifyTarget(-5, 0))))
 	def := s.put(1, ZoneMainTheater, unit("Guard", 2, 10, ability.Keywords{}))
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		if d.Kind == DecideTarget {
 			return Answer{Picks: []int{0}}
 		}
 		return Answer{Timeout: true}
-	}
+	})
 	s.do(s.attack(att, def))
 	if p := s.g.Power(def); p != 0 {
 		t.Errorf("2 power with -5 until end of turn: Power = %d, want 0 (Power clamps at 0, FR-LAY-001)", p)

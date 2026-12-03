@@ -19,7 +19,7 @@ func recordPlaced(s *scene) *[]StackItem {
 			items = append(items, *s.g.Stack[len(s.g.Stack)-1])
 		}
 	}
-	s.g.obs = r
+	s.fx.SetObserver(r)
 	return &items
 }
 

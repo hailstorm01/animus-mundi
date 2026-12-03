@@ -47,7 +47,7 @@ func lwScript(s *scene, looks ...[]string) {
 	}
 	s.asks[0] = nil
 	n := 0
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		if d.Kind != DecideLook {
 			return Answer{Picks: []int{0}}
@@ -76,7 +76,7 @@ func lwScript(s *scene, looks ...[]string) {
 			}
 		}
 		return Answer{Picks: picks}
-	}
+	})
 }
 
 // lwPlay sets player 0's deck to exactly cards (first on top), gives player 0

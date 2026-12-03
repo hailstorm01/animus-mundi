@@ -1274,7 +1274,7 @@ func pincerChoose(s *scene, first []*Asset, second *Asset) {
 		}
 		return 0, false
 	}
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		if d.Kind != DecideTarget {
 			s.t.Errorf("unexpected %v decision %q", d.Kind, d.Prompt)
@@ -1304,7 +1304,7 @@ func pincerChoose(s *scene, first []*Asset, second *Asset) {
 			return Answer{Timeout: true}
 		}
 		return Answer{Picks: []int{i}}
-	}
+	})
 }
 
 // pincerOffers returns the Ref sets of the two target decisions asked of seat 0.

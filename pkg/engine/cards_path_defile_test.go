@@ -69,13 +69,13 @@ func TestCard_BlindDefile_TwoDefilesBothAccepted(t *testing.T) {
 	s.script(0)
 	// Answer by decision kind, so the test does not pin when the order is asked.
 	var kinds []DecisionKind
-	s.g.choosers[1] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(1, func(_ *Game, d Decision) Answer {
 		kinds = append(kinds, d.Kind)
 		if d.Kind == DecideOrder {
 			return Answer{Picks: []int{0, 1}}
 		}
 		return yes
-	}
+	})
 	s.do(s.attack(att, s.g.Players[1].HQ))
 	order := 0
 	for _, k := range kinds {

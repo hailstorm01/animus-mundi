@@ -116,7 +116,7 @@ func TestFR_ZON_004_AnotherCopyInDiscardIsNeverMoved(t *testing.T) {
 		s.script(0)
 		s.script(1, Answer{Picks: picks})
 		card := twoSelfMovers()
-		other := &Instance{ID: s.g.newID(), Card: card, Owner: 1}
+		other := &Instance{ID: s.fx.NewID(), Card: card, Owner: 1}
 		s.g.Players[1].Discard = append(s.g.Players[1].Discard, other)
 		inst := killOnP1(s, card)
 		p := s.g.Players[1]
@@ -133,7 +133,7 @@ func TestFR_ZON_004_SingleTriggerMovesOnlyTheDeadInstanceNotASameNamedCopy(t *te
 	// The copy was in the discard pile first; the trigger must not pick it.
 	s := newScene(t)
 	card := mortal("Tide", 1, 1, killedTrigger(returnSelf()))
-	other := &Instance{ID: s.g.newID(), Card: card, Owner: 1}
+	other := &Instance{ID: s.fx.NewID(), Card: card, Owner: 1}
 	s.g.Players[1].Discard = append(s.g.Players[1].Discard, other)
 	inst := killOnP1(s, card)
 	p := s.g.Players[1]

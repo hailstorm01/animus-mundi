@@ -94,7 +94,7 @@ func TestFR_TRG_003_MultiTargetTriggersFallBackToSourcePositionNotPickOrder(t *t
 	if older.ID >= newer.ID {
 		t.Fatalf("setup: the Main Theater unit must be older (lower ID)")
 	}
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		if d.Kind != DecideTarget {
 			return Answer{Timeout: true}
 		}
@@ -107,7 +107,7 @@ func TestFR_TRG_003_MultiTargetTriggersFallBackToSourcePositionNotPickOrder(t *t
 			}
 		}
 		return Answer{Picks: picks}
-	}
+	})
 	two := ability.Target{Filter: ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, Scratch: ability.ScratchExcluded, Other: true}, UpTo: 2}
 	c := unit("Pinger", 1, 9, ability.Keywords{})
 	c.DeployZones = []Zone{ZoneReserves}

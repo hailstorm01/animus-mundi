@@ -578,8 +578,8 @@ func selfRelocKilled(s *scene, name string, ownTurn, faceDown bool) *Instance {
 func stolenKilled(s *scene, name string) *Instance {
 	s.t.Helper()
 	c := s.card(name)
-	a := &Asset{ID: s.g.newID(), Inst: &Instance{ID: s.g.newID(), Card: c, Owner: 0}, Controller: 1, Armor: c.Keywords.Armor}
-	s.g.placeOnBattlefield(a, ZoneMainTheater)
+	a := &Asset{ID: s.fx.NewID(), Inst: &Instance{ID: s.fx.NewID(), Card: c, Owner: 0}, Controller: 1, Armor: c.Keywords.Armor}
+	s.fx.Place(a, ZoneMainTheater)
 	hit := s.put(0, ZoneMainTheater, unit("Hitter", 20, 9, ability.Keywords{}))
 	s.do(s.attack(hit, a))
 	if s.alive(a) {

@@ -106,8 +106,8 @@ func TestFR_TGT_003_PileTargetThatLeftThePileIsIllegal(t *testing.T) {
 	s.ptPlaceHook(func(int, StackItem) {
 		// After placement and before resolution, the chosen card leaves the pile.
 		if inDiscardPile(s.g.Players[0], a) {
-			s.g.takeCard(a)
-			s.g.putCard(a, ZoneDeck, true)
+			s.fx.TakeCard(a)
+			s.fx.PutCard(a, ZoneDeck, true)
 		}
 	})
 	slots := []ability.Target{ptSlot(0), ppOppHQ[0]}
@@ -130,8 +130,8 @@ func TestFR_TGT_003_PileTargetUpToNKeepsTheCardsStillInThePile(t *testing.T) {
 	s.script(0, Answer{Picks: []int{0, 1}})
 	s.ptPlaceHook(func(int, StackItem) {
 		if inDiscardPile(s.g.Players[0], a) {
-			s.g.takeCard(a)
-			s.g.putCard(a, ZoneDeck, true)
+			s.fx.TakeCard(a)
+			s.fx.PutCard(a, ZoneDeck, true)
 		}
 	})
 	s.iydDeploy(iydTrigger(false, []ability.Target{ptSlot(2)}, ptStep(ability.OpReturnToHand, 0)))
@@ -195,10 +195,10 @@ func TestFR_MOD_001_PileTargetTimeoutChoosesTheTopCard(t *testing.T) {
 	insts := s.inDiscard(0, unit("A", 1, 1, ability.Keywords{}), unit("B", 1, 1, ability.Keywords{}), unit("C", 1, 1, ability.Keywords{}))
 	ia, ib, ic := insts[0], insts[1], insts[2]
 	p := s.g.Players[0]
-	s.g.takeCard(ib)
-	s.g.takeCard(ic)
-	s.g.putCard(ic, ZoneDiscard, false)
-	s.g.putCard(ib, ZoneDiscard, false)
+	s.fx.TakeCard(ib)
+	s.fx.TakeCard(ic)
+	s.fx.PutCard(ic, ZoneDiscard, false)
+	s.fx.PutCard(ib, ZoneDiscard, false)
 	if got := p.Discard; len(got) != 3 || got[0] != ia || got[1] != ic || got[2] != ib {
 		t.Fatalf("setup: the discard pile should be A, C, B from the bottom")
 	}

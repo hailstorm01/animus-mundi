@@ -26,7 +26,7 @@ func scriptAnyOf(s *scene, p PlayerID, order []int, want ...*Asset) {
 		s.asks = map[PlayerID][]Decision{}
 	}
 	s.asks[p] = nil
-	s.g.choosers[p] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(p, func(_ *Game, d Decision) Answer {
 		s.asks[p] = append(s.asks[p], d)
 		if d.Kind == DecideOrder {
 			return Answer{Picks: order}
@@ -40,7 +40,7 @@ func scriptAnyOf(s *scene, p PlayerID, order []int, want ...*Asset) {
 		}
 		s.t.Errorf("none of the wanted assets is among the options of %q", d.Prompt)
 		return Answer{Timeout: true}
-	}
+	})
 }
 
 // --- SVY-R10: the power is read when the step resolves ---

@@ -134,7 +134,8 @@
 //     an ability's filter, and a continuous ability's filter read from its
 //     source (matchesFromSource). effects.go: running a resolved ability's steps.
 //     freedeploy.go: free deploys. look.go: the look at the top cards of a deck,
-//     one partition (ADR 0010).
+//     one partition (ADR 0010). fixture.go: Fixture, the setup handle that tests
+//     open with access.Key (ADR 0011).
 //   - state.go: core state types and lookups, the one lookup of a source that
 //     may have left the battlefield (sourceAsset: the asset, or its last-known
 //     record), and exhausting an asset. card.go: card types, and which of them

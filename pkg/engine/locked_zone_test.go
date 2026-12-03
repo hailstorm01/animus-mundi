@@ -18,7 +18,7 @@ func TestFR_TGT_001_MoveLocksMainTheater(t *testing.T) {
 	// Covers: SVY-R45
 	s := newScene(t)
 	w := s.put(0, ZoneReserves, moveWatcher("Watcher"))
-	s.g.moveOnBattlefield(w, ZoneMainTheater)
+	s.fx.Move(w, ZoneMainTheater)
 	items := flushedItems(s)
 	if len(items) != 1 {
 		t.Fatalf("expected the move trigger placed once, got %d items", len(items))
@@ -30,7 +30,7 @@ func TestFR_TGT_001_MoveLocksOwnReserves(t *testing.T) {
 	// Covers: SVY-R45, FR-ZON-001
 	s := newScene(t)
 	w := s.put(1, ZoneMainTheater, moveWatcher("Watcher"))
-	s.g.moveOnBattlefield(w, ZoneReserves)
+	s.fx.Move(w, ZoneReserves)
 	items := flushedItems(s)
 	if len(items) != 1 {
 		t.Fatalf("expected the move trigger placed once, got %d items", len(items))
@@ -42,8 +42,8 @@ func TestFR_TGT_001_EachMoveLocksItsDestination(t *testing.T) {
 	// Covers: SVY-R45
 	s := newScene(t)
 	w := s.put(0, ZoneReserves, moveWatcher("Watcher"))
-	s.g.moveOnBattlefield(w, ZoneMainTheater)
-	s.g.moveOnBattlefield(w, ZoneReserves)
+	s.fx.Move(w, ZoneMainTheater)
+	s.fx.Move(w, ZoneReserves)
 	items := flushedItems(s)
 	if len(items) != 2 {
 		t.Fatalf("expected one trigger per move, got %d items", len(items))
@@ -73,7 +73,7 @@ func TestFR_TGT_001_LockedZoneOutlivesSource(t *testing.T) {
 	t.Run("source leaves before the flush", func(t *testing.T) {
 		s := newScene(t)
 		w := s.put(0, ZoneReserves, moveWatcher("Watcher"))
-		s.g.moveOnBattlefield(w, ZoneMainTheater)
+		s.fx.Move(w, ZoneMainTheater)
 		s.g.leaveBattlefield(w, s.g.effectiveState(w))
 		items := flushedItems(s)
 		if len(items) != 1 {
@@ -84,7 +84,7 @@ func TestFR_TGT_001_LockedZoneOutlivesSource(t *testing.T) {
 	t.Run("source moves again after the flush", func(t *testing.T) {
 		s := newScene(t)
 		w := s.put(0, ZoneReserves, moveWatcher("Watcher"))
-		s.g.moveOnBattlefield(w, ZoneMainTheater)
+		s.fx.Move(w, ZoneMainTheater)
 		items := flushedItems(s)
 		if len(items) != 1 {
 			t.Fatalf("expected the move trigger placed once, got %d items", len(items))
@@ -97,7 +97,7 @@ func TestFR_TGT_001_LockedZoneOutlivesSource(t *testing.T) {
 func TestFR_TGT_001_NoLockWithoutMove(t *testing.T) {
 	s := newScene(t)
 	c := striker("Deployer", 1, 5, ability.Keywords{}, ability.Trigger{Hook: ability.HookDeploy, Effect: ability.Effect{Steps: []ability.Step{scratchN(1)}}})
-	inst := &Instance{ID: s.g.newID(), Card: c, Owner: 0}
+	inst := &Instance{ID: s.fx.NewID(), Card: c, Owner: 0}
 	s.g.deployCard(inst, 0, ZoneMainTheater)
 	items := flushedItems(s)
 	if len(items) != 1 {

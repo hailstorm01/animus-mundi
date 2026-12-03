@@ -16,7 +16,7 @@ func isChoose(s *scene, targets ...*Instance) {
 		s.asks = map[PlayerID][]Decision{}
 	}
 	s.asks[0] = nil
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		picks := []int{}
 		for _, target := range targets {
@@ -34,7 +34,7 @@ func isChoose(s *scene, targets ...*Instance) {
 			}
 		}
 		return Answer{Picks: picks}
-	}
+	})
 }
 
 // isEntered lists the cards in the player's hand that were not in it in before.
@@ -236,8 +236,8 @@ func TestCard_InspiredSalvage_OneTargetLeftThePileTheOtherStillReturns(t *testin
 	moved := false
 	s.atPlace(nil, func() {
 		moved = true
-		if s.g.takeCard(leaves) {
-			s.g.putCard(leaves, ZoneDeck, true)
+		if s.fx.TakeCard(leaves) {
+			s.fx.PutCard(leaves, ZoneDeck, true)
 		}
 	})
 	s.do(enactAction(inst))
