@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"reflect"
 	"testing"
 
@@ -23,16 +25,16 @@ func sporeAlliedUnits() ability.Filter {
 	return ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit}
 }
 
-func sporeNoReplace(t *testing.T, s *scene) {
+func sporeNoReplace(t *testing.T, s *Scene) {
 	t.Helper()
-	if n := len(eventsOfKind(s.g.Log, EventReplace)); n != 0 {
+	if n := len(EventsOfKind(s.G.Log, EventReplace)); n != 0 {
 		t.Errorf("the damage target is outside the Cloud's filter, so no replace event; got %d (FR-REP-004 Stage 1)", n)
 	}
 }
 
 func TestCard_AnimocepsSporeCloud_PrintedStats(t *testing.T) {
-	s := newScene(t)
-	c := s.card(sporeCloudName)
+	s := NewScene(t)
+	c := s.Card(sporeCloudName)
 	if c.Type != TypeStructure || c.Faction != "ANIMUS" {
 		t.Errorf("an Animus Structure, got type %v faction %q", c.Type, c.Faction)
 	}
@@ -58,13 +60,13 @@ func TestCard_AnimocepsSporeCloud_PrintedStats(t *testing.T) {
 
 // Covers: FR-REP-001
 func TestCard_AnimocepsSporeCloud_EffectDamageToAlliedUnitLandsOnTheCloud(t *testing.T) {
-	s := newScene(t)
-	cloud := s.put(0, ZoneMainTheater, s.card(sporeCloudName))
-	u := s.put(0, ZoneMainTheater, unit("Ward", 1, 5, ability.Keywords{}))
-	s.enactWith(nil, allDamage(3, sporeAlliedUnits()))
-	s.wantDamage(u, 0)
-	s.wantDamage(cloud, 3)
-	reps := eventsOfKind(s.g.Log, EventReplace)
+	s := NewScene(t)
+	cloud := s.Put(0, ZoneMainTheater, s.Card(sporeCloudName))
+	u := s.Put(0, ZoneMainTheater, Unit("Ward", 1, 5, ability.Keywords{}))
+	s.EnactWith(nil, AllDamage(3, sporeAlliedUnits()))
+	s.WantDamage(u, 0)
+	s.WantDamage(cloud, 3)
+	reps := EventsOfKind(s.G.Log, EventReplace)
 	if len(reps) != 1 || reps[0].Source != cloud.ID || reps[0].Target != u.ID {
 		t.Fatalf("want one replace event from the Cloud (%d) for the unit (%d), got %+v (FR-REP-004 Stage 1)", cloud.ID, u.ID, reps)
 	}
@@ -72,81 +74,81 @@ func TestCard_AnimocepsSporeCloud_EffectDamageToAlliedUnitLandsOnTheCloud(t *tes
 
 // Covers: FR-REP-004
 func TestCard_AnimocepsSporeCloud_CombatHitOnAlliedDefenderLandsOnTheCloud(t *testing.T) {
-	s := newScene(t)
-	cloud := s.put(1, ZoneMainTheater, s.card(sporeCloudName))
-	def := s.put(1, ZoneMainTheater, unit("Ward", 2, 5, ability.Keywords{}))
-	att := s.put(0, ZoneMainTheater, unit("Attacker", 4, 10, ability.Keywords{}))
-	s.do(s.attack(att, def))
-	s.wantDamage(cloud, 4)
-	s.wantDamage(def, 0)
-	s.wantDamage(att, 2) // the defender's retaliation is its own instance, and the attacker is not the Cloud's ally
+	s := NewScene(t)
+	cloud := s.Put(1, ZoneMainTheater, s.Card(sporeCloudName))
+	def := s.Put(1, ZoneMainTheater, Unit("Ward", 2, 5, ability.Keywords{}))
+	att := s.Put(0, ZoneMainTheater, Unit("Attacker", 4, 10, ability.Keywords{}))
+	s.Do(s.Attack(att, def))
+	s.WantDamage(cloud, 4)
+	s.WantDamage(def, 0)
+	s.WantDamage(att, 2) // the defender's retaliation is its own instance, and the attacker is not the Cloud's ally
 }
 
 // Covers: FR-REP-004
 func TestCard_AnimocepsSporeCloud_UnitInAnotherZoneIsNotCovered(t *testing.T) {
-	s := newScene(t)
-	cloud := s.put(0, ZoneMainTheater, s.card(sporeCloudName))
-	u := s.put(0, ZoneReserves, unit("Reserve Ward", 1, 5, ability.Keywords{}))
-	s.enactWith(nil, allDamage(2, sporeAlliedUnits()))
-	s.wantDamage(u, 2)
-	s.wantDamage(cloud, 0)
+	s := NewScene(t)
+	cloud := s.Put(0, ZoneMainTheater, s.Card(sporeCloudName))
+	u := s.Put(0, ZoneReserves, Unit("Reserve Ward", 1, 5, ability.Keywords{}))
+	s.EnactWith(nil, AllDamage(2, sporeAlliedUnits()))
+	s.WantDamage(u, 2)
+	s.WantDamage(cloud, 0)
 	sporeNoReplace(t, s)
 }
 
 func TestCard_AnimocepsSporeCloud_EnemyUnitsAreNotCovered(t *testing.T) {
-	s := newScene(t)
-	cloud := s.put(0, ZoneMainTheater, s.card(sporeCloudName))
-	foe := s.put(1, ZoneMainTheater, unit("Foe", 1, 5, ability.Keywords{}))
-	s.enactWith(nil, allDamage(2, ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindUnit}))
-	s.wantDamage(foe, 2)
-	s.wantDamage(cloud, 0)
+	s := NewScene(t)
+	cloud := s.Put(0, ZoneMainTheater, s.Card(sporeCloudName))
+	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 1, 5, ability.Keywords{}))
+	s.EnactWith(nil, AllDamage(2, ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindUnit}))
+	s.WantDamage(foe, 2)
+	s.WantDamage(cloud, 0)
 	sporeNoReplace(t, s)
 }
 
 func TestCard_AnimocepsSporeCloud_AlliedStructuresAreNotCovered(t *testing.T) {
-	s := newScene(t)
-	cloud := s.put(0, ZoneMainTheater, s.card(sporeCloudName))
-	wall := s.put(0, ZoneMainTheater, structure("Wall", 0, 5, ability.Keywords{}))
-	s.enactWith(nil, allDamage(2, ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindStructure}))
-	s.wantDamage(wall, 2)
-	s.wantDamage(cloud, 2) // its own damage as a structure, nothing redirected onto it
+	s := NewScene(t)
+	cloud := s.Put(0, ZoneMainTheater, s.Card(sporeCloudName))
+	wall := s.Put(0, ZoneMainTheater, Structure("Wall", 0, 5, ability.Keywords{}))
+	s.EnactWith(nil, AllDamage(2, ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindStructure}))
+	s.WantDamage(wall, 2)
+	s.WantDamage(cloud, 2) // its own damage as a structure, nothing redirected onto it
 	sporeNoReplace(t, s)
 }
 
 // Covers: FR-REP-001
 func TestCard_AnimocepsSporeCloud_TwoCloudsTheUnitsControllerChooses(t *testing.T) {
-	s := newScene(t)
-	a := s.put(1, ZoneMainTheater, s.card(sporeCloudName))
-	b := s.put(1, ZoneMainTheater, s.card(sporeCloudName))
-	u := s.put(1, ZoneMainTheater, unit("Ward", 1, 5, ability.Keywords{}))
-	s.script(1, Answer{Picks: []int{1}})
-	s.enactWith(nil, allDamage(3, ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindUnit}))
-	if n := len(replacementAsks(s, 0)); n != 0 {
+	s := NewScene(t)
+	a := s.Put(1, ZoneMainTheater, s.Card(sporeCloudName))
+	b := s.Put(1, ZoneMainTheater, s.Card(sporeCloudName))
+	u := s.Put(1, ZoneMainTheater, Unit("Ward", 1, 5, ability.Keywords{}))
+	s.Script(1, Answer{Picks: []int{1}})
+	s.EnactWith(nil, AllDamage(3, ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindUnit}))
+	if n := len(ReplacementAsks(s, 0)); n != 0 {
 		t.Errorf("player 0 (the damage's source) was asked %d replacement questions, want 0 (SVY-R23: the affected asset's controller chooses)", n)
 	}
-	asks := replacementAsks(s, 1)
+	asks := ReplacementAsks(s, 1)
 	if len(asks) != 1 {
 		t.Fatalf("player 1 was asked %d replacement questions, want 1 (FR-REP-001, SVY-R23)", len(asks))
 	}
-	wantOffered(t, asks[0], a.ID, b.ID)
-	s.wantDamage(b, 3)
-	s.wantDamage(a, 0)
-	s.wantDamage(u, 0)
+	WantOffered(t, asks[0], a.ID, b.ID)
+	s.WantDamage(b, 3)
+	s.WantDamage(a, 0)
+	s.WantDamage(u, 0)
 }
 
 // Covers: FR-REP-004
 func TestCard_AnimocepsSporeCloud_FaceDownCloudRedirectsNothing(t *testing.T) {
-	s := newScene(t)
-	down := s.putScratch(0)
-	down.Inst.Card = s.card(sporeCloudName)
-	s.moveTo(down, ZoneMainTheater)
-	horror := unit("Horror", 1, 5, ability.Keywords{})
+	s := NewScene(t)
+	down := s.PutScratch(0)
+	down.Inst.Card = s.Card(sporeCloudName)
+	s.MoveTo(down, ZoneMainTheater)
+	horror := Unit("Horror", 1, 5, ability.Keywords{})
 	horror.Subtypes = []string{"Horror"}
-	u := s.put(0, ZoneMainTheater, horror)
+	u := s.Put(0, ZoneMainTheater, horror)
 	f := sporeAlliedUnits()
 	f.Subtypes = []string{"Horror"}
-	s.enactWith(nil, allDamage(2, f))
-	s.wantDamage(u, 2)
-	s.wantDamage(down, 0)
+	s.EnactWith(nil, AllDamage(2, f))
+	s.WantDamage(u, 2)
+	s.WantDamage(down, 0)
 	sporeNoReplace(t, s)
 }

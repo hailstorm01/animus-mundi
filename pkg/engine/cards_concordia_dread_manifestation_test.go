@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -19,29 +21,29 @@ const dreadName = "Dread Manifestation"
 // opposing defender. Player 0 also has an allied unit in the Main Theater;
 // player 1 has a unit in the Main Theater and one in Reserves.
 type dreadKill struct {
-	s                        *scene
+	s                        *Scene
 	dread, ally, foe, foeRes *Asset
 	defender                 *Asset
 }
 
 func newDreadKill(t *testing.T) *dreadKill {
-	s := newScene(t)
+	s := NewScene(t)
 	k := &dreadKill{s: s}
-	k.dread = s.put(0, ZoneMainTheater, s.card(dreadName))
-	k.ally = s.put(0, ZoneMainTheater, unit("Ally", 1, 5, ability.Keywords{}))
-	k.foe = s.put(1, ZoneMainTheater, unit("Foe", 4, 9, ability.Keywords{}))
-	k.foeRes = s.put(1, ZoneReserves, unit("FoeReserves", 4, 9, ability.Keywords{}))
-	k.defender = s.put(1, ZoneMainTheater, unit("Defender", 2, 7, ability.Keywords{}))
+	k.dread = s.Put(0, ZoneMainTheater, s.Card(dreadName))
+	k.ally = s.Put(0, ZoneMainTheater, Unit("Ally", 1, 5, ability.Keywords{}))
+	k.foe = s.Put(1, ZoneMainTheater, Unit("Foe", 4, 9, ability.Keywords{}))
+	k.foeRes = s.Put(1, ZoneReserves, Unit("FoeReserves", 4, 9, ability.Keywords{}))
+	k.defender = s.Put(1, ZoneMainTheater, Unit("Defender", 2, 7, ability.Keywords{}))
 	return k
 }
 
 func TestCard_DreadManifestation_DeploysToTheMainTheaterAsSevenEight(t *testing.T) {
 	// Covers: FR-TRN-003
-	s := newScene(t)
-	c := s.card(dreadName)
-	s.deployPaid(0, c, ZoneMainTheater, 7, 0)
-	a := assetOf(s.g, c)
-	if a == nil || a.Zone != ZoneMainTheater || a.Controller != 0 || !inAssets(s.g.Theater, a) {
+	s := NewScene(t)
+	c := s.Card(dreadName)
+	s.DeployPaid(0, c, ZoneMainTheater, 7, 0)
+	a := AssetOf(s.G, c)
+	if a == nil || a.Zone != ZoneMainTheater || a.Controller != 0 || !InAssets(s.G.Theater, a) {
 		t.Fatalf("the Manifestation is in the Main Theater after deploying (FR-TRN-003)")
 	}
 	if p := a.Printed(); p.Power != 7 || p.Health != 8 || p.Type != TypeUnit {
@@ -50,29 +52,29 @@ func TestCard_DreadManifestation_DeploysToTheMainTheaterAsSevenEight(t *testing.
 	if a.Exhausted {
 		t.Errorf("a newly deployed unit enters Readied (FR-SET-004)")
 	}
-	if p := s.g.Players[0]; p.Req != 0 || p.Tac != 0 {
+	if p := s.G.Players[0]; p.Req != 0 || p.Tac != 0 {
 		t.Errorf("the pool is empty after paying R7 T0: R%d T%d (FR-TRN-003)", p.Req, p.Tac)
 	}
 
-	s2 := newScene(t)
-	c2 := s2.card(dreadName)
-	inst2 := s2.givePaid(0, c2, 7, 0)
-	s2.reject(Action{Kind: ActDeploy, Player: 0, Card: inst2.ID, Zone: ZoneReserves})
-	if !inHand(s2.g.Players[0], inst2) || assetOf(s2.g, c2) != nil {
+	s2 := NewScene(t)
+	c2 := s2.Card(dreadName)
+	inst2 := s2.GivePaid(0, c2, 7, 0)
+	s2.Reject(Action{Kind: ActDeploy, Player: 0, Card: inst2.ID, Zone: ZoneReserves})
+	if !InHand(s2.G.Players[0], inst2) || AssetOf(s2.G, c2) != nil {
 		t.Errorf("deploying the Manifestation to Reserves is rejected and the card stays in hand (FR-TRN-003)")
 	}
 }
 
 func TestCard_DreadManifestation_OpposingUnitsInTheSameZoneHaveMinusTwoPower(t *testing.T) {
 	// Covers: FR-LAY-001, SVY-R44, FR-TGT-001
-	s := newScene(t)
-	d := s.put(0, ZoneMainTheater, s.card(dreadName))
-	big := s.put(1, ZoneMainTheater, unit("Big", 5, 5, ability.Keywords{}))
-	small := s.put(1, ZoneMainTheater, unit("Small", 1, 5, ability.Keywords{}))
-	res := s.put(1, ZoneReserves, unit("Res", 5, 5, ability.Keywords{}))
-	str := s.put(1, ZoneMainTheater, structure("Wall", 5, 5, ability.Keywords{}))
-	own := s.put(0, ZoneMainTheater, unit("Own", 5, 5, ability.Keywords{}))
-	hq := s.g.Players[1].HQ
+	s := NewScene(t)
+	d := s.Put(0, ZoneMainTheater, s.Card(dreadName))
+	big := s.Put(1, ZoneMainTheater, Unit("Big", 5, 5, ability.Keywords{}))
+	small := s.Put(1, ZoneMainTheater, Unit("Small", 1, 5, ability.Keywords{}))
+	res := s.Put(1, ZoneReserves, Unit("Res", 5, 5, ability.Keywords{}))
+	str := s.Put(1, ZoneMainTheater, Structure("Wall", 5, 5, ability.Keywords{}))
+	own := s.Put(0, ZoneMainTheater, Unit("Own", 5, 5, ability.Keywords{}))
+	hq := s.G.Players[1].HQ
 	hqPower := hq.Printed().Power
 	for _, c := range []struct {
 		a    *Asset
@@ -87,18 +89,18 @@ func TestCard_DreadManifestation_OpposingUnitsInTheSameZoneHaveMinusTwoPower(t *
 		{own, 5, "an allied unit is not opposing"},
 		{d, 7, "the Manifestation itself keeps its power"},
 	} {
-		if got := s.g.Power(c.a); got != c.want {
+		if got := s.G.Power(c.a); got != c.want {
 			t.Errorf("%s: got power %d, want %d", c.why, got, c.want)
 		}
 	}
 
-	s2 := newScene(t)
-	s2.put(0, ZoneReserves, s2.card(dreadName))
-	mainFoe := s2.put(1, ZoneMainTheater, unit("MainFoe", 5, 5, ability.Keywords{}))
-	resFoe := s2.put(1, ZoneReserves, unit("ResFoe", 5, 5, ability.Keywords{}))
-	ownRes := s2.put(0, ZoneReserves, unit("OwnRes", 5, 5, ability.Keywords{}))
+	s2 := NewScene(t)
+	s2.Put(0, ZoneReserves, s2.Card(dreadName))
+	mainFoe := s2.Put(1, ZoneMainTheater, Unit("MainFoe", 5, 5, ability.Keywords{}))
+	resFoe := s2.Put(1, ZoneReserves, Unit("ResFoe", 5, 5, ability.Keywords{}))
+	ownRes := s2.Put(0, ZoneReserves, Unit("OwnRes", 5, 5, ability.Keywords{}))
 	for _, a := range []*Asset{mainFoe, resFoe, ownRes} {
-		if got := s2.g.Power(a); got != 5 {
+		if got := s2.G.Power(a); got != 5 {
 			t.Errorf("%s: with the Manifestation in player 0's Reserves no unit shares its zone, so power stays 5, got %d (SVY-R44, FR-ZON-002)", a, got)
 		}
 	}
@@ -106,45 +108,45 @@ func TestCard_DreadManifestation_OpposingUnitsInTheSameZoneHaveMinusTwoPower(t *
 
 func TestCard_DreadManifestation_DefenderRetaliatesAtMinusTwo(t *testing.T) {
 	// Covers: FR-CBT-002, FR-LAY-001
-	s := newScene(t)
-	d := s.put(0, ZoneMainTheater, s.card(dreadName))
-	def := s.put(1, ZoneMainTheater, unit("Hitter", 9, 3, ability.Keywords{}))
-	s.scriptPlan(0, nil, []Answer{no})
-	s.do(s.attack(d, def))
-	if s.alive(def) {
+	s := NewScene(t)
+	d := s.Put(0, ZoneMainTheater, s.Card(dreadName))
+	def := s.Put(1, ZoneMainTheater, Unit("Hitter", 9, 3, ability.Keywords{}))
+	s.ScriptPlan(0, nil, []Answer{No})
+	s.Do(s.Attack(d, def))
+	if s.Alive(def) {
 		t.Fatalf("precondition: the 7 damage destroys the 3-health defender")
 	}
-	if !s.alive(d) {
+	if !s.Alive(d) {
 		t.Fatalf("the Manifestation survives: the defender's power is 9-2 = 7 against 8 health (FR-LAY-001)")
 	}
-	s.wantDamage(d, 7)
+	s.WantDamage(d, 7)
 }
 
 func TestCard_DreadManifestation_KillMovesAChosenOpposingUnitToItsControllersReserves(t *testing.T) {
 	// Covers: FR-CBT-002, FR-ZON-002, SVY-R65, SVY-R9
 	k := newDreadKill(t)
 	s := k.s
-	s.scriptPlan(0, nil, []Answer{yes}, pick(k.foe))
-	s.script(1)
-	s.do(s.attack(k.dread, k.defender))
-	if s.alive(k.defender) {
+	s.ScriptPlan(0, nil, []Answer{Yes}, Pick(k.foe))
+	s.Script(1)
+	s.Do(s.Attack(k.dread, k.defender))
+	if s.Alive(k.defender) {
 		t.Fatalf("precondition: the defender is destroyed")
 	}
-	asked := s.asked(0)
+	asked := s.Asked(0)
 	if len(asked) != 2 || asked[0].Kind != DecideOptional || asked[1].Kind != DecideTarget {
-		t.Fatalf("player 0 is asked the optional, then the target (SVY-R9): got %v", kindsOf(asked))
+		t.Fatalf("player 0 is asked the optional, then the target (SVY-R9): got %v", KindsOf(asked))
 	}
-	wantOptions(t, asked[1], "chosen unit in the Main Theater: the Manifestation and both Main Theater units, not the Reserves unit or the destroyed defender", k.dread, k.ally, k.foe)
-	if k.foe.Zone != ZoneReserves || !inAssets(s.g.Players[1].Reserves, k.foe) || inAssets(s.g.Players[0].Reserves, k.foe) {
+	WantOptions(t, asked[1], "chosen unit in the Main Theater: the Manifestation and both Main Theater units, not the Reserves unit or the destroyed defender", k.dread, k.ally, k.foe)
+	if k.foe.Zone != ZoneReserves || !InAssets(s.G.Players[1].Reserves, k.foe) || InAssets(s.G.Players[0].Reserves, k.foe) {
 		t.Errorf("the chosen unit is in its controller's (player 1's) Reserves (FR-ZON-002, SVY-R65)")
 	}
-	if got := s.g.Power(k.foe); got != 4 {
+	if got := s.G.Power(k.foe); got != 4 {
 		t.Errorf("in Reserves the unit is no longer in the Manifestation's zone, so its power is 4 again, got %d", got)
 	}
 	if k.dread.Zone != ZoneMainTheater || k.ally.Zone != ZoneMainTheater {
 		t.Errorf("the Manifestation and player 0's unit stay in the Main Theater")
 	}
-	if n := len(s.asked(1)); n != 0 {
+	if n := len(s.Asked(1)); n != 0 {
 		t.Errorf("player 1 is asked nothing, got %d decisions", n)
 	}
 }
@@ -153,33 +155,33 @@ func TestCard_DreadManifestation_MayMoveItselfToReserves(t *testing.T) {
 	// Covers: FR-CBT-002, SVY-R44
 	k := newDreadKill(t)
 	s := k.s
-	s.scriptPlan(0, nil, []Answer{yes}, pick(k.dread))
-	s.do(s.attack(k.dread, k.defender))
-	if k.dread.Zone != ZoneReserves || !inAssets(s.g.Players[0].Reserves, k.dread) || inAssets(s.g.Theater, k.dread) {
+	s.ScriptPlan(0, nil, []Answer{Yes}, Pick(k.dread))
+	s.Do(s.Attack(k.dread, k.defender))
+	if k.dread.Zone != ZoneReserves || !InAssets(s.G.Players[0].Reserves, k.dread) || InAssets(s.G.Theater, k.dread) {
 		t.Fatalf("the Manifestation moved itself to player 0's Reserves (FR-ZON-002)")
 	}
 	if !k.dread.Exhausted {
 		t.Errorf("the Manifestation is still Exhausted from its attack (FR-ZON-004)")
 	}
-	if got := s.g.Power(k.foe); got != 4 {
+	if got := s.G.Power(k.foe); got != 4 {
 		t.Errorf("the aura reads its source's current zone: the Manifestation in Reserves shares no zone with the Main Theater unit, power 4, got %d (SVY-R44)", got)
 	}
 }
 
 func TestCard_DreadManifestation_DeclinedOrTimedOutMovesNothing(t *testing.T) {
 	// Covers: SVY-R9, FR-MOD-001
-	for name, ans := range map[string]Answer{"declined": no, "timed out": {Timeout: true}} {
+	for name, ans := range map[string]Answer{"declined": No, "timed out": {Timeout: true}} {
 		k := newDreadKill(t)
 		s := k.s
-		s.script(0, ans)
-		s.do(s.attack(k.dread, k.defender))
-		if s.alive(k.defender) {
+		s.Script(0, ans)
+		s.Do(s.Attack(k.dread, k.defender))
+		if s.Alive(k.defender) {
 			t.Fatalf("%s: precondition: the defender is destroyed", name)
 		}
-		if n := len(s.asked(0)); n != 1 {
+		if n := len(s.Asked(0)); n != 1 {
 			t.Errorf("%s: player 0 is asked exactly the optional, got %d decisions (SVY-R9)", name, n)
 		}
-		if n := len(eventsOfKind(s.g.Log, EventMove)); n != 0 {
+		if n := len(EventsOfKind(s.G.Log, EventMove)); n != 0 {
 			t.Errorf("%s: no unit moves, got %d move events", name, n)
 		}
 	}
@@ -187,19 +189,19 @@ func TestCard_DreadManifestation_DeclinedOrTimedOutMovesNothing(t *testing.T) {
 
 func TestCard_DreadManifestation_KillingAStructureDoesNotTrigger(t *testing.T) {
 	// Covers: FR-CBT-002
-	s := newScene(t)
-	d := s.put(0, ZoneMainTheater, s.card(dreadName))
-	wall := s.put(1, ZoneMainTheater, structure("Wall", 0, 5, ability.Keywords{}))
-	s.put(1, ZoneMainTheater, unit("Foe", 4, 9, ability.Keywords{}))
-	s.script(0)
-	s.do(s.attack(d, wall))
-	if s.alive(wall) {
+	s := NewScene(t)
+	d := s.Put(0, ZoneMainTheater, s.Card(dreadName))
+	wall := s.Put(1, ZoneMainTheater, Structure("Wall", 0, 5, ability.Keywords{}))
+	s.Put(1, ZoneMainTheater, Unit("Foe", 4, 9, ability.Keywords{}))
+	s.Script(0)
+	s.Do(s.Attack(d, wall))
+	if s.Alive(wall) {
 		t.Fatalf("precondition: the structure is destroyed")
 	}
-	if n := len(s.asked(0)); n != 0 {
+	if n := len(s.Asked(0)); n != 0 {
 		t.Errorf("killing a structure is not killing a unit: player 0 is asked nothing, got %d decisions", n)
 	}
-	if n := len(eventsOfKind(s.g.Log, EventMove)); n != 0 {
+	if n := len(EventsOfKind(s.G.Log, EventMove)); n != 0 {
 		t.Errorf("no unit moves, got %d move events", n)
 	}
 }
@@ -207,36 +209,36 @@ func TestCard_DreadManifestation_KillingAStructureDoesNotTrigger(t *testing.T) {
 func TestCard_DreadManifestation_KilledInATradeStillMovesItsChosenUnit(t *testing.T) {
 	// Covers: SVY-R56, FR-ZON-004, FR-CBT-002
 	for _, own := range []bool{true, false} {
-		s := newScene(t)
-		d := s.put(0, ZoneMainTheater, s.card(dreadName))
-		ally := s.put(0, ZoneMainTheater, unit("Ally", 1, 5, ability.Keywords{}))
-		foe := s.put(1, ZoneMainTheater, unit("Foe", 3, 9, ability.Keywords{}))
-		def := s.put(1, ZoneMainTheater, unit("Hitter", 10, 7, ability.Keywords{}))
+		s := NewScene(t)
+		d := s.Put(0, ZoneMainTheater, s.Card(dreadName))
+		ally := s.Put(0, ZoneMainTheater, Unit("Ally", 1, 5, ability.Keywords{}))
+		foe := s.Put(1, ZoneMainTheater, Unit("Foe", 3, 9, ability.Keywords{}))
+		def := s.Put(1, ZoneMainTheater, Unit("Hitter", 10, 7, ability.Keywords{}))
 		inst := d.Inst
 		chosen := foe
 		if own {
 			chosen = ally
 		}
-		s.scriptPlan(0, nil, []Answer{yes}, pick(chosen))
-		s.do(s.attack(d, def))
-		if s.alive(d) || s.alive(def) {
+		s.ScriptPlan(0, nil, []Answer{Yes}, Pick(chosen))
+		s.Do(s.Attack(d, def))
+		if s.Alive(d) || s.Alive(def) {
 			t.Fatalf("precondition: both are destroyed (the defender hits for 10-2 = 8)")
 		}
-		asked := s.asked(0)
+		asked := s.Asked(0)
 		if len(asked) != 2 {
 			t.Fatalf("own=%v: player 0, the last-known controller, is asked the optional and the target, got %d decisions (SVY-R56)", own, len(asked))
 		}
-		wantOptions(t, asked[1], "the target options are exactly the two survivors", ally, foe)
-		if own && (ally.Zone != ZoneReserves || !inAssets(s.g.Players[0].Reserves, ally)) {
+		WantOptions(t, asked[1], "the target options are exactly the two survivors", ally, foe)
+		if own && (ally.Zone != ZoneReserves || !InAssets(s.G.Players[0].Reserves, ally)) {
 			t.Errorf("the chosen allied unit is in player 0's Reserves (SVY-R56)")
 		}
-		if !own && (foe.Zone != ZoneReserves || !inAssets(s.g.Players[1].Reserves, foe)) {
+		if !own && (foe.Zone != ZoneReserves || !InAssets(s.G.Players[1].Reserves, foe)) {
 			t.Errorf("the chosen opposing unit is in player 1's Reserves (SVY-R56)")
 		}
-		if got := s.g.Power(foe); got != 3 {
+		if got := s.G.Power(foe); got != 3 {
 			t.Errorf("own=%v: with the Manifestation gone the opposing unit has power 3, got %d", own, got)
 		}
-		if !inDiscardPile(s.g.Players[0], inst) {
+		if !InDiscardPile(s.G.Players[0], inst) {
 			t.Errorf("own=%v: the Manifestation is in player 0's discard pile", own)
 		}
 	}

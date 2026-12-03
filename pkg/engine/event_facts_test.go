@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"fmt"
 	"strings"
 	"testing"
@@ -15,11 +17,11 @@ import (
 // Case 1: damage events carry the mitigation facts.
 func TestEventFacts_Case1_DamageFields(t *testing.T) {
 	// Power 3 into a Stalwart defender with Armor 2.
-	s := newScene(t)
-	att := s.put(0, ZoneMainTheater, unit("Att", 3, 9, ability.Keywords{}))
-	def := s.put(1, ZoneMainTheater, unit("Wall", 2, 9, ability.Keywords{Stalwart: true, Armor: 2}))
-	s.do(s.attack(att, def))
-	dmg := damageEvents(s.g.Log)
+	s := NewScene(t)
+	att := s.Put(0, ZoneMainTheater, Unit("Att", 3, 9, ability.Keywords{}))
+	def := s.Put(1, ZoneMainTheater, Unit("Wall", 2, 9, ability.Keywords{Stalwart: true, Armor: 2}))
+	s.Do(s.Attack(att, def))
+	dmg := DamageEvents(s.G.Log)
 	if len(dmg) != 2 {
 		t.Fatalf("got %d damage events, want 2", len(dmg))
 	}
@@ -32,7 +34,7 @@ func TestEventFacts_Case1_DamageFields(t *testing.T) {
 	}
 
 	// The combat event names both combatants and keeps its Detail.
-	combat := eventsOfKind(s.g.Log, "combat")
+	combat := EventsOfKind(s.G.Log, "combat")
 	if len(combat) != 1 {
 		t.Fatalf("got %d combat events, want 1", len(combat))
 	}
@@ -43,19 +45,19 @@ func TestEventFacts_Case1_DamageFields(t *testing.T) {
 	}
 
 	// Resistant -1 amplifies 0 raw damage to 1.
-	s = newScene(t)
-	zero := s.put(0, ZoneMainTheater, unit("Zero", 0, 9, ability.Keywords{}))
-	soft := s.put(1, ZoneMainTheater, unit("Soft", 0, 9, ability.Keywords{Resistant: -1}))
-	s.do(s.attack(zero, soft))
-	if d := damageEvents(s.g.Log)[0]; d.Target != soft.ID || d.Raw != 0 || !d.Combat || d.Amount != 1 {
+	s = NewScene(t)
+	zero := s.Put(0, ZoneMainTheater, Unit("Zero", 0, 9, ability.Keywords{}))
+	soft := s.Put(1, ZoneMainTheater, Unit("Soft", 0, 9, ability.Keywords{Resistant: -1}))
+	s.Do(s.Attack(zero, soft))
+	if d := DamageEvents(s.G.Log)[0]; d.Target != soft.ID || d.Raw != 0 || !d.Combat || d.Amount != 1 {
 		t.Errorf("amplified damage = %+v, want raw 0, combat, amount 1", d)
 	}
 
 	// Non-combat damage on a Stalwart target is not combat and not capped.
-	s = newScene(t)
-	wall := s.put(1, ZoneMainTheater, unit("Wall", 1, 9, ability.Keywords{Stalwart: true}))
-	src := s.deployTargeter(0, []ability.Target{tgt(ability.AllegianceOpposing, ability.KindUnit, false)}, dmgTo(3, 0))
-	dmg = damageEvents(s.g.Log)
+	s = NewScene(t)
+	wall := s.Put(1, ZoneMainTheater, Unit("Wall", 1, 9, ability.Keywords{Stalwart: true}))
+	src := s.DeployTargeter(0, []ability.Target{Tgt(ability.AllegianceOpposing, ability.KindUnit, false)}, DmgTo(3, 0))
+	dmg = DamageEvents(s.G.Log)
 	if len(dmg) != 1 {
 		t.Fatalf("got %d damage events, want 1", len(dmg))
 	}
@@ -84,15 +86,15 @@ func checkPlaceDetail(t *testing.T, e Event) {
 // Case 2: place events.
 func TestEventFacts_Case2_PlaceEvents(t *testing.T) {
 	// A Deploy: action, place, deploy.
-	s := newScene(t)
-	c := unit("Newcomer", 1, 1, ability.Keywords{})
-	inst := s.give(0, c)
-	s.do(Action{Kind: ActDeploy, Player: 0, Card: inst.ID, Zone: ZoneReserves})
-	i := indexOfKind(s.g.Log, "action")
-	if i < 0 || len(s.g.Log) < i+3 {
-		t.Fatalf("log too short: %d events", len(s.g.Log))
+	s := NewScene(t)
+	c := Unit("Newcomer", 1, 1, ability.Keywords{})
+	inst := s.Give(0, c)
+	s.Do(Action{Kind: ActDeploy, Player: 0, Card: inst.ID, Zone: ZoneReserves})
+	i := indexOfKind(s.G.Log, "action")
+	if i < 0 || len(s.G.Log) < i+3 {
+		t.Fatalf("log too short: %d events", len(s.G.Log))
 	}
-	a, p, d := s.g.Log[i], s.g.Log[i+1], s.g.Log[i+2]
+	a, p, d := s.G.Log[i], s.G.Log[i+1], s.G.Log[i+2]
 	if a.Kind != "action" || p.Kind != "place" || d.Kind != "deploy" {
 		t.Fatalf("kinds = %s, %s, %s; want action, place, deploy", a.Kind, p.Kind, d.Kind)
 	}
@@ -102,33 +104,33 @@ func TestEventFacts_Case2_PlaceEvents(t *testing.T) {
 	checkPlaceDetail(t, p)
 
 	// A two-slot targeted deploy trigger: two Target decisions, then one place.
-	s = newScene(t)
-	s.put(1, ZoneMainTheater, unit("Enemy 1", 1, 9, ability.Keywords{}))
-	s.put(1, ZoneMainTheater, unit("Enemy 2", 1, 9, ability.Keywords{}))
-	slot := tgt(ability.AllegianceOpposing, ability.KindUnit, false)
-	s.script(0, Answer{Picks: []int{0}}, Answer{Picks: []int{0}})
-	src := s.deployTargeter(0, []ability.Target{slot, slot}, dmgTo(1, 0), dmgTo(1, 1))
-	j := indexOfKind(s.g.Log, "deploy")
-	if j < 0 || len(s.g.Log) < j+4 {
-		t.Fatalf("log too short after the deploy: %d events", len(s.g.Log))
+	s = NewScene(t)
+	s.Put(1, ZoneMainTheater, Unit("Enemy 1", 1, 9, ability.Keywords{}))
+	s.Put(1, ZoneMainTheater, Unit("Enemy 2", 1, 9, ability.Keywords{}))
+	slot := Tgt(ability.AllegianceOpposing, ability.KindUnit, false)
+	s.Script(0, Answer{Picks: []int{0}}, Answer{Picks: []int{0}})
+	src := s.DeployTargeter(0, []ability.Target{slot, slot}, DmgTo(1, 0), DmgTo(1, 1))
+	j := indexOfKind(s.G.Log, "deploy")
+	if j < 0 || len(s.G.Log) < j+4 {
+		t.Fatalf("log too short after the deploy: %d events", len(s.G.Log))
 	}
 	for k := 1; k <= 2; k++ {
-		if e := s.g.Log[j+k]; e.Kind != "decision" || e.Decision == nil || e.Decision.Kind != "Target" {
+		if e := s.G.Log[j+k]; e.Kind != "decision" || e.Decision == nil || e.Decision.Kind != "Target" {
 			t.Fatalf("event after deploy +%d = %s, want a Target decision", k, e.Kind)
 		}
 	}
-	ab := s.g.Log[j+3]
+	ab := s.G.Log[j+3]
 	if ab.Kind != "place" || ab.Player != 0 || ab.Source != src.ID || ab.Card != "Source" || ab.Inst != src.Inst.ID {
 		t.Errorf("ability place = %+v, want player 0, source %d, card Source, inst %d", ab, src.ID, src.Inst.ID)
 	}
 	checkPlaceDetail(t, ab)
 
 	// An attack with an Aggressive attacker: Attack place, then Aggressive place at depth 2.
-	s = newScene(t)
-	raider := s.put(0, ZoneMainTheater, unit("Raider", 1, 9, ability.Keywords{Aggressive: 2}))
-	def := s.put(1, ZoneMainTheater, unit("Target", 1, 9, ability.Keywords{}))
-	s.do(s.attack(raider, def))
-	places := eventsOfKind(s.g.Log, "place")
+	s = NewScene(t)
+	raider := s.Put(0, ZoneMainTheater, Unit("Raider", 1, 9, ability.Keywords{Aggressive: 2}))
+	def := s.Put(1, ZoneMainTheater, Unit("Target", 1, 9, ability.Keywords{}))
+	s.Do(s.Attack(raider, def))
+	places := EventsOfKind(s.G.Log, "place")
 	if len(places) != 2 {
 		t.Fatalf("got %d place events, want 2", len(places))
 	}

@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"strings"
 	"testing"
 
@@ -18,18 +20,18 @@ var readyAllAllied = ability.Step{Op: ability.OpReady, Subject: ability.SubjectA
 	Filter: ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit}}
 
 func TestFR_KWD_002n_RegroupReadiesAnExhaustedAsset(t *testing.T) {
-	s := newScene(t)
-	a := s.put(0, ZoneMainTheater, unit("Tired", 2, 5, ability.Keywords{Armor: 1}))
+	s := NewScene(t)
+	a := s.Put(0, ZoneMainTheater, Unit("Tired", 2, 5, ability.Keywords{Armor: 1}))
 	a.Exhausted = true
 	a.Damage = 2
-	enactOn(s, ability.AllegianceAllied, readyStep)
-	if s.g.Asset(a.ID) != a {
+	EnactOn(s, ability.AllegianceAllied, readyStep)
+	if s.G.Asset(a.ID) != a {
 		t.Fatalf("the unit is not the same asset (FR-KWD-002n: it changes state, nothing else)")
 	}
 	if a.Exhausted {
 		t.Errorf("unit is Exhausted, want Readied (FR-KWD-002n: Exhausted to Readied)")
 	}
-	if a.Zone != ZoneMainTheater || !inAssets(s.g.Theater, a) {
+	if a.Zone != ZoneMainTheater || !InAssets(s.G.Theater, a) {
 		t.Errorf("unit left the Main Theater (a regroup does not move it)")
 	}
 	if a.Damage != 2 || a.Armor != 1 {
@@ -39,40 +41,40 @@ func TestFR_KWD_002n_RegroupReadiesAnExhaustedAsset(t *testing.T) {
 
 func TestFR_KWD_002n_ReadiedAssetMayBeChosenAndStaysReadied(t *testing.T) {
 	// Covers: SVY-R57, FR-TGT-001
-	s := newScene(t)
-	ready := s.put(0, ZoneMainTheater, unit("Fresh", 2, 5, ability.Keywords{}))
+	s := NewScene(t)
+	ready := s.Put(0, ZoneMainTheater, Unit("Fresh", 2, 5, ability.Keywords{}))
 	ready.Damage = 3
-	tired := s.put(0, ZoneMainTheater, unit("Tired", 2, 5, ability.Keywords{}))
+	tired := s.Put(0, ZoneMainTheater, Unit("Tired", 2, 5, ability.Keywords{}))
 	tired.Exhausted = true
 	var asked []Decision
-	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
+	s.Fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		asked = append(asked, d)
 		for i, o := range d.Options {
 			if o.Ref == ready.ID {
 				return Answer{Picks: []int{i}}
 			}
 		}
-		t.Errorf("the Readied unit was not offered: %v", refs(d))
+		t.Errorf("the Readied unit was not offered: %v", Refs(d))
 		return Answer{Timeout: true}
 	})
-	inst := s.give(0, maneuver("Regroup and Mend", 0, 0, ability.Effect{
-		Targets: []ability.Target{tgt(ability.AllegianceAllied, ability.KindUnit, false)},
+	inst := s.Give(0, Maneuver("Regroup and Mend", 0, 0, ability.Effect{
+		Targets: []ability.Target{Tgt(ability.AllegianceAllied, ability.KindUnit, false)},
 		Steps: []ability.Step{readyStep,
 			{Op: ability.OpHeal, Amount: ability.Value{N: 2}, Subject: ability.SubjectTarget, Target: 0}},
 	}))
-	from := len(s.g.Log)
-	s.do(enactAction(inst))
+	from := len(s.G.Log)
+	s.Do(EnactAction(inst))
 	if len(asked) != 1 {
 		t.Fatalf("%d target decisions, want 1", len(asked))
 	}
-	wantOptions(t, asked[0], "targets (SVY-R57: a Readied asset is a legal choice)", ready, tired)
+	WantOptions(t, asked[0], "targets (SVY-R57: a Readied asset is a legal choice)", ready, tired)
 	if ready.Exhausted {
 		t.Errorf("the Readied unit is Exhausted, want it to stay Readied (SVY-R57)")
 	}
 	if ready.Damage != 1 {
 		t.Errorf("damage %d, want 1 (the rest of the effect still applies, FR-TGT-001)", ready.Damage)
 	}
-	if n := len(effectEvents(s.g, from, EventReady)); n != 0 {
+	if n := len(EffectEvents(s.G, from, EventReady)); n != 0 {
 		t.Errorf("%d ready events, want 0 (nothing changed)", n)
 	}
 	if !tired.Exhausted {
@@ -81,18 +83,18 @@ func TestFR_KWD_002n_ReadiedAssetMayBeChosenAndStaysReadied(t *testing.T) {
 }
 
 func TestFR_KWD_002n_RegroupAllReadiesEachExhaustedMatch(t *testing.T) {
-	s := newScene(t)
-	src := s.effectSource(readyAllAllied)
-	inMT := s.put(0, ZoneMainTheater, unit("Tired A", 1, 5, ability.Keywords{}))
-	inRes := s.put(0, ZoneReserves, unit("Tired B", 1, 5, ability.Keywords{}))
-	fresh := s.put(0, ZoneMainTheater, unit("Fresh", 1, 5, ability.Keywords{}))
-	wall := s.put(0, ZoneMainTheater, structure("Wall", 0, 9, ability.Keywords{}))
-	foe := s.put(1, ZoneMainTheater, unit("Foe", 1, 5, ability.Keywords{}))
+	s := NewScene(t)
+	src := s.EffectSource(readyAllAllied)
+	inMT := s.Put(0, ZoneMainTheater, Unit("Tired A", 1, 5, ability.Keywords{}))
+	inRes := s.Put(0, ZoneReserves, Unit("Tired B", 1, 5, ability.Keywords{}))
+	fresh := s.Put(0, ZoneMainTheater, Unit("Fresh", 1, 5, ability.Keywords{}))
+	wall := s.Put(0, ZoneMainTheater, Structure("Wall", 0, 9, ability.Keywords{}))
+	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 1, 5, ability.Keywords{}))
 	for _, a := range []*Asset{inMT, inRes, wall, foe} {
 		a.Exhausted = true
 	}
-	from := len(s.g.Log)
-	s.do(activate(src, 0))
+	from := len(s.G.Log)
+	s.Do(Activate(src, 0))
 	if inMT.Exhausted || inRes.Exhausted {
 		t.Errorf("Main Theater unit Exhausted %v, Reserves unit Exhausted %v; want both Readied", inMT.Exhausted, inRes.Exhausted)
 	}
@@ -102,7 +104,7 @@ func TestFR_KWD_002n_RegroupAllReadiesEachExhaustedMatch(t *testing.T) {
 	if !wall.Exhausted || !foe.Exhausted {
 		t.Errorf("the allied structure or the opposing unit was readied; the filter leaves them alone")
 	}
-	evs := effectEvents(s.g, from, EventReady)
+	evs := EffectEvents(s.G, from, EventReady)
 	if len(evs) != 2 {
 		t.Fatalf("%d ready events, want 2 (one per asset readied): %+v", len(evs), evs)
 	}
@@ -112,15 +114,15 @@ func TestFR_KWD_002n_RegroupAllReadiesEachExhaustedMatch(t *testing.T) {
 }
 
 func TestFR_KWD_002n_RegroupSelfReadiesTheSource(t *testing.T) {
-	s := newScene(t)
-	src := s.put(0, ZoneMainTheater, actUnit("Runner", nil,
-		actAbility([]ability.Cost{actExhaust}, ability.Step{Op: ability.OpReady, Subject: ability.SubjectSelf})))
-	from := len(s.g.Log)
-	s.do(activate(src, 0))
+	s := NewScene(t)
+	src := s.Put(0, ZoneMainTheater, ActUnit("Runner", nil,
+		ActAbility([]ability.Cost{ActExhaust}, ability.Step{Op: ability.OpReady, Subject: ability.SubjectSelf})))
+	from := len(s.G.Log)
+	s.Do(Activate(src, 0))
 	if src.Exhausted {
 		t.Errorf("source is Exhausted, want Readied (the cost exhausted it, the step readied it)")
 	}
-	evs := effectEvents(s.g, from, EventReady)
+	evs := EffectEvents(s.G, from, EventReady)
 	if len(evs) != 1 || evs[0].Target != src.ID {
 		t.Errorf("ready events %+v, want exactly one naming the source (%d)", evs, src.ID)
 	}
@@ -136,15 +138,15 @@ func TestFR_KWD_002n_RegroupStepCountsForIfDone(t *testing.T) {
 		{"every unit Readied", false, 0},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			s := newScene(t)
-			s.onTop(0, filler(3)...)
-			src := s.put(0, ZoneMainTheater, actUnit("Engine", nil, actAbility(nil, readyAllAllied,
+			s := NewScene(t)
+			s.OnTop(0, Filler(3)...)
+			src := s.Put(0, ZoneMainTheater, ActUnit("Engine", nil, ActAbility(nil, readyAllAllied,
 				ability.Step{Op: ability.OpDraw, Amount: ability.Value{N: 1}, IfDone: true})))
-			u := s.put(0, ZoneMainTheater, unit("Unit", 1, 5, ability.Keywords{}))
+			u := s.Put(0, ZoneMainTheater, Unit("Unit", 1, 5, ability.Keywords{}))
 			u.Exhausted = c.exhausted
-			before := len(s.g.Players[0].Hand)
-			s.do(activate(src, 0))
-			if got := len(s.g.Players[0].Hand) - before; got != c.drawn {
+			before := len(s.G.Players[0].Hand)
+			s.Do(Activate(src, 0))
+			if got := len(s.G.Players[0].Hand) - before; got != c.drawn {
 				t.Errorf("hand grew by %d, want %d (the step counts the assets it readied)", got, c.drawn)
 			}
 		})
@@ -152,12 +154,12 @@ func TestFR_KWD_002n_RegroupStepCountsForIfDone(t *testing.T) {
 }
 
 func TestFR_KWD_002n_RegroupedUnitMayAttackAgain(t *testing.T) {
-	s := newScene(t)
-	u := s.put(0, ZoneMainTheater, unit("Attacker", 2, 5, ability.Keywords{}))
-	s.put(1, ZoneMainTheater, unit("Foe", 1, 5, ability.Keywords{}))
+	s := NewScene(t)
+	u := s.Put(0, ZoneMainTheater, Unit("Attacker", 2, 5, ability.Keywords{}))
+	s.Put(1, ZoneMainTheater, Unit("Foe", 1, 5, ability.Keywords{}))
 	u.Exhausted = true
 	canAttack := func() bool {
-		for _, a := range s.g.LegalActions() {
+		for _, a := range s.G.LegalActions() {
 			if a.Kind == ActAttack && a.Asset == u.ID {
 				return true
 			}
@@ -167,32 +169,32 @@ func TestFR_KWD_002n_RegroupedUnitMayAttackAgain(t *testing.T) {
 	if canAttack() {
 		t.Fatalf("precondition: an Exhausted unit is offered an attack")
 	}
-	enactOn(s, ability.AllegianceAllied, readyStep)
+	EnactOn(s, ability.AllegianceAllied, readyStep)
 	if !canAttack() {
 		t.Errorf("the regrouped unit is not offered an attack (FR-KWD-002n: it may act again)")
 	}
 }
 
 func TestFR_ZON_005_RegroupReadiesAScratchCompany(t *testing.T) {
-	s := newScene(t)
-	sc := s.putScratch(0)
+	s := NewScene(t)
+	sc := s.PutScratch(0)
 	if !sc.Exhausted {
 		t.Fatalf("precondition: a Scratch Company enters Exhausted")
 	}
-	src := s.effectSource(readyAllAllied)
-	s.do(activate(src, 0))
+	src := s.EffectSource(readyAllAllied)
+	s.Do(Activate(src, 0))
 	if sc.Exhausted {
 		t.Errorf("the Scratch Company is Exhausted, want Readied (FR-ZON-005: an effect readies it)")
 	}
 }
 
 func TestEffectEvents_ReadyLogsTheChange(t *testing.T) {
-	s := newScene(t)
-	a := s.put(0, ZoneMainTheater, unit("Tired", 2, 5, ability.Keywords{}))
+	s := NewScene(t)
+	a := s.Put(0, ZoneMainTheater, Unit("Tired", 2, 5, ability.Keywords{}))
 	a.Exhausted = true
-	from := len(s.g.Log)
-	enactOn(s, ability.AllegianceAllied, readyStep)
-	evs := effectEvents(s.g, from, EventReady)
+	from := len(s.G.Log)
+	EnactOn(s, ability.AllegianceAllied, readyStep)
+	evs := EffectEvents(s.G, from, EventReady)
 	if len(evs) != 1 {
 		t.Fatalf("%d ready events, want 1: %+v", len(evs), evs)
 	}
@@ -206,14 +208,14 @@ func TestEffectEvents_ReadyLogsTheChange(t *testing.T) {
 }
 
 func TestEffectEvents_ReadyFaceDownAssetStaysHidden(t *testing.T) {
-	s := newScene(t)
-	fd := s.putScratch(0)
-	from := len(s.g.Log)
-	enactOn(s, ability.AllegianceAllied, readyStep)
+	s := NewScene(t)
+	fd := s.PutScratch(0)
+	from := len(s.G.Log)
+	EnactOn(s, ability.AllegianceAllied, readyStep)
 	if fd.Exhausted {
 		t.Fatalf("precondition: the Scratch Company is readied")
 	}
-	evs := effectEvents(s.g, from, EventReady)
+	evs := EffectEvents(s.G, from, EventReady)
 	if len(evs) != 1 {
 		t.Fatalf("%d ready events, want 1", len(evs))
 	}

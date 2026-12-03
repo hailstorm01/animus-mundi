@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"reflect"
 	"testing"
 
@@ -19,11 +21,11 @@ import (
 const monkName = "Solarheart Monk"
 
 // monkPicker answers a target decision with the first option whose Ref is one
-// of prefer, in the order given; any other decision gets yesAndTimeouts.
+// of prefer, in the order given; any other decision gets YesAndTimeouts.
 func monkPicker(t *testing.T, prefer ...int) func(Decision) Answer {
 	return func(d Decision) Answer {
 		if d.Kind != DecideTarget {
-			return yesAndTimeouts(d)
+			return YesAndTimeouts(d)
 		}
 		for _, want := range prefer {
 			for i, o := range d.Options {
@@ -46,15 +48,15 @@ func hasOptionRef(d Decision, ref int) bool {
 	return false
 }
 
-func hurtUnit(s *scene, p PlayerID, z Zone, name string) *Asset {
-	a := s.put(p, z, unit(name, 1, 5, ability.Keywords{}))
+func hurtUnit(s *Scene, p PlayerID, z Zone, name string) *Asset {
+	a := s.Put(p, z, Unit(name, 1, 5, ability.Keywords{}))
 	a.Damage = 3
 	return a
 }
 
 func TestCard_SolarheartMonk_PrintedStats(t *testing.T) {
-	s := newScene(t)
-	c := s.card(monkName)
+	s := NewScene(t)
+	c := s.Card(monkName)
 	if c.Type != TypeUnit || c.Faction != "PATH" {
 		t.Errorf("a Path Unit, got type %v faction %q", c.Type, c.Faction)
 	}
@@ -83,112 +85,112 @@ func TestCard_SolarheartMonk_PrintedStats(t *testing.T) {
 
 // Covers: FR-KWD-002d, FR-TGT-001
 func TestCard_SolarheartMonk_DiscardedFromHandHealsChosenAsset(t *testing.T) {
-	s := newScene(t)
+	s := NewScene(t)
 	allied := hurtUnit(s, 0, ZoneMainTheater, "Allied Hurt")
 	enemy := hurtUnit(s, 1, ZoneMainTheater, "Enemy Hurt")
-	s.byKind(0, monkPicker(t, enemy.ID))
-	s.byKind(1, yesAndTimeouts)
-	insts := s.enactWith([]*Card{s.card(monkName)}, discardN(1))
-	if !inZone(s.g.Players[0].Discard, insts[0]) {
+	s.ByKind(0, monkPicker(t, enemy.ID))
+	s.ByKind(1, YesAndTimeouts)
+	insts := s.EnactWith([]*Card{s.Card(monkName)}, DiscardN(1))
+	if !InZone(s.G.Players[0].Discard, insts[0]) {
 		t.Fatalf("the discarded Monk is in player 0's discard pile (FR-ZON-004)")
 	}
-	got := askedKind(s, 0, DecideTarget)
+	got := AskedKind(s, 0, DecideTarget)
 	if len(got) != 1 {
 		t.Fatalf("player 0 picks the heal's target once, got %d decisions (FR-TGT-001)", len(got))
 	}
 	for name, ref := range map[string]int{"the allied damaged unit": allied.ID, "the enemy damaged unit": enemy.ID,
-		"player 0's Headquarters": s.g.Players[0].HQ.ID, "player 1's Headquarters": s.g.Players[1].HQ.ID} {
+		"player 0's Headquarters": s.G.Players[0].HQ.ID, "player 1's Headquarters": s.G.Players[1].HQ.ID} {
 		if !hasOptionRef(got[0], ref) {
 			t.Errorf("%s is a legal target of 'chosen asset' (FR-TGT-001): %+v", name, got[0].Options)
 		}
 	}
-	s.wantDamage(enemy, 1)
-	s.wantDamage(allied, 3)
+	s.WantDamage(enemy, 1)
+	s.WantDamage(allied, 3)
 }
 
 // Covers: FR-ZON-002, FR-KWD-002d
 func TestCard_SolarheartMonk_DestroyedOnTheBattlefieldHeals(t *testing.T) {
-	s := newScene(t)
-	monk := s.put(0, ZoneMainTheater, s.card(monkName))
+	s := NewScene(t)
+	monk := s.Put(0, ZoneMainTheater, s.Card(monkName))
 	hurt := hurtUnit(s, 0, ZoneReserves, "Allied Hurt")
-	s.byKind(0, monkPicker(t, monk.ID, hurt.ID))
-	s.byKind(1, yesAndTimeouts)
-	s.enactAlliedStep(killTarget())
-	if s.alive(monk) || !inZone(s.g.Players[0].Discard, monk.Inst) {
+	s.ByKind(0, monkPicker(t, monk.ID, hurt.ID))
+	s.ByKind(1, YesAndTimeouts)
+	s.EnactAlliedStep(KillTarget())
+	if s.Alive(monk) || !InZone(s.G.Players[0].Discard, monk.Inst) {
 		t.Fatalf("the killed Monk is in its owner's discard pile (FR-ZON-002)")
 	}
-	if got := pileLogPlaces(s, monkName); got != 1 {
+	if got := PileLogPlaces(s, monkName); got != 1 {
 		t.Errorf("the enter-discard trigger is placed once, got %d placements (FR-ZON-004)", got)
 	}
-	s.wantDamage(hurt, 1)
+	s.WantDamage(hurt, 1)
 }
 
 // Covers: FR-ZON-004, FR-KWD-002d
 func TestCard_SolarheartMonk_DestroyedScratchCompanyHeals(t *testing.T) {
-	s := newScene(t)
-	s.byKind(0, yesAndTimeouts)
+	s := NewScene(t)
+	s.ByKind(0, YesAndTimeouts)
 	hurt := hurtUnit(s, 1, ZoneReserves, "Own Hurt")
-	s.byKind(1, monkPicker(t, hurt.ID))
-	down := s.putScratch(1)
-	down.Inst.Card = s.card(monkName)
-	s.moveTo(down, ZoneMainTheater)
-	att := s.put(0, ZoneMainTheater, unit("Hitter", 5, 9, ability.Keywords{}))
-	s.do(s.attack(att, down))
-	if s.alive(down) {
+	s.ByKind(1, monkPicker(t, hurt.ID))
+	down := s.PutScratch(1)
+	down.Inst.Card = s.Card(monkName)
+	s.MoveTo(down, ZoneMainTheater)
+	att := s.Put(0, ZoneMainTheater, Unit("Hitter", 5, 9, ability.Keywords{}))
+	s.Do(s.Attack(att, down))
+	if s.Alive(down) {
 		t.Fatalf("precondition: the Scratch Company is destroyed by the attack")
 	}
-	p1 := s.g.Players[1]
-	if !inZone(p1.Discard, down.Inst) || down.Inst.Card.Name != monkName {
+	p1 := s.G.Players[1]
+	if !InZone(p1.Discard, down.Inst) || down.Inst.Card.Name != monkName {
 		t.Fatalf("the destroyed Scratch Company's Monk is revealed in player 1's discard pile (FR-ZON-005)")
 	}
-	if got := pileLogPlaces(s, monkName); got != 1 {
+	if got := PileLogPlaces(s, monkName); got != 1 {
 		t.Errorf("the face-up Monk's enter-discard trigger is placed once, got %d placements (FR-ZON-004)", got)
 	}
-	if got := askedKind(s, 1, DecideTarget); len(got) != 1 {
+	if got := AskedKind(s, 1, DecideTarget); len(got) != 1 {
 		t.Errorf("player 1 picks the heal's target once, got %d decisions (FR-ZON-004)", len(got))
 	}
-	s.wantDamage(hurt, 1)
+	s.WantDamage(hurt, 1)
 }
 
 // Covers: FR-ZON-002, FR-ZON-003
 func TestCard_SolarheartMonk_ControlledMonkIsItsOwnersTrigger(t *testing.T) {
-	s := newScene(t)
-	monk := s.put(1, ZoneMainTheater, s.card(monkName))
+	s := NewScene(t)
+	monk := s.Put(1, ZoneMainTheater, s.Card(monkName))
 	monk.Controller = 0
 	hurt := hurtUnit(s, 1, ZoneReserves, "Owner Hurt")
-	s.byKind(0, monkPicker(t, monk.ID))
-	s.byKind(1, monkPicker(t, hurt.ID))
-	s.enactAlliedStep(killTarget())
-	if s.alive(monk) {
+	s.ByKind(0, monkPicker(t, monk.ID))
+	s.ByKind(1, monkPicker(t, hurt.ID))
+	s.EnactAlliedStep(KillTarget())
+	if s.Alive(monk) {
 		t.Fatalf("precondition: the controlled Monk is killed")
 	}
-	if !inZone(s.g.Players[1].Discard, monk.Inst) || inZone(s.g.Players[0].Discard, monk.Inst) {
+	if !InZone(s.G.Players[1].Discard, monk.Inst) || InZone(s.G.Players[0].Discard, monk.Inst) {
 		t.Fatalf("a destroyed asset goes to its owner's pile, player 1's (FR-ZON-002)")
 	}
-	if got := askedKind(s, 1, DecideTarget); len(got) != 1 {
+	if got := AskedKind(s, 1, DecideTarget); len(got) != 1 {
 		t.Errorf("the owner, player 1, picks the heal's target once, got %d decisions (FR-ZON-003)", len(got))
 	}
-	for _, d := range askedKind(s, 0, DecideTarget) {
+	for _, d := range AskedKind(s, 0, DecideTarget) {
 		if hasOptionRef(d, hurt.ID) {
 			t.Errorf("the controller, player 0, is not asked the heal's target (FR-ZON-003): %+v", d.Options)
 		}
 	}
-	s.wantDamage(hurt, 1)
+	s.WantDamage(hurt, 1)
 }
 
 // Covers: FR-ZON-004
 func TestCard_SolarheartMonk_ReturnedToHandHealsNothing(t *testing.T) {
-	s := newScene(t)
-	monk := s.put(0, ZoneMainTheater, s.card(monkName))
+	s := NewScene(t)
+	monk := s.Put(0, ZoneMainTheater, s.Card(monkName))
 	hurt := hurtUnit(s, 0, ZoneReserves, "Allied Hurt")
-	s.byKind(0, monkPicker(t, monk.ID, hurt.ID))
-	s.byKind(1, yesAndTimeouts)
-	s.enactAlliedStep(ability.Step{Op: ability.OpReturnToHand, Subject: ability.SubjectTarget, Target: 0})
-	if s.alive(monk) || !inHand(s.g.Players[0], monk.Inst) {
+	s.ByKind(0, monkPicker(t, monk.ID, hurt.ID))
+	s.ByKind(1, YesAndTimeouts)
+	s.EnactAlliedStep(ability.Step{Op: ability.OpReturnToHand, Subject: ability.SubjectTarget, Target: 0})
+	if s.Alive(monk) || !InHand(s.G.Players[0], monk.Inst) {
 		t.Fatalf("precondition: the Monk is returned to its owner's hand")
 	}
-	if got := pileLogPlaces(s, monkName); got != 0 {
+	if got := PileLogPlaces(s, monkName); got != 0 {
 		t.Errorf("a card returned to hand fires no enter-discard trigger, got %d placements (FR-ZON-004)", got)
 	}
-	s.wantDamage(hurt, 3)
+	s.WantDamage(hurt, 3)
 }

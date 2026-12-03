@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -15,28 +17,28 @@ import (
 // Cards are synthetic. A "redirector" prints: redirect all damage that would be
 // dealt to allied units in the same zone to this structure.
 
-// damageEvents returns the log's damage events, in order.
-func redirectDamageEvents(s *scene) []Event { return eventsOfKind(s.g.Log, EventDamage) }
+// DamageEvents returns the log's damage events, in order.
+func redirectDamageEvents(s *Scene) []Event { return EventsOfKind(s.G.Log, EventDamage) }
 
-func wantNoReplace(t *testing.T, s *scene) {
+func wantNoReplace(t *testing.T, s *Scene) {
 	t.Helper()
-	if n := len(eventsOfKind(s.g.Log, EventReplace)); n != 0 {
+	if n := len(EventsOfKind(s.G.Log, EventReplace)); n != 0 {
 		t.Errorf("the damage target is outside the redirection's filter, so no replace event; got %d (FR-REP-004 Stage 1)", n)
 	}
 }
 
 func TestFR_REP_004_RedirectDealsEffectDamageToTheSource(t *testing.T) {
-	s := newScene(t)
-	red := s.put(0, ZoneMainTheater, redirector("Cloud", 9, ability.Keywords{}))
-	u := s.put(0, ZoneMainTheater, unit("Ward", 1, 5, ability.Keywords{}))
+	s := NewScene(t)
+	red := s.Put(0, ZoneMainTheater, Redirector("Cloud", 9, ability.Keywords{}))
+	u := s.Put(0, ZoneMainTheater, Unit("Ward", 1, 5, ability.Keywords{}))
 	u.Damage = 4
-	s.dealToAlliedUnits(3)
-	if !s.alive(u) {
+	s.DealToAlliedUnits(3)
+	if !s.Alive(u) {
 		t.Errorf("damage redirected away from the unit never destroys it (FR-REP-001 Damage vs. Destruction Precedence)")
 	}
-	s.wantDamage(u, 4)
-	s.wantDamage(red, 3)
-	reps := eventsOfKind(s.g.Log, EventReplace)
+	s.WantDamage(u, 4)
+	s.WantDamage(red, 3)
+	reps := EventsOfKind(s.G.Log, EventReplace)
 	if len(reps) != 1 || reps[0].Source != red.ID || reps[0].Target != u.ID {
 		t.Fatalf("want one replace event from the redirector (%d) for the unit (%d), got %+v (FR-REP-004 Stage 1)", red.ID, u.ID, reps)
 	}
@@ -50,28 +52,28 @@ func TestFR_REP_004_RedirectDealsEffectDamageToTheSource(t *testing.T) {
 }
 
 func TestFR_REP_004_RedirectedDamageUsesTheNewTargetsDefenses(t *testing.T) {
-	s := newScene(t)
-	red := s.put(0, ZoneMainTheater, redirector("Cloud", 9, ability.Keywords{Resistant: 1, Armor: 1}))
-	u := s.put(0, ZoneMainTheater, unit("Ward", 1, 5, ability.Keywords{Armor: 2}))
-	s.dealToAlliedUnits(3)
+	s := NewScene(t)
+	red := s.Put(0, ZoneMainTheater, Redirector("Cloud", 9, ability.Keywords{Resistant: 1, Armor: 1}))
+	u := s.Put(0, ZoneMainTheater, Unit("Ward", 1, 5, ability.Keywords{Armor: 2}))
+	s.DealToAlliedUnits(3)
 	if u.Armor != 2 || u.Damage != 0 {
 		t.Errorf("the original target's Armor and Damage are untouched: Armor %d (want 2), Damage %d (want 0) (FR-REP-004 Stage 1)", u.Armor, u.Damage)
 	}
 	if red.Armor != 0 {
 		t.Errorf("the redirector's Armor of 1 absorbs 1 damage, Armor = %d, want 0 (FR-REP-004 Stages 2-5 use the new target's defenses)", red.Armor)
 	}
-	s.wantDamage(red, 1) // 3 - 1 Resistant = 2, 1 absorbed by Armor, 1 committed
+	s.WantDamage(red, 1) // 3 - 1 Resistant = 2, 1 absorbed by Armor, 1 committed
 }
 
 func TestFR_REP_004_RedirectedCombatDamageStaysCombatDamage(t *testing.T) {
-	s := newScene(t)
-	red := s.put(1, ZoneMainTheater, redirector("Cloud", 9, ability.Keywords{Stalwart: true}))
-	def := s.put(1, ZoneMainTheater, unit("Ward", 2, 5, ability.Keywords{}))
-	att := s.put(0, ZoneMainTheater, unit("Attacker", 4, 10, ability.Keywords{}))
-	s.do(s.attack(att, def))
-	s.wantDamage(red, 1) // Stalwart caps combat damage at 1, so the damage stayed combat damage
-	s.wantDamage(def, 0)
-	s.wantDamage(att, 2) // the defender's retaliation is its own instance, and the attacker isn't the redirector's ally
+	s := NewScene(t)
+	red := s.Put(1, ZoneMainTheater, Redirector("Cloud", 9, ability.Keywords{Stalwart: true}))
+	def := s.Put(1, ZoneMainTheater, Unit("Ward", 2, 5, ability.Keywords{}))
+	att := s.Put(0, ZoneMainTheater, Unit("Attacker", 4, 10, ability.Keywords{}))
+	s.Do(s.Attack(att, def))
+	s.WantDamage(red, 1) // Stalwart caps combat damage at 1, so the damage stayed combat damage
+	s.WantDamage(def, 0)
+	s.WantDamage(att, 2) // the defender's retaliation is its own instance, and the attacker isn't the redirector's ally
 	var redirected *Event
 	for _, e := range redirectDamageEvents(s) {
 		if e.Target == red.ID {
@@ -89,19 +91,19 @@ func TestFR_REP_004_RedirectedCombatDamageStaysCombatDamage(t *testing.T) {
 
 // Covers: FR-CBT-002
 func TestFR_REP_004_RedirectedLethalCombatDamageIsNoCombatKill(t *testing.T) {
-	s := newScene(t)
-	red := s.put(1, ZoneMainTheater, redirector("Cloud", 3, ability.Keywords{}))
-	def := s.put(1, ZoneMainTheater, unit("Ward", 2, 5, ability.Keywords{}))
-	att := s.put(0, ZoneMainTheater, striker("Slayer", 4, 10, ability.Keywords{}, combatKillTrigger(drawN(1))))
-	deck := len(s.g.Players[0].Deck)
-	s.do(s.attack(att, def))
-	if s.alive(red) {
+	s := NewScene(t)
+	red := s.Put(1, ZoneMainTheater, Redirector("Cloud", 3, ability.Keywords{}))
+	def := s.Put(1, ZoneMainTheater, Unit("Ward", 2, 5, ability.Keywords{}))
+	att := s.Put(0, ZoneMainTheater, Striker("Slayer", 4, 10, ability.Keywords{}, CombatKillTrigger(DrawN(1))))
+	deck := len(s.G.Players[0].Deck)
+	s.Do(s.Attack(att, def))
+	if s.Alive(red) {
 		t.Errorf("the redirector took lethal combat damage and is destroyed at the sweep (FR-REP-004 Stage 5, FR-LAY-002)")
 	}
-	if !s.alive(def) {
+	if !s.Alive(def) {
 		t.Errorf("the defending unit took nothing and survives (FR-REP-004 Stage 1)")
 	}
-	if got := len(s.g.Players[0].Deck); got != deck {
+	if got := len(s.G.Players[0].Deck); got != deck {
 		t.Errorf("the defender was not destroyed, so there is no combat kill and no draw: deck %d -> %d (FR-CBT-002 Step 3)", deck, got)
 	}
 }
@@ -124,21 +126,21 @@ func TestFR_REP_004_RedirectReadsTheSourcesCurrentZone(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			s := newScene(t)
-			red := s.put(0, c.redZone, redirector("Cloud", 9, ability.Keywords{}))
-			u := s.put(0, c.unitZone, unit("Ward", 1, 5, ability.Keywords{}))
+			s := NewScene(t)
+			red := s.Put(0, c.redZone, Redirector("Cloud", 9, ability.Keywords{}))
+			u := s.Put(0, c.unitZone, Unit("Ward", 1, 5, ability.Keywords{}))
 			if c.moveRedTo != 0 {
-				s.moveTo(red, c.moveRedTo)
+				s.MoveTo(red, c.moveRedTo)
 			}
-			s.dealToAlliedUnits(2)
+			s.DealToAlliedUnits(2)
 			if c.redirected {
-				s.wantDamage(red, 2)
-				s.wantDamage(u, 0)
+				s.WantDamage(red, 2)
+				s.WantDamage(u, 0)
 			} else {
-				s.wantDamage(red, 0)
-				s.wantDamage(u, 2)
+				s.WantDamage(red, 0)
+				s.WantDamage(u, 2)
 			}
-			n := len(eventsOfKind(s.g.Log, EventReplace))
+			n := len(EventsOfKind(s.G.Log, EventReplace))
 			if c.redirected && n != 1 || !c.redirected && n != 0 {
 				t.Errorf("replace events = %d, redirected want %v (SVY-R44: the source's current zone)", n, c.redirected)
 			}
@@ -148,111 +150,111 @@ func TestFR_REP_004_RedirectReadsTheSourcesCurrentZone(t *testing.T) {
 
 func TestFR_REP_004_RedirectAppliesOnlyToWhatItsFilterMatches(t *testing.T) {
 	t.Run("an enemy unit", func(t *testing.T) {
-		s := newScene(t)
-		red := s.put(0, ZoneMainTheater, redirector("Cloud", 9, ability.Keywords{}))
-		foe := s.put(1, ZoneMainTheater, unit("Foe", 1, 5, ability.Keywords{}))
-		s.enactWith(nil, allDamage(2, ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindUnit}))
-		s.wantDamage(foe, 2)
-		s.wantDamage(red, 0)
+		s := NewScene(t)
+		red := s.Put(0, ZoneMainTheater, Redirector("Cloud", 9, ability.Keywords{}))
+		foe := s.Put(1, ZoneMainTheater, Unit("Foe", 1, 5, ability.Keywords{}))
+		s.EnactWith(nil, AllDamage(2, ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindUnit}))
+		s.WantDamage(foe, 2)
+		s.WantDamage(red, 0)
 		wantNoReplace(t, s)
 	})
 	t.Run("another allied structure", func(t *testing.T) {
-		s := newScene(t)
-		red := s.put(0, ZoneMainTheater, redirector("Cloud", 9, ability.Keywords{}))
-		wall := s.put(0, ZoneMainTheater, structure("Wall", 0, 9, ability.Keywords{}))
-		s.enactWith(nil, allDamage(2, ability.Filter{Kinds: ability.KindStructure}))
-		s.wantDamage(wall, 2)
-		s.wantDamage(red, 2) // its own damage as a structure, nothing redirected onto it
+		s := NewScene(t)
+		red := s.Put(0, ZoneMainTheater, Redirector("Cloud", 9, ability.Keywords{}))
+		wall := s.Put(0, ZoneMainTheater, Structure("Wall", 0, 9, ability.Keywords{}))
+		s.EnactWith(nil, AllDamage(2, ability.Filter{Kinds: ability.KindStructure}))
+		s.WantDamage(wall, 2)
+		s.WantDamage(red, 2) // its own damage as a structure, nothing redirected onto it
 		wantNoReplace(t, s)
 	})
 	t.Run("the allied Headquarters", func(t *testing.T) {
-		s := newScene(t)
-		red := s.put(0, ZoneMainTheater, redirector("Cloud", 9, ability.Keywords{}))
-		s.enactWith(nil, allDamage(2, ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindHeadquarters}))
-		s.wantDamage(s.g.Players[0].HQ, 2)
-		s.wantDamage(red, 0)
+		s := NewScene(t)
+		red := s.Put(0, ZoneMainTheater, Redirector("Cloud", 9, ability.Keywords{}))
+		s.EnactWith(nil, AllDamage(2, ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindHeadquarters}))
+		s.WantDamage(s.G.Players[0].HQ, 2)
+		s.WantDamage(red, 0)
 		wantNoReplace(t, s)
 	})
 }
 
 // Covers: FR-REP-003
 func TestFR_REP_004_EveryInstanceIsRedirectedSeparately(t *testing.T) {
-	s := newScene(t)
-	red := s.put(0, ZoneMainTheater, redirector("Cloud", 9, ability.Keywords{}))
-	u1 := s.put(0, ZoneMainTheater, unit("Ward", 1, 5, ability.Keywords{}))
-	u2 := s.put(0, ZoneMainTheater, unit("Ward", 1, 5, ability.Keywords{}))
-	foe := s.put(1, ZoneMainTheater, unit("Foe", 1, 5, ability.Keywords{}))
-	s.enactWith(nil, allDamage(1, ability.Filter{Kinds: ability.KindUnit}))
-	s.wantDamage(u1, 0)
-	s.wantDamage(u2, 0)
-	s.wantDamage(foe, 1)
-	s.wantDamage(red, 2) // one instance per allied unit
-	if n := len(eventsOfKind(s.g.Log, EventReplace)); n != 2 {
+	s := NewScene(t)
+	red := s.Put(0, ZoneMainTheater, Redirector("Cloud", 9, ability.Keywords{}))
+	u1 := s.Put(0, ZoneMainTheater, Unit("Ward", 1, 5, ability.Keywords{}))
+	u2 := s.Put(0, ZoneMainTheater, Unit("Ward", 1, 5, ability.Keywords{}))
+	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 1, 5, ability.Keywords{}))
+	s.EnactWith(nil, AllDamage(1, ability.Filter{Kinds: ability.KindUnit}))
+	s.WantDamage(u1, 0)
+	s.WantDamage(u2, 0)
+	s.WantDamage(foe, 1)
+	s.WantDamage(red, 2) // one instance per allied unit
+	if n := len(EventsOfKind(s.G.Log, EventReplace)); n != 2 {
 		t.Errorf("replace events = %d, want 2, one per redirected damage instance (FR-REP-004 Stage 1)", n)
 	}
 }
 
 func TestFR_REP_004_DamageTakenTriggersFireOnTheNewTarget(t *testing.T) {
-	s := newScene(t)
-	damaged := ability.Trigger{Hook: ability.HookDamaged, Effect: ability.Effect{Steps: []ability.Step{drawN(1)}}}
-	s.put(0, ZoneMainTheater, redirector("Cloud", 9, ability.Keywords{}, damaged))
-	s.put(0, ZoneMainTheater, striker("Ward", 1, 5, ability.Keywords{}, damaged))
-	deck := len(s.g.Players[0].Deck)
-	s.dealToAlliedUnits(2)
-	if got := deck - len(s.g.Players[0].Deck); got != 1 {
+	s := NewScene(t)
+	damaged := ability.Trigger{Hook: ability.HookDamaged, Effect: ability.Effect{Steps: []ability.Step{DrawN(1)}}}
+	s.Put(0, ZoneMainTheater, Redirector("Cloud", 9, ability.Keywords{}, damaged))
+	s.Put(0, ZoneMainTheater, Striker("Ward", 1, 5, ability.Keywords{}, damaged))
+	deck := len(s.G.Players[0].Deck)
+	s.DealToAlliedUnits(2)
+	if got := deck - len(s.G.Players[0].Deck); got != 1 {
 		t.Errorf("player 0 drew %d cards, want exactly 1: only the redirector, which took the damage, fires its damage-taken trigger (FR-REP-004 Stage 5)", got)
 	}
 }
 
 // Covers: SVY-R23
 func TestFR_REP_001_TwoRedirectionsTheAffectedControllerChooses(t *testing.T) {
-	setup := func(t *testing.T) (s *scene, a, b, u *Asset) {
-		s = newScene(t)
-		a = s.put(0, ZoneMainTheater, redirector("Cloud A", 9, ability.Keywords{}))
-		b = s.put(0, ZoneMainTheater, redirector("Cloud B", 9, ability.Keywords{}))
-		u = s.put(0, ZoneMainTheater, unit("Ward", 1, 5, ability.Keywords{}))
+	setup := func(t *testing.T) (s *Scene, a, b, u *Asset) {
+		s = NewScene(t)
+		a = s.Put(0, ZoneMainTheater, Redirector("Cloud A", 9, ability.Keywords{}))
+		b = s.Put(0, ZoneMainTheater, Redirector("Cloud B", 9, ability.Keywords{}))
+		u = s.Put(0, ZoneMainTheater, Unit("Ward", 1, 5, ability.Keywords{}))
 		return
 	}
 	t.Run("the controller picks the second", func(t *testing.T) {
 		s, a, b, u := setup(t)
-		s.script(0, Answer{Picks: []int{1}})
-		s.dealToAlliedUnits(2)
-		asks := replacementAsks(s, 0)
+		s.Script(0, Answer{Picks: []int{1}})
+		s.DealToAlliedUnits(2)
+		asks := ReplacementAsks(s, 0)
 		if len(asks) != 1 {
 			t.Fatalf("player 0 was asked %d replacement questions, want 1 (FR-REP-001, SVY-R23)", len(asks))
 		}
-		wantOffered(t, asks[0], a.ID, b.ID)
-		s.wantDamage(b, 2)
-		s.wantDamage(a, 0)
-		s.wantDamage(u, 0)
-		if n := len(eventsOfKind(s.g.Log, EventReplace)); n != 1 {
+		WantOffered(t, asks[0], a.ID, b.ID)
+		s.WantDamage(b, 2)
+		s.WantDamage(a, 0)
+		s.WantDamage(u, 0)
+		if n := len(EventsOfKind(s.G.Log, EventReplace)); n != 1 {
 			t.Errorf("replace events = %d, want 1 (FR-REP-003 single application)", n)
 		}
 	})
 	t.Run("a timeout takes the first", func(t *testing.T) {
 		s, a, b, _ := setup(t)
-		s.script(0, Answer{Timeout: true})
-		s.dealToAlliedUnits(2)
-		s.wantDamage(a, 2)
-		s.wantDamage(b, 0)
+		s.Script(0, Answer{Timeout: true})
+		s.DealToAlliedUnits(2)
+		s.WantDamage(a, 2)
+		s.WantDamage(b, 0)
 	})
 }
 
 // Covers: FR-REP-001, FR-LAY-002
 func TestFR_REP_004_KillIsNotRedirected(t *testing.T) {
-	s := newScene(t)
-	red := s.put(0, ZoneMainTheater, redirector("Cloud", 9, ability.Keywords{}))
-	u := s.put(0, ZoneMainTheater, unit("Ward", 1, 5, ability.Keywords{}))
-	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
+	s := NewScene(t)
+	red := s.Put(0, ZoneMainTheater, Redirector("Cloud", 9, ability.Keywords{}))
+	u := s.Put(0, ZoneMainTheater, Unit("Ward", 1, 5, ability.Keywords{}))
+	s.Fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		if d.Kind == DecideTarget {
 			return Answer{Picks: []int{0}}
 		}
 		return Answer{Timeout: true}
 	})
-	s.enactAlliedStep(killTarget())
-	if s.alive(u) {
+	s.EnactAlliedStep(KillTarget())
+	if s.Alive(u) {
 		t.Errorf("a kill is not damage, so the allied unit is destroyed (FR-REP-004 Stage 1 redirects damage only)")
 	}
-	s.wantDamage(red, 0)
+	s.WantDamage(red, 0)
 	wantNoReplace(t, s)
 }

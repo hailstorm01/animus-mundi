@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -15,54 +17,54 @@ import (
 
 func TestFR_TGT_003_MovedTargetStillTakesLaterSteps(t *testing.T) {
 	// Covers: SVY-R26
-	s := newScene(t)
-	x := s.put(1, ZoneMainTheater, unit("X", 3, 5, ability.Keywords{}))
-	s.choosesAssets(0, x.ID)
-	s.enactFree(ability.Effect{
+	s := NewScene(t)
+	x := s.Put(1, ZoneMainTheater, Unit("X", 3, 5, ability.Keywords{}))
+	s.ChoosesAssets(0, x.ID)
+	s.EnactFree(ability.Effect{
 		Targets: []ability.Target{{Filter: ability.Filter{Kinds: ability.KindUnit, Zone: ability.ZoneMainTheater}}},
 		Steps: []ability.Step{
-			moveStep(ability.SubjectTarget, 0, ability.Filter{}, ability.ZoneReserves),
-			modifyTarget(-1, 0),
+			MoveStep(ability.SubjectTarget, 0, ability.Filter{}, ability.ZoneReserves),
+			ModifyTarget(-1, 0),
 		},
 	})
-	if got := s.g.Asset(x.ID); got == nil || got.Zone != ZoneReserves || got.Controller != 1 {
+	if got := s.G.Asset(x.ID); got == nil || got.Zone != ZoneReserves || got.Controller != 1 {
 		t.Fatalf("the chosen unit moves to its controller's (the opponent's) Reserves (FR-ZON-002): %v", got)
 	}
-	if got := s.g.Power(x); got != 2 {
+	if got := s.G.Power(x); got != 2 {
 		t.Errorf("the later step still acts on the moved unit although it no longer matches the slot's zone: power %d, want 2 (FR-TGT-003, SVY-R26)", got)
 	}
 }
 
 func TestFR_ZON_004_MovedUnitKeepsItsState(t *testing.T) {
-	s := newScene(t)
-	x := s.put(0, ZoneReserves, unit("X", 2, 6, ability.Keywords{}))
+	s := NewScene(t)
+	x := s.Put(0, ZoneReserves, Unit("X", 2, 6, ability.Keywords{}))
 	x.Damage, x.Armor, x.Modifiers, x.Exhausted = 2, 3, []Modifier{{Layer: 5, Power: 1}}, true
-	power := s.g.Power(x)
-	s.choosesAssets(0, x.ID)
-	s.enactFree(ability.Effect{
-		Targets: []ability.Target{{Filter: mzAlliedUnits}},
-		Steps:   []ability.Step{moveStep(ability.SubjectTarget, 0, ability.Filter{}, ability.ZoneMainTheater)},
+	power := s.G.Power(x)
+	s.ChoosesAssets(0, x.ID)
+	s.EnactFree(ability.Effect{
+		Targets: []ability.Target{{Filter: MzAlliedUnits}},
+		Steps:   []ability.Step{MoveStep(ability.SubjectTarget, 0, ability.Filter{}, ability.ZoneMainTheater)},
 	})
-	got := s.g.Asset(x.ID)
+	got := s.G.Asset(x.ID)
 	if got != x {
 		t.Fatalf("a moved unit is still the same asset (FR-ZON-004): %v", got)
 	}
 	if got.Zone != ZoneMainTheater {
 		t.Errorf("the unit is in the Main Theater: %v (FR-ZON-002)", got.Zone)
 	}
-	if got.Damage != 2 || got.Armor != 3 || s.g.Power(got) != power || !got.Exhausted {
+	if got.Damage != 2 || got.Armor != 3 || s.G.Power(got) != power || !got.Exhausted {
 		t.Errorf("moving keeps damage 2, Armor 3, power %d and Exhausted: got damage %d, Armor %d, power %d, exhausted %v (FR-ZON-004)",
-			power, got.Damage, got.Armor, s.g.Power(got), got.Exhausted)
+			power, got.Damage, got.Armor, s.G.Power(got), got.Exhausted)
 	}
 }
 
 func TestFR_ZON_002_MoveAllAlliedUnits(t *testing.T) {
-	s := newScene(t)
-	r1 := s.put(0, ZoneReserves, unit("R1", 1, 3, ability.Keywords{}))
-	r2 := s.put(0, ZoneReserves, unit("R2", 1, 3, ability.Keywords{}))
-	there := s.put(0, ZoneMainTheater, unit("There", 1, 3, ability.Keywords{}))
-	opp := s.put(1, ZoneReserves, unit("Opp", 1, 3, ability.Keywords{}))
-	s.enactFree(steps(moveStep(ability.SubjectAll, 0, mzAlliedUnits, ability.ZoneMainTheater)))
+	s := NewScene(t)
+	r1 := s.Put(0, ZoneReserves, Unit("R1", 1, 3, ability.Keywords{}))
+	r2 := s.Put(0, ZoneReserves, Unit("R2", 1, 3, ability.Keywords{}))
+	there := s.Put(0, ZoneMainTheater, Unit("There", 1, 3, ability.Keywords{}))
+	opp := s.Put(1, ZoneReserves, Unit("Opp", 1, 3, ability.Keywords{}))
+	s.EnactFree(Steps(MoveStep(ability.SubjectAll, 0, MzAlliedUnits, ability.ZoneMainTheater)))
 	for _, a := range []*Asset{r1, r2} {
 		if a.Zone != ZoneMainTheater {
 			t.Errorf("allied unit %s moves to the Main Theater (FR-ZON-002)", a)
@@ -71,7 +73,7 @@ func TestFR_ZON_002_MoveAllAlliedUnits(t *testing.T) {
 	if there.Zone != ZoneMainTheater || opp.Zone != ZoneReserves {
 		t.Errorf("a unit already there and an opposing unit stay: %v, %v (FR-ZON-002)", there.Zone, opp.Zone)
 	}
-	moves := eventsOfKind(s.g.Log, "move")
+	moves := EventsOfKind(s.G.Log, "move")
 	if len(moves) != 2 {
 		t.Fatalf("one move event per moved unit: %d events, want 2 (FR-ZON-002)", len(moves))
 	}
@@ -88,11 +90,11 @@ func TestFR_ZON_002_MoveAllAlliedUnits(t *testing.T) {
 }
 
 func TestFR_ZON_002_StructuresAndHeadquartersAreNotMoved(t *testing.T) {
-	s := newScene(t)
-	st := s.put(0, ZoneReserves, structure("Wall", 0, 5, ability.Keywords{}))
-	u := s.put(0, ZoneReserves, unit("U", 1, 3, ability.Keywords{}))
-	hq0, hq1 := s.g.Players[0].HQ, s.g.Players[1].HQ
-	s.enactFree(steps(moveStep(ability.SubjectAll, 0, mzAllAssets, ability.ZoneMainTheater)))
+	s := NewScene(t)
+	st := s.Put(0, ZoneReserves, Structure("Wall", 0, 5, ability.Keywords{}))
+	u := s.Put(0, ZoneReserves, Unit("U", 1, 3, ability.Keywords{}))
+	hq0, hq1 := s.G.Players[0].HQ, s.G.Players[1].HQ
+	s.EnactFree(Steps(MoveStep(ability.SubjectAll, 0, MzAllAssets, ability.ZoneMainTheater)))
 	if st.Zone != ZoneReserves {
 		t.Errorf("a Structure is immune to effects that move between battlefield zones: %v (FR-ZON-002)", st.Zone)
 	}
@@ -102,7 +104,7 @@ func TestFR_ZON_002_StructuresAndHeadquartersAreNotMoved(t *testing.T) {
 	if u.Zone != ZoneMainTheater {
 		t.Errorf("a unit in the Reserves does move: %v (FR-ZON-002)", u.Zone)
 	}
-	moves := eventsOfKind(s.g.Log, "move")
+	moves := EventsOfKind(s.G.Log, "move")
 	if len(moves) != 1 || moves[0].Target != u.ID {
 		t.Errorf("only the unit has a move event: %v (FR-ZON-002)", moves)
 	}
@@ -110,69 +112,69 @@ func TestFR_ZON_002_StructuresAndHeadquartersAreNotMoved(t *testing.T) {
 
 func TestFR_ZON_002_MovingIsNotDeploying(t *testing.T) {
 	// Covers: SVY-R1
-	s := newScene(t)
-	c := unit("Deployer", 1, 3, ability.Keywords{})
-	c.Ability = &ability.Def{Triggers: []ability.Trigger{{Hook: ability.HookDeploy, Effect: steps(drawN(1))}}}
-	u := s.put(0, ZoneReserves, c)
-	deck := len(s.g.Players[0].Deck)
-	s.enactFree(steps(moveStep(ability.SubjectAll, 0, mzAlliedUnits, ability.ZoneMainTheater)))
+	s := NewScene(t)
+	c := Unit("Deployer", 1, 3, ability.Keywords{})
+	c.Ability = &ability.Def{Triggers: []ability.Trigger{{Hook: ability.HookDeploy, Effect: Steps(DrawN(1))}}}
+	u := s.Put(0, ZoneReserves, c)
+	deck := len(s.G.Players[0].Deck)
+	s.EnactFree(Steps(MoveStep(ability.SubjectAll, 0, MzAlliedUnits, ability.ZoneMainTheater)))
 	if u.Zone != ZoneMainTheater {
 		t.Fatalf("precondition: the unit moved")
 	}
-	if n := len(eventsOfKind(s.g.Log, "deploy")); n != 0 {
+	if n := len(EventsOfKind(s.G.Log, "deploy")); n != 0 {
 		t.Errorf("moving a unit is not deploying it: %d deploy events (SVY-R1)", n)
 	}
-	if got := len(s.g.Players[0].Deck); got != deck {
+	if got := len(s.G.Players[0].Deck); got != deck {
 		t.Errorf("its deploy trigger did not fire (no draw): deck %d -> %d (SVY-R1)", deck, got)
 	}
-	if len(s.g.Stack) != 0 {
-		t.Errorf("no trigger was placed: %d stack items (SVY-R1)", len(s.g.Stack))
+	if len(s.G.Stack) != 0 {
+		t.Errorf("no trigger was placed: %d stack items (SVY-R1)", len(s.G.Stack))
 	}
 }
 
 func TestFR_ZON_002_AUnitAlreadyThereDoesNotMove(t *testing.T) {
-	s := newScene(t)
-	u := s.put(0, ZoneMainTheater, unit("U", 1, 3, ability.Keywords{}))
-	deck := len(s.g.Players[0].Deck)
-	s.choosesAssets(0, u.ID)
-	more := drawN(1)
+	s := NewScene(t)
+	u := s.Put(0, ZoneMainTheater, Unit("U", 1, 3, ability.Keywords{}))
+	deck := len(s.G.Players[0].Deck)
+	s.ChoosesAssets(0, u.ID)
+	more := DrawN(1)
 	more.IfDone = true
-	s.enactFree(ability.Effect{
-		Targets: []ability.Target{{Filter: mzAlliedUnits}},
-		Steps:   []ability.Step{moveStep(ability.SubjectTarget, 0, ability.Filter{}, ability.ZoneMainTheater), more},
+	s.EnactFree(ability.Effect{
+		Targets: []ability.Target{{Filter: MzAlliedUnits}},
+		Steps:   []ability.Step{MoveStep(ability.SubjectTarget, 0, ability.Filter{}, ability.ZoneMainTheater), more},
 	})
-	if n := len(eventsOfKind(s.g.Log, "move")); n != 0 {
+	if n := len(EventsOfKind(s.G.Log, "move")); n != 0 {
 		t.Errorf("a unit already in the destination does not move: %d move events (FR-ZON-002)", n)
 	}
-	if got := len(s.g.Players[0].Deck); got != deck {
+	if got := len(s.G.Players[0].Deck); got != deck {
 		t.Errorf("nothing moved, so \"if you do\" does not run: deck %d -> %d (SVY-R14)", deck, got)
 	}
 }
 
 func TestFR_MOD_001_MovedUnitIsLastInItsNewZone(t *testing.T) {
 	// Covers: SVY-R7, SVY-R16
-	s := newScene(t)
-	y := s.put(0, ZoneMainTheater, unit("Y", 1, 5, ability.Keywords{}))
-	x := s.put(0, ZoneReserves, unit("X", 1, 5, ability.Keywords{}))
-	z := s.put(0, ZoneMainTheater, unit("Z", 1, 5, ability.Keywords{}))
-	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer { return Answer{Timeout: true} })
+	s := NewScene(t)
+	y := s.Put(0, ZoneMainTheater, Unit("Y", 1, 5, ability.Keywords{}))
+	x := s.Put(0, ZoneReserves, Unit("X", 1, 5, ability.Keywords{}))
+	z := s.Put(0, ZoneMainTheater, Unit("Z", 1, 5, ability.Keywords{}))
+	s.Fx.SetChooser(0, func(_ *Game, d Decision) Answer { return Answer{Timeout: true} })
 	pick := func() ability.Step {
 		return ability.Step{Op: ability.OpKill, Subject: ability.SubjectPick,
 			Filter: ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, Zone: ability.ZoneMainTheater}}
 	}
-	s.enactFree(steps(
-		moveStep(ability.SubjectAll, 0, ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, Zone: ability.ZoneReserves}, ability.ZoneMainTheater),
+	s.EnactFree(Steps(
+		MoveStep(ability.SubjectAll, 0, ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, Zone: ability.ZoneReserves}, ability.ZoneMainTheater),
 		pick(), pick()))
 	if x.Zone != ZoneMainTheater {
 		t.Fatalf("precondition: X moved to the Main Theater")
 	}
-	if s.alive(y) {
+	if s.Alive(y) {
 		t.Errorf("the first fallback pick is Y, the oldest arrival in the Main Theater (SVY-R7, SVY-R16)")
 	}
-	if s.alive(z) {
+	if s.Alive(z) {
 		t.Errorf("the second fallback pick is Z, which arrived before the moved X (SVY-R7, SVY-R16)")
 	}
-	if !s.alive(x) {
+	if !s.Alive(x) {
 		t.Errorf("the moved X entered the Main Theater last, so it is picked last (SVY-R7, FR-MOD-001 sec. 6)")
 	}
 }

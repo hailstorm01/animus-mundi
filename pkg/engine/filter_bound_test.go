@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -17,7 +19,7 @@ const boundMarker = "Test Earth"
 // earthManeuver is a free Maneuver that kills one chosen opposing unit whose
 // power is at most the total Requisition yield of the structures its controller controls.
 func earthManeuver() *Card {
-	return maneuver(boundMarker, 0, 0, ability.Effect{
+	return Maneuver(boundMarker, 0, 0, ability.Effect{
 		Targets: []ability.Target{{Filter: ability.Filter{
 			Allegiance: ability.AllegianceOpposing, Kinds: ability.KindUnit,
 			Stat: ability.StatPower, Bound: ability.BoundRequisitionYield}}},
@@ -27,70 +29,70 @@ func earthManeuver() *Card {
 
 func TestFR_TGT_001_YieldBoundOffersUnitsUpToTheTotalYield(t *testing.T) {
 	// Covers: FR-TGT-001
-	s := newScene(t)
-	yieldStructure(s, 0, "Mine Two", 2)
-	yieldStructure(s, 0, "Mine Three", 3)
-	u4 := s.put(1, ZoneMainTheater, unit("Four", 4, 9, ability.Keywords{}))
-	u5 := s.put(1, ZoneMainTheater, unit("Five", 5, 9, ability.Keywords{}))
-	s.put(1, ZoneMainTheater, unit("Six", 6, 9, ability.Keywords{}))
-	u1 := s.put(1, ZoneReserves, unit("One", 1, 9, ability.Keywords{}))
-	s.put(1, ZoneMainTheater, structure("Their Wall", 0, 9, ability.Keywords{}))
-	inst := s.give(0, earthManeuver())
-	d := enactAsk(t, s, inst, Answer{Picks: []int{0}})
-	wantOptions(t, d, "total yield 5 offers opposing units of power 5 or less, inclusive (FR-TGT-001)", u1, u4, u5)
+	s := NewScene(t)
+	YieldStructure(s, 0, "Mine Two", 2)
+	YieldStructure(s, 0, "Mine Three", 3)
+	u4 := s.Put(1, ZoneMainTheater, Unit("Four", 4, 9, ability.Keywords{}))
+	u5 := s.Put(1, ZoneMainTheater, Unit("Five", 5, 9, ability.Keywords{}))
+	s.Put(1, ZoneMainTheater, Unit("Six", 6, 9, ability.Keywords{}))
+	u1 := s.Put(1, ZoneReserves, Unit("One", 1, 9, ability.Keywords{}))
+	s.Put(1, ZoneMainTheater, Structure("Their Wall", 0, 9, ability.Keywords{}))
+	inst := s.Give(0, earthManeuver())
+	d := EnactAsk(t, s, inst, Answer{Picks: []int{0}})
+	WantOptions(t, d, "total yield 5 offers opposing units of power 5 or less, inclusive (FR-TGT-001)", u1, u4, u5)
 	// A fresh scene picks the power 5 unit.
-	s2 := newScene(t)
-	yieldStructure(s2, 0, "Mine Two", 2)
-	yieldStructure(s2, 0, "Mine Three", 3)
-	v5 := s2.put(1, ZoneMainTheater, unit("Five", 5, 9, ability.Keywords{}))
-	v6 := s2.put(1, ZoneMainTheater, unit("Six", 6, 9, ability.Keywords{}))
-	inst2 := s2.give(0, earthManeuver())
-	chooseAsset(s2, v5)
-	s2.do(enactAction(inst2))
-	if s2.alive(v5) {
+	s2 := NewScene(t)
+	YieldStructure(s2, 0, "Mine Two", 2)
+	YieldStructure(s2, 0, "Mine Three", 3)
+	v5 := s2.Put(1, ZoneMainTheater, Unit("Five", 5, 9, ability.Keywords{}))
+	v6 := s2.Put(1, ZoneMainTheater, Unit("Six", 6, 9, ability.Keywords{}))
+	inst2 := s2.Give(0, earthManeuver())
+	ChooseAsset(s2, v5)
+	s2.Do(EnactAction(inst2))
+	if s2.Alive(v5) {
 		t.Errorf("the chosen power 5 unit is killed (FR-TGT-001)")
 	}
-	if !s2.alive(v6) {
+	if !s2.Alive(v6) {
 		t.Errorf("the power 6 unit was not chosen and stays (FR-TGT-001)")
 	}
 }
 
 func TestFR_TGT_001_YieldBoundCountsOnlyTheStructuresYouControl(t *testing.T) {
 	// Covers: FR-TGT-001
-	s := newScene(t)
-	exhausted(yieldStructure(s, 0, "Tired Wall", 2))
-	yieldStructure(s, 0, "Ready Wall", 1)
-	s.put(0, ZoneMainTheater, unit("My Unit A", 1, 5, ability.Keywords{}))
-	s.put(0, ZoneReserves, unit("My Unit B", 1, 5, ability.Keywords{}))
+	s := NewScene(t)
+	Exhausted(YieldStructure(s, 0, "Tired Wall", 2))
+	YieldStructure(s, 0, "Ready Wall", 1)
+	s.Put(0, ZoneMainTheater, Unit("My Unit A", 1, 5, ability.Keywords{}))
+	s.Put(0, ZoneReserves, Unit("My Unit B", 1, 5, ability.Keywords{}))
 	// A structure player 1 owns but player 0 controls (as a control change leaves it).
-	taken := yieldStructure(s, 1, "Taken Wall", 1)
+	taken := YieldStructure(s, 1, "Taken Wall", 1)
 	taken.Controller = 0
-	yieldStructure(s, 1, "Their Wall", 4)
-	u3 := s.put(1, ZoneMainTheater, unit("Three", 3, 9, ability.Keywords{}))
-	u4 := s.put(1, ZoneMainTheater, unit("Four", 4, 9, ability.Keywords{}))
-	s.put(1, ZoneMainTheater, unit("Five", 5, 9, ability.Keywords{}))
-	inst := s.give(0, earthManeuver())
-	d := enactAsk(t, s, inst, Answer{Picks: []int{0}})
-	wantOptions(t, d, "the bound is 4: an exhausted structure and a taken one count, units, the Headquarters and an opposing structure do not (FR-TGT-001)", u3, u4)
+	YieldStructure(s, 1, "Their Wall", 4)
+	u3 := s.Put(1, ZoneMainTheater, Unit("Three", 3, 9, ability.Keywords{}))
+	u4 := s.Put(1, ZoneMainTheater, Unit("Four", 4, 9, ability.Keywords{}))
+	s.Put(1, ZoneMainTheater, Unit("Five", 5, 9, ability.Keywords{}))
+	inst := s.Give(0, earthManeuver())
+	d := EnactAsk(t, s, inst, Answer{Picks: []int{0}})
+	WantOptions(t, d, "the bound is 4: an exhausted structure and a taken one count, units, the Headquarters and an opposing structure do not (FR-TGT-001)", u3, u4)
 }
 
 func TestFR_TGT_001_YieldBoundWithNoStructuresIsZero(t *testing.T) {
 	// Covers: FR-TGT-001, FR-MNV-001
 	t.Run("a power 0 unit is offered", func(t *testing.T) {
-		s := newScene(t)
-		u0 := s.put(1, ZoneMainTheater, unit("Zero", 0, 9, ability.Keywords{}))
-		u0b := s.put(1, ZoneReserves, unit("Zero B", 0, 9, ability.Keywords{}))
-		s.put(1, ZoneMainTheater, unit("One", 1, 9, ability.Keywords{}))
-		inst := s.give(0, earthManeuver())
-		d := enactAsk(t, s, inst, Answer{Picks: []int{0}})
-		wantOptions(t, d, "with no structures the bound is 0 (FR-TGT-001)", u0, u0b)
+		s := NewScene(t)
+		u0 := s.Put(1, ZoneMainTheater, Unit("Zero", 0, 9, ability.Keywords{}))
+		u0b := s.Put(1, ZoneReserves, Unit("Zero B", 0, 9, ability.Keywords{}))
+		s.Put(1, ZoneMainTheater, Unit("One", 1, 9, ability.Keywords{}))
+		inst := s.Give(0, earthManeuver())
+		d := EnactAsk(t, s, inst, Answer{Picks: []int{0}})
+		WantOptions(t, d, "with no structures the bound is 0 (FR-TGT-001)", u0, u0b)
 	})
 	t.Run("no legal target means no Enact", func(t *testing.T) {
-		s := newScene(t)
-		s.put(1, ZoneMainTheater, unit("One", 1, 9, ability.Keywords{}))
-		inst := s.give(0, earthManeuver())
-		s.reject(enactAction(inst))
-		if !inHand(s.g.Players[0], inst) {
+		s := NewScene(t)
+		s.Put(1, ZoneMainTheater, Unit("One", 1, 9, ability.Keywords{}))
+		inst := s.Give(0, earthManeuver())
+		s.Reject(EnactAction(inst))
+		if !InHand(s.G.Players[0], inst) {
 			t.Errorf("a Maneuver that can't be enacted stays in hand (FR-MNV-001)")
 		}
 	})
@@ -108,22 +110,22 @@ func TestFR_TGT_003_YieldBoundIsReadAgainOnResolution(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			s := newScene(t)
-			yieldStructure(s, 0, "Mine Two", 2)
-			lost := yieldStructure(s, 0, "Mine Three", 3)
-			target := s.put(1, ZoneMainTheater, unit("Target", c.power, 9, ability.Keywords{}))
-			inst := s.give(0, earthManeuver())
-			chooseAsset(s, target)
-			s.atPlace(func(e Event) bool { return e.Card == boundMarker }, func() { s.fx.Remove(lost) })
-			from := len(s.g.Log)
-			s.do(enactAction(inst))
-			if s.alive(lost) {
+			s := NewScene(t)
+			YieldStructure(s, 0, "Mine Two", 2)
+			lost := YieldStructure(s, 0, "Mine Three", 3)
+			target := s.Put(1, ZoneMainTheater, Unit("Target", c.power, 9, ability.Keywords{}))
+			inst := s.Give(0, earthManeuver())
+			ChooseAsset(s, target)
+			s.AtPlace(func(e Event) bool { return e.Card == boundMarker }, func() { s.Fx.Remove(lost) })
+			from := len(s.G.Log)
+			s.Do(EnactAction(inst))
+			if s.Alive(lost) {
 				t.Fatalf("setup: the yield 3 structure should have left at the Maneuver's placement")
 			}
-			if got := !s.alive(target); got != c.dies {
+			if got := !s.Alive(target); got != c.dies {
 				t.Errorf("target killed = %v, want %v (bound read again on resolution, FR-TGT-003)", got, c.dies)
 			}
-			if got := boundDestroyed(s, from, target); got != c.dies {
+			if got := BoundDestroyed(s, from, target); got != c.dies {
 				t.Errorf("destroy event for the target = %v, want %v (FR-TGT-003)", got, c.dies)
 			}
 		})

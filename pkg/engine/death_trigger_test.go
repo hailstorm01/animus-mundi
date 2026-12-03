@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"fmt"
 	"testing"
 
@@ -19,31 +21,31 @@ func TestFR_TRG_003_NonActivePlayersDeathTriggerResolvesFirst(t *testing.T) {
 	// Both units kill each other. Both decks are empty and both triggers are
 	// Draw 1, so whichever resolves first loses at its own sweep. The non-active
 	// player's trigger sits on top of the stack, so player 1 loses and 0 wins.
-	s := newScene(t)
-	s.g.Players[0].Deck = nil
-	s.g.Players[1].Deck = nil
-	att := s.put(0, ZoneMainTheater, mortal("Attacker", 1, 1, killedTrigger(drawN(1))))
-	def := s.put(1, ZoneMainTheater, mortal("Defender", 1, 1, killedTrigger(drawN(1))))
-	s.do(s.attack(att, def))
-	if s.alive(att) || s.alive(def) {
-		t.Fatalf("precondition: both units are destroyed by the combat (attacker alive=%v, defender alive=%v)", s.alive(att), s.alive(def))
+	s := NewScene(t)
+	s.G.Players[0].Deck = nil
+	s.G.Players[1].Deck = nil
+	att := s.Put(0, ZoneMainTheater, Mortal("Attacker", 1, 1, KilledTrigger(DrawN(1))))
+	def := s.Put(1, ZoneMainTheater, Mortal("Defender", 1, 1, KilledTrigger(DrawN(1))))
+	s.Do(s.Attack(att, def))
+	if s.Alive(att) || s.Alive(def) {
+		t.Fatalf("precondition: both units are destroyed by the combat (attacker alive=%v, defender alive=%v)", s.Alive(att), s.Alive(def))
 	}
-	if !s.g.Outcome.Over || s.g.Outcome.Draw || s.g.Outcome.Winner != 0 {
-		t.Errorf("the non-active player's death trigger resolves first (FR-TRG-003): player 1 draws from an empty deck and loses, outcome %+v", s.g.Outcome)
+	if !s.G.Outcome.Over || s.G.Outcome.Draw || s.G.Outcome.Winner != 0 {
+		t.Errorf("the non-active player's death trigger resolves first (FR-TRG-003): player 1 draws from an empty deck and loses, outcome %+v", s.G.Outcome)
 	}
 }
 
 func TestFR_TRG_003_NonActiveIsRelativeToTheTurn(t *testing.T) {
 	// The same combat on player 1's turn: now player 0 is non-active and resolves first.
-	s := newScene(t)
-	s.endTurn()
-	s.g.Players[0].Deck = nil
-	s.g.Players[1].Deck = nil
-	att := s.put(1, ZoneMainTheater, mortal("Attacker", 1, 1, killedTrigger(drawN(1))))
-	def := s.put(0, ZoneMainTheater, mortal("Defender", 1, 1, killedTrigger(drawN(1))))
-	s.do(s.attack(att, def))
-	if !s.g.Outcome.Over || s.g.Outcome.Draw || s.g.Outcome.Winner != 1 {
-		t.Errorf("on player 1's turn player 0 is non-active and resolves first, so player 0 loses (FR-TRG-003): outcome %+v", s.g.Outcome)
+	s := NewScene(t)
+	s.EndTurn()
+	s.G.Players[0].Deck = nil
+	s.G.Players[1].Deck = nil
+	att := s.Put(1, ZoneMainTheater, Mortal("Attacker", 1, 1, KilledTrigger(DrawN(1))))
+	def := s.Put(0, ZoneMainTheater, Mortal("Defender", 1, 1, KilledTrigger(DrawN(1))))
+	s.Do(s.Attack(att, def))
+	if !s.G.Outcome.Over || s.G.Outcome.Draw || s.G.Outcome.Winner != 1 {
+		t.Errorf("on player 1's turn player 0 is non-active and resolves first, so player 0 loses (FR-TRG-003): outcome %+v", s.G.Outcome)
 	}
 }
 
@@ -52,34 +54,34 @@ func TestFR_TRG_003_NonActiveIsRelativeToTheTurn(t *testing.T) {
 // sweepKillsTwo has player 0 deploy a unit whose deploy trigger deals 5 damage
 // to every opposing unit, so both of player 1's units die in one sweep. Player
 // 1's deck top is A, B.
-func sweepKillsTwo(s *scene, d, sec *Card) []*Instance {
-	s.t.Helper()
-	cards := s.onTop(1, vanilla("A", "B")...)
-	dv := s.put(1, ZoneMainTheater, d)
-	sv := s.put(1, ZoneMainTheater, sec)
+func sweepKillsTwo(s *Scene, d, sec *Card) []*Instance {
+	s.T.Helper()
+	cards := s.OnTop(1, Vanilla("A", "B")...)
+	dv := s.Put(1, ZoneMainTheater, d)
+	sv := s.Put(1, ZoneMainTheater, sec)
 	opposing := ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindUnit}
-	s.deployFromHand(0, trigUnit("Sweeper", deployTrigger(allDamage(5, opposing))))
-	if s.alive(dv) || s.alive(sv) {
-		s.t.Fatalf("precondition: both of player 1's units die in one sweep")
+	s.DeployFromHand(0, TrigUnit("Sweeper", DeployTrigger(AllDamage(5, opposing))))
+	if s.Alive(dv) || s.Alive(sv) {
+		s.T.Fatalf("precondition: both of player 1's units die in one sweep")
 	}
 	return cards
 }
 
 func TestFR_TRG_002_NonActivePlayerOrdersTheirOwnDeathTriggers(t *testing.T) {
-	s := newScene(t)
-	s.script(0)
-	s.script(1, Answer{Picks: []int{0, 1}})
+	s := NewScene(t)
+	s.Script(0)
+	s.Script(1, Answer{Picks: []int{0, 1}})
 	sweepKillsTwo(s,
-		mortal("Defender", 1, 1, killedTrigger(drawN(1))),
-		mortal("Bystander", 0, 1, killedTrigger(scratchN(1))))
-	asked := s.asked(1)
+		Mortal("Defender", 1, 1, KilledTrigger(DrawN(1))),
+		Mortal("Bystander", 0, 1, KilledTrigger(ScratchN(1))))
+	asked := s.Asked(1)
 	if len(asked) != 1 {
 		t.Fatalf("the non-active player with two simultaneous triggers is asked once, through their own chooser: asked %d times (FR-TRG-002)", len(asked))
 	}
 	if d := asked[0]; d.Kind != DecideOrder || d.Player != 1 || len(d.Options) != 2 || d.Min != 2 || d.Max != 2 {
 		t.Errorf("the decision orders both triggers for the non-active player (DecideOrder, 2 options, Min=Max=2, Player 1): %+v", d)
 	}
-	if n := len(s.asked(0)); n != 0 {
+	if n := len(s.Asked(0)); n != 0 {
 		t.Errorf("the active player has no triggers and is not asked about the non-active player's: asked %d times (FR-TRG-002)", n)
 	}
 }
@@ -87,38 +89,38 @@ func TestFR_TRG_002_NonActivePlayerOrdersTheirOwnDeathTriggers(t *testing.T) {
 func TestFR_TRG_003_NonActivePlayersOrderAnswerIsApplied(t *testing.T) {
 	// Options are in collection order: 0 = Defender's Draw, 1 = Bystander's Scratch.
 	// Answer [1 0] places Scratch first and Draw on top, so Draw resolves first.
-	s := newScene(t)
-	s.script(0)
-	s.script(1, Answer{Picks: []int{1, 0}})
+	s := NewScene(t)
+	s.Script(0)
+	s.Script(1, Answer{Picks: []int{1, 0}})
 	cards := sweepKillsTwo(s,
-		mortal("Defender", 1, 1, killedTrigger(drawN(1))),
-		mortal("Bystander", 0, 1, killedTrigger(scratchN(1))))
-	p := s.g.Players[1]
-	if !inHand(p, cards[0]) || !scratched(p, cards[1]) {
+		Mortal("Defender", 1, 1, KilledTrigger(DrawN(1))),
+		Mortal("Bystander", 0, 1, KilledTrigger(ScratchN(1))))
+	p := s.G.Players[1]
+	if !InHand(p, cards[0]) || !Scratched(p, cards[1]) {
 		t.Errorf("answer [1 0]: the Draw trigger resolves first and takes the top card, then Scratch takes the next (FR-TRG-003)")
 	}
 
-	s2 := newScene(t)
-	s2.script(0)
-	s2.script(1, Answer{Picks: []int{0, 1}})
+	s2 := NewScene(t)
+	s2.Script(0)
+	s2.Script(1, Answer{Picks: []int{0, 1}})
 	cards2 := sweepKillsTwo(s2,
-		mortal("Defender", 1, 1, killedTrigger(drawN(1))),
-		mortal("Bystander", 0, 1, killedTrigger(scratchN(1))))
-	p2 := s2.g.Players[1]
-	if !scratched(p2, cards2[0]) || !inHand(p2, cards2[1]) {
+		Mortal("Defender", 1, 1, KilledTrigger(DrawN(1))),
+		Mortal("Bystander", 0, 1, KilledTrigger(ScratchN(1))))
+	p2 := s2.G.Players[1]
+	if !Scratched(p2, cards2[0]) || !InHand(p2, cards2[1]) {
 		t.Errorf("answer [0 1]: the Scratch trigger resolves first and takes the top card, then Draw takes the next (FR-TRG-003)")
 	}
 }
 
 func TestFR_TRG_002_BothPlayersWithTwoTriggersAreEachAskedOnceAboutTheirOwn(t *testing.T) {
-	s := newScene(t)
-	s.script(0, Answer{Timeout: true})
-	s.script(1, Answer{Timeout: true})
-	att := s.put(0, ZoneMainTheater, mortal("Attacker", 1, 1, killedTrigger(drawN(1)), killedTrigger(drawN(1))))
-	def := s.put(1, ZoneMainTheater, mortal("Defender", 1, 1, killedTrigger(drawN(1)), killedTrigger(drawN(1))))
-	s.do(s.attack(att, def))
+	s := NewScene(t)
+	s.Script(0, Answer{Timeout: true})
+	s.Script(1, Answer{Timeout: true})
+	att := s.Put(0, ZoneMainTheater, Mortal("Attacker", 1, 1, KilledTrigger(DrawN(1)), KilledTrigger(DrawN(1))))
+	def := s.Put(1, ZoneMainTheater, Mortal("Defender", 1, 1, KilledTrigger(DrawN(1)), KilledTrigger(DrawN(1))))
+	s.Do(s.Attack(att, def))
 	for p := PlayerID(0); p < 2; p++ {
-		asked := s.asked(p)
+		asked := s.Asked(p)
 		if len(asked) != 1 {
 			t.Fatalf("player %d has two simultaneous triggers and is asked once: asked %d times (FR-TRG-003)", p, len(asked))
 		}
@@ -133,13 +135,13 @@ func TestFR_TRG_002_BothPlayersWithTwoTriggersAreEachAskedOnceAboutTheirOwn(t *t
 func TestFR_TRG_003_DeathTriggersOfOneAssetFallBackToPrintedOrder(t *testing.T) {
 	// 0 = Draw, 1 = Scratch. Printed order places Draw first, so Scratch resolves
 	// first and takes the top card.
-	s := newScene(t)
-	cards := s.onTop(1, vanilla("A", "B")...)
-	att := s.put(0, ZoneMainTheater, unit("Hitter", 5, 9, ability.Keywords{}))
-	def := s.put(1, ZoneMainTheater, mortal("Defender", 1, 1, killedTrigger(drawN(1)), killedTrigger(scratchN(1))))
-	s.do(s.attack(att, def))
-	p := s.g.Players[1]
-	if !scratched(p, cards[0]) || !inHand(p, cards[1]) {
+	s := NewScene(t)
+	cards := s.OnTop(1, Vanilla("A", "B")...)
+	att := s.Put(0, ZoneMainTheater, Unit("Hitter", 5, 9, ability.Keywords{}))
+	def := s.Put(1, ZoneMainTheater, Mortal("Defender", 1, 1, KilledTrigger(DrawN(1)), KilledTrigger(ScratchN(1))))
+	s.Do(s.Attack(att, def))
+	p := s.G.Players[1]
+	if !Scratched(p, cards[0]) || !InHand(p, cards[1]) {
 		t.Errorf("without a chooser one asset's death triggers are placed in printed order, so the last printed resolves first")
 	}
 }
@@ -147,12 +149,12 @@ func TestFR_TRG_003_DeathTriggersOfOneAssetFallBackToPrintedOrder(t *testing.T) 
 func TestFR_TRG_003_SimultaneousDeathsFallBackToBattlefieldOrder(t *testing.T) {
 	// The earlier asset in battlefield order (Defender, Draw) is placed first and
 	// resolves last; the later one (Bystander, Scratch) resolves first.
-	s := newScene(t)
+	s := NewScene(t)
 	cards := sweepKillsTwo(s,
-		mortal("Defender", 1, 1, killedTrigger(drawN(1))),
-		mortal("Bystander", 0, 1, killedTrigger(scratchN(1))))
-	p := s.g.Players[1]
-	if !scratched(p, cards[0]) || !inHand(p, cards[1]) {
+		Mortal("Defender", 1, 1, KilledTrigger(DrawN(1))),
+		Mortal("Bystander", 0, 1, KilledTrigger(ScratchN(1))))
+	p := s.G.Players[1]
+	if !Scratched(p, cards[0]) || !InHand(p, cards[1]) {
 		t.Errorf("collection order is battlefield order: the earlier asset's trigger is placed first and resolves last (directive #10)")
 	}
 }
@@ -160,47 +162,47 @@ func TestFR_TRG_003_SimultaneousDeathsFallBackToBattlefieldOrder(t *testing.T) {
 // --- FR-TRG-004: death triggers wait for the sweep, and resolve without their source ---
 
 func TestFR_TRG_004_DeathTriggersAreOrderedAfterTheSweepAndResolveWithoutTheirSource(t *testing.T) {
-	s := newScene(t)
-	p := s.g.Players[1]
-	cards := s.onTop(1, vanilla("A", "B")...)
-	att := s.put(0, ZoneMainTheater, unit("Hitter", 5, 9, ability.Keywords{}))
-	def := s.put(1, ZoneMainTheater, mortal("Defender", 1, 1, killedTrigger(drawN(1)), killedTrigger(scratchN(1))))
+	s := NewScene(t)
+	p := s.G.Players[1]
+	cards := s.OnTop(1, Vanilla("A", "B")...)
+	att := s.Put(0, ZoneMainTheater, Unit("Hitter", 5, 9, ability.Keywords{}))
+	def := s.Put(1, ZoneMainTheater, Mortal("Defender", 1, 1, KilledTrigger(DrawN(1)), KilledTrigger(ScratchN(1))))
 	handBefore := len(p.Hand)
 	var handAtAsk int
 	var aliveAtAsk bool
-	s.fx.SetChooser(1, func(_ *Game, _ Decision) Answer {
+	s.Fx.SetChooser(1, func(_ *Game, _ Decision) Answer {
 		handAtAsk = len(p.Hand)
-		aliveAtAsk = s.alive(def)
+		aliveAtAsk = s.Alive(def)
 		return Answer{Picks: []int{0, 1}}
 	})
-	s.do(s.attack(att, def))
+	s.Do(s.Attack(att, def))
 	if aliveAtAsk {
 		t.Errorf("the sweep has completed before the death triggers are placed (FR-TRG-004): source still on the battlefield")
 	}
 	if handAtAsk != handBefore {
 		t.Errorf("no death trigger has resolved when the player orders them: hand %d, want %d (FR-TRG-004)", handAtAsk, handBefore)
 	}
-	if !scratched(p, cards[0]) || !inHand(p, cards[1]) {
+	if !Scratched(p, cards[0]) || !InHand(p, cards[1]) {
 		t.Errorf("both death triggers resolve although their source has left the battlefield")
 	}
-	if len(s.g.Stack) != 0 {
-		t.Errorf("the stack is empty once the death triggers have resolved: %d items", len(s.g.Stack))
+	if len(s.G.Stack) != 0 {
+		t.Errorf("the stack is empty once the death triggers have resolved: %d items", len(s.G.Stack))
 	}
 }
 
 func TestFR_TRG_004_SingleDeathTriggerResolvesWithoutQuestion(t *testing.T) {
-	s := newScene(t)
-	cards := s.onTop(1, vanilla("A", "B")...)
-	s.script(0)
-	s.script(1)
-	att := s.put(0, ZoneMainTheater, unit("Hitter", 5, 9, ability.Keywords{}))
-	def := s.put(1, ZoneMainTheater, mortal("Defender", 1, 1, killedTrigger(drawN(1))))
-	s.do(s.attack(att, def))
-	p := s.g.Players[1]
-	if !inHand(p, cards[0]) || inHand(p, cards[1]) {
+	s := NewScene(t)
+	cards := s.OnTop(1, Vanilla("A", "B")...)
+	s.Script(0)
+	s.Script(1)
+	att := s.Put(0, ZoneMainTheater, Unit("Hitter", 5, 9, ability.Keywords{}))
+	def := s.Put(1, ZoneMainTheater, Mortal("Defender", 1, 1, KilledTrigger(DrawN(1))))
+	s.Do(s.Attack(att, def))
+	p := s.G.Players[1]
+	if !InHand(p, cards[0]) || InHand(p, cards[1]) {
 		t.Errorf("a Draw 1 death trigger draws exactly the top card")
 	}
-	if len(s.asked(0))+len(s.asked(1)) != 0 {
+	if len(s.Asked(0))+len(s.Asked(1)) != 0 {
 		t.Errorf("one trigger needs no ordering question (FR-TRG-003)")
 	}
 }
@@ -208,18 +210,18 @@ func TestFR_TRG_004_SingleDeathTriggerResolvesWithoutQuestion(t *testing.T) {
 func TestFR_TRG_004_MatchEndedBySweepResolvesNoDeathTrigger(t *testing.T) {
 	// The attacker kills the nearly dead HQ and dies in the same sweep. The match
 	// is over, so the attacker's death trigger never resolves.
-	s := newScene(t)
-	cards := s.onTop(0, vanilla("A")...)
-	s.g.Players[1].HQ.Damage = 19
-	att := s.put(0, ZoneMainTheater, mortal("Attacker", 1, 1, killedTrigger(drawN(1))))
-	s.do(s.attack(att, s.g.Players[1].HQ))
-	if s.alive(att) {
+	s := NewScene(t)
+	cards := s.OnTop(0, Vanilla("A")...)
+	s.G.Players[1].HQ.Damage = 19
+	att := s.Put(0, ZoneMainTheater, Mortal("Attacker", 1, 1, KilledTrigger(DrawN(1))))
+	s.Do(s.Attack(att, s.G.Players[1].HQ))
+	if s.Alive(att) {
 		t.Fatalf("precondition: the attacker dies to the HQ's combat damage")
 	}
-	if !s.g.Outcome.Over || s.g.Outcome.Winner != 0 {
-		t.Fatalf("precondition: destroying the HQ wins the match for player 0: %+v", s.g.Outcome)
+	if !s.G.Outcome.Over || s.G.Outcome.Winner != 0 {
+		t.Fatalf("precondition: destroying the HQ wins the match for player 0: %+v", s.G.Outcome)
 	}
-	if inHand(s.g.Players[0], cards[0]) {
+	if InHand(s.G.Players[0], cards[0]) {
 		t.Errorf("the match ended at the sweep, so the buffered death trigger is discarded (FR-TRG-004)")
 	}
 }
@@ -228,19 +230,19 @@ func TestFR_TRG_004_MatchEndedBySweepResolvesNoDeathTrigger(t *testing.T) {
 
 func TestFR_ZON_004_FaceDownScratchCompanyFiresNoDeathTrigger(t *testing.T) {
 	for _, faceDown := range []bool{true, false} {
-		s := newScene(t)
-		cards := s.onTop(1, vanilla("A", "B")...)
-		s.script(1, Answer{Timeout: true})
-		att := s.put(0, ZoneMainTheater, unit("Hitter", 5, 9, ability.Keywords{}))
-		def := s.put(1, ZoneMainTheater, mortal("Printed", 1, 1, killedTrigger(drawN(1)), killedTrigger(drawN(1))))
+		s := NewScene(t)
+		cards := s.OnTop(1, Vanilla("A", "B")...)
+		s.Script(1, Answer{Timeout: true})
+		att := s.Put(0, ZoneMainTheater, Unit("Hitter", 5, 9, ability.Keywords{}))
+		def := s.Put(1, ZoneMainTheater, Mortal("Printed", 1, 1, KilledTrigger(DrawN(1)), KilledTrigger(DrawN(1))))
 		def.FaceDown = faceDown
-		s.do(s.attack(att, def))
-		if s.alive(def) {
+		s.Do(s.Attack(att, def))
+		if s.Alive(def) {
 			t.Fatalf("faceDown=%v: precondition: the unit is destroyed", faceDown)
 		}
-		p := s.g.Players[1]
-		fired := inHand(p, cards[0])
-		if faceDown && (fired || len(s.asked(1)) != 0) {
+		p := s.G.Players[1]
+		fired := InHand(p, cards[0])
+		if faceDown && (fired || len(s.Asked(1)) != 0) {
 			t.Errorf("a face-down Scratch Company never fires printed death triggers, and is not asked to order any (FR-ZON-004)")
 		}
 		if !faceDown && !fired {
@@ -269,9 +271,9 @@ func deployPolicy(_ *Game, legal []Action) Action {
 func twoTriggerDeck() DeckList {
 	main := make([]*Card, 50)
 	for i := range main {
-		main[i] = trigUnit("Twin", deployTrigger(drawN(1)), deployTrigger(scratchN(1)))
+		main[i] = TrigUnit("Twin", DeployTrigger(DrawN(1)), DeployTrigger(ScratchN(1)))
 	}
-	return DeckList{HQ: hq(3, 20), Main: main}
+	return DeckList{HQ: Hq(3, 20), Main: main}
 }
 
 // playDeploy plays g to completion with deployPolicy for both seats, as sim.Playout

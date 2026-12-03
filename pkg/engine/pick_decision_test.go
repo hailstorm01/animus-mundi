@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"reflect"
 	"slices"
 	"testing"
@@ -13,22 +15,22 @@ import (
 
 func TestFR_TGT_001_UntargetedPickAsksAPickDecision(t *testing.T) {
 	// Covers: SVY-R3, SVY-R14
-	s := newScene(t)
-	a := s.put(0, ZoneMainTheater, unit("A", 0, 5, ability.Keywords{}))
-	b := s.put(0, ZoneMainTheater, unit("B", 0, 5, ability.Keywords{}))
-	s.put(0, ZoneMainTheater, unit("C", 0, 5, ability.Keywords{}))
-	v1 := s.put(1, ZoneMainTheater, unit("Victim", 0, 5, ability.Keywords{}))
-	s.put(1, ZoneMainTheater, unit("Bystander", 0, 5, ability.Keywords{}))
-	targets := []ability.Target{{Filter: iydEnemy}, {Filter: iydAlly}}
+	s := NewScene(t)
+	a := s.Put(0, ZoneMainTheater, Unit("A", 0, 5, ability.Keywords{}))
+	b := s.Put(0, ZoneMainTheater, Unit("B", 0, 5, ability.Keywords{}))
+	s.Put(0, ZoneMainTheater, Unit("C", 0, 5, ability.Keywords{}))
+	v1 := s.Put(1, ZoneMainTheater, Unit("Victim", 0, 5, ability.Keywords{}))
+	s.Put(1, ZoneMainTheater, Unit("Bystander", 0, 5, ability.Keywords{}))
+	targets := []ability.Target{{Filter: IydEnemy}, {Filter: IydAlly}}
 	kill1 := ability.Step{Op: ability.OpKill, Subject: ability.SubjectTarget, Target: 1}
-	s.scriptPlan(0, nil, nil, pick(v1), pick(a), pick(b))
-	s.iydDeploy(iydTrigger(false, targets, kill1, iydPick(iydAlly, 0)))
+	s.ScriptPlan(0, nil, nil, Pick(v1), Pick(a), Pick(b))
+	s.IydDeploy(IydTrigger(false, targets, kill1, IydPick(IydAlly, 0)))
 	want := []DecisionKind{DecideTarget, DecideTarget, DecidePick}
-	if got := kindsOf(s.asked(0)); !slices.Equal(got, want) {
+	if got := KindsOf(s.Asked(0)); !slices.Equal(got, want) {
 		t.Fatalf("the chosen targets are asked as Targets on placement and the untargeted pick as a Pick on resolution: got %v, want %v (SVY-R3)", got, want)
 	}
 	var logged []string
-	for _, e := range eventsOfKind(s.g.Log, "decision") {
+	for _, e := range EventsOfKind(s.G.Log, "decision") {
 		if e.Decision != nil && e.Player == 0 {
 			logged = append(logged, e.Decision.Kind)
 		}
@@ -57,19 +59,19 @@ func TestFR_MOD_001_PickDecisionKindIsNamedPick(t *testing.T) {
 }
 
 func TestFR_MOD_001_PickDecisionTimeoutMinOneTakesFirstOption(t *testing.T) {
-	s := newScene(t)
-	s.script(0, Answer{Timeout: true})
-	d := Decision{Player: 0, Kind: DecidePick, Prompt: "pick", Options: opts(3), Min: 1, Max: 1}
-	if got := s.g.choose(d); !reflect.DeepEqual(got, []int{0}) {
+	s := NewScene(t)
+	s.Script(0, Answer{Timeout: true})
+	d := Decision{Player: 0, Kind: DecidePick, Prompt: "pick", Options: Opts(3), Min: 1, Max: 1}
+	if got := s.G.Choose(d); !reflect.DeepEqual(got, []int{0}) {
 		t.Errorf("a timed-out mandatory pick takes the first legal option in fixed order: got %v, want [0] (FR-MOD-001 §6)", got)
 	}
 }
 
 func TestFR_MOD_001_PickDecisionTimeoutMinZeroTakesNone(t *testing.T) {
-	s := newScene(t)
-	s.script(0, Answer{Timeout: true})
-	d := Decision{Player: 0, Kind: DecidePick, Prompt: "pick", Options: opts(3), Min: 0, Max: 2}
-	if got := s.g.choose(d); len(got) != 0 {
+	s := NewScene(t)
+	s.Script(0, Answer{Timeout: true})
+	d := Decision{Player: 0, Kind: DecidePick, Prompt: "pick", Options: Opts(3), Min: 0, Max: 2}
+	if got := s.G.Choose(d); len(got) != 0 {
 		t.Errorf("a timed-out optional pick (Min 0) selects none: got %v (FR-MOD-001 §6)", got)
 	}
 }

@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"strings"
 	"testing"
 
@@ -15,13 +17,13 @@ var gainControlStep = ability.Step{Op: ability.OpGainControl, Subject: ability.S
 
 // gainOpposing has player 0 enact a free Maneuver that gains control of one
 // chosen opposing unit in the Main Theater.
-func gainOpposing(s *scene) {
-	s.t.Helper()
-	inst := s.give(0, maneuver("Take Over", 0, 0, ability.Effect{
-		Targets: []ability.Target{tgtZone(ability.AllegianceOpposing, ability.KindUnit, false, ability.ZoneMainTheater)},
+func gainOpposing(s *Scene) {
+	s.T.Helper()
+	inst := s.Give(0, Maneuver("Take Over", 0, 0, ability.Effect{
+		Targets: []ability.Target{TgtZone(ability.AllegianceOpposing, ability.KindUnit, false, ability.ZoneMainTheater)},
 		Steps:   []ability.Step{gainControlStep},
 	}))
-	s.do(enactAction(inst))
+	s.Do(EnactAction(inst))
 }
 
 func hasAction(g *Game, want Action) bool {
@@ -35,13 +37,13 @@ func hasAction(g *Game, want Action) bool {
 
 func TestFR_ZON_002_GainControlTakesOpposingUnit(t *testing.T) {
 	// Covers: FR-ZON-003
-	s := newScene(t)
-	foe := s.put(1, ZoneMainTheater, unit("Foe", 3, 5, ability.Keywords{}))
+	s := NewScene(t)
+	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 3, 5, ability.Keywords{}))
 	foe.Damage, foe.Armor = 1, 2
 	foe.Modifiers = []Modifier{{Layer: 5, Power: 1}}
 	gainOpposing(s)
-	got := s.g.Asset(foe.ID)
-	if got != foe || !inAssets(s.g.Theater, got) {
+	got := s.G.Asset(foe.ID)
+	if got != foe || !InAssets(s.G.Theater, got) {
 		t.Fatalf("the unit is not the same asset still in the Main Theater (FR-ZON-002: a control change keeps its zone)")
 	}
 	if got.Controller != 0 {
@@ -59,15 +61,15 @@ func TestFR_ZON_002_GainControlTakesOpposingUnit(t *testing.T) {
 	if got.Damage != 1 || got.Armor != 2 {
 		t.Errorf("damage %d, Armor %d, want 1 and 2 (state is kept)", got.Damage, got.Armor)
 	}
-	if p := s.g.Power(got); p != 4 {
+	if p := s.G.Power(got); p != 4 {
 		t.Errorf("power %d, want 4 (the Layer 5 modifier is kept)", p)
 	}
 }
 
 func TestFR_ZON_002_GainControlKeepsReadiness(t *testing.T) {
 	for _, exhausted := range []bool{false, true} {
-		s := newScene(t)
-		foe := s.put(1, ZoneMainTheater, unit("Foe", 3, 5, ability.Keywords{}))
+		s := NewScene(t)
+		foe := s.Put(1, ZoneMainTheater, Unit("Foe", 3, 5, ability.Keywords{}))
 		foe.Exhausted = exhausted
 		gainOpposing(s)
 		if foe.Controller != 0 {
@@ -80,26 +82,26 @@ func TestFR_ZON_002_GainControlKeepsReadiness(t *testing.T) {
 }
 
 func TestFR_SET_004_GainedUnitActsAtOnce(t *testing.T) {
-	s := newScene(t)
-	foe := s.put(1, ZoneMainTheater, unit("Foe", 3, 5, ability.Keywords{}))
+	s := NewScene(t)
+	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 3, 5, ability.Keywords{}))
 	gainOpposing(s)
-	if !hasAction(s.g, Action{Kind: ActMarch, Player: 0, Asset: foe.ID}) {
+	if !hasAction(s.G, Action{Kind: ActMarch, Player: 0, Asset: foe.ID}) {
 		t.Errorf("player 0 may not March the gained unit; there is no summoning sickness (FR-SET-004)")
 	}
-	if !hasAction(s.g, Action{Kind: ActAttack, Player: 0, Asset: foe.ID, Target: s.g.Players[1].HQ.ID}) {
+	if !hasAction(s.G, Action{Kind: ActAttack, Player: 0, Asset: foe.ID, Target: s.G.Players[1].HQ.ID}) {
 		t.Errorf("player 0 may not attack player 1's Headquarters with the gained unit (FR-SET-004)")
 	}
 }
 
 func TestFR_ZON_002_GainedUnitMarchesToNewControllersReserves(t *testing.T) {
-	s := newScene(t)
-	foe := s.put(1, ZoneMainTheater, unit("Foe", 3, 5, ability.Keywords{}))
+	s := NewScene(t)
+	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 3, 5, ability.Keywords{}))
 	gainOpposing(s)
-	s.do(Action{Kind: ActMarch, Player: 0, Asset: foe.ID})
-	if !inAssets(s.g.Players[0].Reserves, foe) {
+	s.Do(Action{Kind: ActMarch, Player: 0, Asset: foe.ID})
+	if !InAssets(s.G.Players[0].Reserves, foe) {
 		t.Errorf("the unit is not in player 0's Reserves (a March goes to the current controller's Reserves, FR-ZON-002)")
 	}
-	if inAssets(s.g.Players[1].Reserves, foe) {
+	if InAssets(s.G.Players[1].Reserves, foe) {
 		t.Errorf("the unit is in player 1's Reserves, want the new controller's only")
 	}
 	if !foe.Exhausted {
@@ -108,19 +110,19 @@ func TestFR_ZON_002_GainedUnitMarchesToNewControllersReserves(t *testing.T) {
 }
 
 func TestFR_ZON_002_GainedUnitDiesToOwnersDiscard(t *testing.T) {
-	s := newScene(t)
-	foe := s.put(1, ZoneMainTheater, unit("Foe", 3, 5, ability.Keywords{}))
+	s := NewScene(t)
+	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 3, 5, ability.Keywords{}))
 	gainOpposing(s)
-	inst := s.give(0, maneuver("Cull", 0, 0, ability.Effect{
-		Targets: []ability.Target{tgt(ability.AllegianceAllied, ability.KindUnit, false)},
+	inst := s.Give(0, Maneuver("Cull", 0, 0, ability.Effect{
+		Targets: []ability.Target{Tgt(ability.AllegianceAllied, ability.KindUnit, false)},
 		Steps:   []ability.Step{{Op: ability.OpKill, Subject: ability.SubjectTarget, Target: 0}},
 	}))
-	s.do(enactAction(inst))
-	if s.alive(foe) {
+	s.Do(EnactAction(inst))
+	if s.Alive(foe) {
 		t.Fatalf("the gained unit survived the kill")
 	}
 	in := func(p PlayerID) bool {
-		for _, i := range s.g.Players[p].Discard {
+		for _, i := range s.G.Players[p].Discard {
 			if i == foe.Inst {
 				return true
 			}
@@ -133,17 +135,17 @@ func TestFR_ZON_002_GainedUnitDiesToOwnersDiscard(t *testing.T) {
 }
 
 func TestFR_TRN_001_GainedUnitReadiesInNewControllersReadyPhase(t *testing.T) {
-	s := newScene(t)
-	foe := s.put(1, ZoneMainTheater, unit("Foe", 3, 5, ability.Keywords{}))
+	s := NewScene(t)
+	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 3, 5, ability.Keywords{}))
 	foe.Exhausted = true
 	gainOpposing(s)
-	s.endTurn()
+	s.EndTurn()
 	if !foe.Exhausted {
 		t.Errorf("the unit readied in player 1's Ready Phase; only its controller's assets ready (FR-TRN-001)")
 	}
-	s.endTurn()
-	if s.g.Active != 0 {
-		t.Fatalf("precondition: player 0 active, got %d", s.g.Active)
+	s.EndTurn()
+	if s.G.Active != 0 {
+		t.Fatalf("precondition: player 0 active, got %d", s.G.Active)
 	}
 	if foe.Exhausted {
 		t.Errorf("the unit stayed Exhausted through its new controller's Ready Phase (FR-TRN-001)")
@@ -151,36 +153,36 @@ func TestFR_TRN_001_GainedUnitReadiesInNewControllersReadyPhase(t *testing.T) {
 }
 
 func TestFR_KWD_002e_GainedUnitCountsForNewController(t *testing.T) {
-	s := newScene(t)
-	s.put(0, ZoneMainTheater, unit("Mine", 1, 5, ability.Keywords{}))
-	s.put(1, ZoneMainTheater, unit("Foe A", 1, 5, ability.Keywords{}))
-	s.put(1, ZoneMainTheater, unit("Foe B", 1, 5, ability.Keywords{}))
-	if !s.g.cornered(0) || s.g.cornered(1) {
+	s := NewScene(t)
+	s.Put(0, ZoneMainTheater, Unit("Mine", 1, 5, ability.Keywords{}))
+	s.Put(1, ZoneMainTheater, Unit("Foe A", 1, 5, ability.Keywords{}))
+	s.Put(1, ZoneMainTheater, Unit("Foe B", 1, 5, ability.Keywords{}))
+	if !s.G.Cornered(0) || s.G.Cornered(1) {
 		t.Fatalf("precondition: player 0 Cornered (1 vs 2), player 1 not")
 	}
-	s.script(0, Answer{Picks: []int{0}}) // either of player 1's units
+	s.Script(0, Answer{Picks: []int{0}}) // either of player 1's units
 	gainOpposing(s)
-	if len(s.g.TheaterOf(0)) != 2 || len(s.g.TheaterOf(1)) != 1 {
-		t.Fatalf("Main Theater counts %d and %d, want 2 for player 0 and 1 for player 1", len(s.g.TheaterOf(0)), len(s.g.TheaterOf(1)))
+	if len(s.G.TheaterOf(0)) != 2 || len(s.G.TheaterOf(1)) != 1 {
+		t.Fatalf("Main Theater counts %d and %d, want 2 for player 0 and 1 for player 1", len(s.G.TheaterOf(0)), len(s.G.TheaterOf(1)))
 	}
-	if !s.g.cornered(1) || s.g.cornered(0) {
-		t.Errorf("Cornered: player 0 %v, player 1 %v; want player 1 only (FR-KWD-002e)", s.g.cornered(0), s.g.cornered(1))
+	if !s.G.Cornered(1) || s.G.Cornered(0) {
+		t.Errorf("Cornered: player 0 %v, player 1 %v; want player 1 only (FR-KWD-002e)", s.G.Cornered(0), s.G.Cornered(1))
 	}
 }
 
 func TestFR_ZON_002_GainControlOnlyMainTheaterUnits(t *testing.T) {
-	s := newScene(t)
-	src := s.effectSource(ability.Step{Op: ability.OpGainControl, Subject: ability.SubjectAll})
-	mt := s.put(1, ZoneMainTheater, unit("Foe", 3, 5, ability.Keywords{}))
-	res := s.put(1, ZoneReserves, unit("Reserve Foe", 3, 5, ability.Keywords{}))
-	st := s.put(1, ZoneMainTheater, structure("Foe Wall", 0, 5, ability.Keywords{}))
-	hq1 := s.g.Players[1].HQ
-	from := len(s.g.Log)
-	s.do(activate(src, 0))
+	s := NewScene(t)
+	src := s.EffectSource(ability.Step{Op: ability.OpGainControl, Subject: ability.SubjectAll})
+	mt := s.Put(1, ZoneMainTheater, Unit("Foe", 3, 5, ability.Keywords{}))
+	res := s.Put(1, ZoneReserves, Unit("Reserve Foe", 3, 5, ability.Keywords{}))
+	st := s.Put(1, ZoneMainTheater, Structure("Foe Wall", 0, 5, ability.Keywords{}))
+	hq1 := s.G.Players[1].HQ
+	from := len(s.G.Log)
+	s.Do(Activate(src, 0))
 	if mt.Controller != 0 {
 		t.Errorf("the Main Theater unit's controller is %d, want 0", mt.Controller)
 	}
-	if res.Controller != 1 || !inAssets(s.g.Players[1].Reserves, res) {
+	if res.Controller != 1 || !InAssets(s.G.Players[1].Reserves, res) {
 		t.Errorf("the Reserves unit changed controller or zone (FR-ZON-002: Main Theater only)")
 	}
 	if st.Controller != 1 || hq1.Controller != 1 {
@@ -189,17 +191,17 @@ func TestFR_ZON_002_GainControlOnlyMainTheaterUnits(t *testing.T) {
 	if src.Controller != 0 {
 		t.Errorf("the source's controller is %d, want 0", src.Controller)
 	}
-	if n := len(effectEvents(s.g, from, EventControl)); n != 1 {
+	if n := len(EffectEvents(s.G, from, EventControl)); n != 1 {
 		t.Errorf("%d control events, want exactly 1 (one per unit that changed)", n)
 	}
 }
 
 func TestEffectEvents_ControlLogsTheChange(t *testing.T) {
-	s := newScene(t)
-	foe := s.put(1, ZoneMainTheater, unit("Foe", 3, 5, ability.Keywords{}))
-	from := len(s.g.Log)
+	s := NewScene(t)
+	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 3, 5, ability.Keywords{}))
+	from := len(s.G.Log)
 	gainOpposing(s)
-	evs := effectEvents(s.g, from, EventControl)
+	evs := EffectEvents(s.G, from, EventControl)
 	if len(evs) != 1 {
 		t.Fatalf("%d control events, want 1: %+v", len(evs), evs)
 	}
@@ -213,15 +215,15 @@ func TestEffectEvents_ControlLogsTheChange(t *testing.T) {
 }
 
 func TestEffectEvents_ControlFaceDownAssetStaysHidden(t *testing.T) {
-	s := newScene(t)
-	fd := s.putScratch(1)
-	s.moveTo(fd, ZoneMainTheater)
-	from := len(s.g.Log)
+	s := NewScene(t)
+	fd := s.PutScratch(1)
+	s.MoveTo(fd, ZoneMainTheater)
+	from := len(s.G.Log)
 	gainOpposing(s)
 	if fd.Controller != 0 || !fd.FaceDown {
 		t.Fatalf("controller %d, face down %v; want 0 and true", fd.Controller, fd.FaceDown)
 	}
-	evs := effectEvents(s.g, from, EventControl)
+	evs := EffectEvents(s.G, from, EventControl)
 	if len(evs) != 1 {
 		t.Fatalf("%d control events, want 1", len(evs))
 	}
@@ -241,15 +243,15 @@ func TestFR_ZON_002_GainControlStepCountsForIfDone(t *testing.T) {
 		{"allied units only", ability.AllegianceAllied, 0},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			s := newScene(t)
-			src := s.put(0, ZoneMainTheater, actUnit("Engine", nil, actAbility(nil,
+			s := NewScene(t)
+			src := s.Put(0, ZoneMainTheater, ActUnit("Engine", nil, ActAbility(nil,
 				ability.Step{Op: ability.OpGainControl, Subject: ability.SubjectAll,
 					Filter: ability.Filter{Allegiance: c.allegiance, Kinds: ability.KindUnit}},
 				ability.Step{Op: ability.OpDraw, Amount: ability.Value{N: 1}, IfDone: true})))
-			s.put(1, ZoneMainTheater, unit("Foe", 3, 5, ability.Keywords{}))
-			before := len(s.g.Players[0].Hand)
-			s.do(activate(src, 0))
-			if got := len(s.g.Players[0].Hand) - before; got != c.drawn {
+			s.Put(1, ZoneMainTheater, Unit("Foe", 3, 5, ability.Keywords{}))
+			before := len(s.G.Players[0].Hand)
+			s.Do(Activate(src, 0))
+			if got := len(s.G.Players[0].Hand) - before; got != c.drawn {
 				t.Errorf("hand grew by %d, want %d (the step counts the units that changed controller)", got, c.drawn)
 			}
 		})

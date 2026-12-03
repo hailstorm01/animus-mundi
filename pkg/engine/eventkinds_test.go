@@ -1,6 +1,9 @@
-package engine
+package engine_test
 
-import "testing"
+import (
+	. "animus-mundi/pkg/engine"
+	"testing"
+)
 
 // Directive #86: each event kind is a named constant whose value is the
 // ADR-0005 schema string, unchanged.

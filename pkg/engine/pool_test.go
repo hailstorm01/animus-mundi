@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -14,16 +16,16 @@ import (
 // poolStructure is a structure whose start-of-your-turn trigger distributes 2 armor
 // among allied units in its own zone, as Hammerhand Bivouac's text reads.
 func poolStructure() *Card {
-	return startStructure("Pool Bivouac", startSteps(ability.TurnYours, ability.Step{
+	return StartStructure("Pool Bivouac", StartSteps(ability.TurnYours, ability.Step{
 		Op: ability.OpAddArmor, Amount: ability.Value{N: 2}, Subject: ability.SubjectPick, Split: true,
 		Filter: ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, ZoneRef: ability.ZoneRefSame},
 	}))
 }
 
 // poolScene puts the pool structure in player 0's Main Theater.
-func poolScene(t *testing.T) *scene {
-	s := newScene(t)
-	s.put(0, ZoneMainTheater, poolStructure())
+func poolScene(t *testing.T) *Scene {
+	s := NewScene(t)
+	s.Put(0, ZoneMainTheater, poolStructure())
 	return s
 }
 
@@ -42,10 +44,10 @@ func TestFR_TGT_002_UntargetedPoolSplitAsItResolves(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			s := poolScene(t)
-			a := s.put(0, ZoneMainTheater, unit("A", 1, 5, ability.Keywords{}))
-			b := s.put(0, ZoneMainTheater, unit("B", 1, 5, ability.Keywords{}))
-			from := s.runPool(Answer{Picks: c.picks})
-			picks := picksAsked(s)
+			a := s.Put(0, ZoneMainTheater, Unit("A", 1, 5, ability.Keywords{}))
+			b := s.Put(0, ZoneMainTheater, Unit("B", 1, 5, ability.Keywords{}))
+			from := s.RunPool(Answer{Picks: c.picks})
+			picks := PicksAsked(s)
 			if len(picks) != 1 {
 				t.Fatalf("the pool asks its controller exactly one DecidePick, got %d decisions (SVY-R51)", len(picks))
 			}
@@ -54,7 +56,7 @@ func TestFR_TGT_002_UntargetedPoolSplitAsItResolves(t *testing.T) {
 				d.Options[0].Ref != a.ID || d.Options[1].Ref != b.ID {
 				t.Errorf("the pool is one repeated pick of exactly 2 (one per point) over A then B, got %+v (SVY-R51)", d)
 			}
-			for _, d := range s.asked(0) {
+			for _, d := range s.Asked(0) {
 				if d.Kind == DecideTarget {
 					t.Errorf("an untargeted pool is not a target choice (SVY-R51, FR-TGT-001)")
 				}
@@ -63,7 +65,7 @@ func TestFR_TGT_002_UntargetedPoolSplitAsItResolves(t *testing.T) {
 				t.Errorf("armor A,B = %d,%d, want %d,%d: each unit gets the points picked for it (SVY-R51)", a.Armor, b.Armor, c.wantA, c.wantB)
 			}
 			var got []int
-			for _, e := range effectEvents(s.g, from, EventArmor) {
+			for _, e := range EffectEvents(s.G, from, EventArmor) {
 				got = append(got, e.Amount)
 			}
 			if len(got) != len(c.events) {
@@ -90,10 +92,10 @@ func TestFR_TGT_002_UntargetedPoolRejectsWrongTotals(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			s := poolScene(t)
-			a := s.put(0, ZoneMainTheater, unit("A", 1, 5, ability.Keywords{}))
-			b := s.put(0, ZoneMainTheater, unit("B", 1, 5, ability.Keywords{}))
-			from := s.runPool(Answer{Picks: c.picks})
-			if n := len(effectEvents(s.g, from, EventInvalidAnswer)); n != 1 {
+			a := s.Put(0, ZoneMainTheater, Unit("A", 1, 5, ability.Keywords{}))
+			b := s.Put(0, ZoneMainTheater, Unit("B", 1, 5, ability.Keywords{}))
+			from := s.RunPool(Answer{Picks: c.picks})
+			if n := len(EffectEvents(s.G, from, EventInvalidAnswer)); n != 1 {
 				t.Errorf("an answer whose picks do not total exactly the pool is invalid, so one invalid-answer event is logged, got %d (SVY-R51, FR-MOD-001 6)", n)
 			}
 			if a.Armor != 2 || b.Armor != 0 {
@@ -105,28 +107,28 @@ func TestFR_TGT_002_UntargetedPoolRejectsWrongTotals(t *testing.T) {
 
 func TestFR_MOD_001_UntargetedPoolOneMatchTakesAll(t *testing.T) {
 	s := poolScene(t)
-	a := s.put(0, ZoneMainTheater, unit("A", 1, 5, ability.Keywords{}))
-	s.runPool()
+	a := s.Put(0, ZoneMainTheater, Unit("A", 1, 5, ability.Keywords{}))
+	s.RunPool()
 	if a.Armor != 2 {
 		t.Errorf("with one match the pool's whole 2 armor goes on it, got %d (FR-MOD-001 1, SVY-R51)", a.Armor)
 	}
-	if n := len(picksAsked(s)); n != 0 {
+	if n := len(PicksAsked(s)); n != 0 {
 		t.Errorf("with one match nothing is asked, got %d pick decisions (FR-MOD-001 1)", n)
 	}
 }
 
 func TestFR_TGT_002_UntargetedPoolNoMatchDoesNothing(t *testing.T) {
 	s := poolScene(t)
-	enemy := s.put(1, ZoneMainTheater, unit("Enemy", 1, 5, ability.Keywords{}))
-	reserve := s.put(0, ZoneReserves, unit("Reserve", 1, 5, ability.Keywords{}))
-	from := s.runPool()
+	enemy := s.Put(1, ZoneMainTheater, Unit("Enemy", 1, 5, ability.Keywords{}))
+	reserve := s.Put(0, ZoneReserves, Unit("Reserve", 1, 5, ability.Keywords{}))
+	from := s.RunPool()
 	if enemy.Armor != 0 || reserve.Armor != 0 {
 		t.Errorf("with no allied unit in the structure's zone the clause does nothing; armor enemy,reserve = %d,%d (SVY-R51)", enemy.Armor, reserve.Armor)
 	}
-	if n := len(effectEvents(s.g, from, EventArmor)); n != 0 {
+	if n := len(EffectEvents(s.G, from, EventArmor)); n != 0 {
 		t.Errorf("no armor event is logged when nothing matches, got %d (SVY-R51)", n)
 	}
-	if n := len(picksAsked(s)); n != 0 {
+	if n := len(PicksAsked(s)); n != 0 {
 		t.Errorf("nothing is asked when nothing matches, got %d pick decisions (SVY-R51)", n)
 	}
 }
@@ -134,11 +136,11 @@ func TestFR_TGT_002_UntargetedPoolNoMatchDoesNothing(t *testing.T) {
 func TestFR_MOD_001_UntargetedPoolTimeoutPutsAllOnFirstInFixedOrder(t *testing.T) {
 	// Covers: FR-TGT-002
 	s := poolScene(t)
-	late := s.put(0, ZoneReserves, unit("Late", 1, 5, ability.Keywords{})) // lowest ID, listed first in Options
-	x := s.put(0, ZoneMainTheater, unit("X", 1, 5, ability.Keywords{}))
-	y := s.put(0, ZoneMainTheater, unit("Y", 1, 5, ability.Keywords{}))
-	s.moveTo(late, ZoneMainTheater) // enters the Main Theater last
-	s.runPool(Answer{Timeout: true})
+	late := s.Put(0, ZoneReserves, Unit("Late", 1, 5, ability.Keywords{})) // lowest ID, listed first in Options
+	x := s.Put(0, ZoneMainTheater, Unit("X", 1, 5, ability.Keywords{}))
+	y := s.Put(0, ZoneMainTheater, Unit("Y", 1, 5, ability.Keywords{}))
+	s.MoveTo(late, ZoneMainTheater) // enters the Main Theater last
+	s.RunPool(Answer{Timeout: true})
 	if x.Armor != 2 || y.Armor != 0 || late.Armor != 0 {
 		t.Errorf("a timeout puts the whole pool on the first unit in fixed order, the one that entered the Main Theater earliest (X): armor X,Y,Late = %d,%d,%d, want 2,0,0 (SVY-R52, FR-MOD-001 6)",
 			x.Armor, y.Armor, late.Armor)
@@ -148,12 +150,12 @@ func TestFR_MOD_001_UntargetedPoolTimeoutPutsAllOnFirstInFixedOrder(t *testing.T
 func TestFR_TGT_002_UntargetedPoolOffersOnlyLockedZone(t *testing.T) {
 	// Covers: FR-MOD-001
 	s := poolScene(t)
-	a := s.put(0, ZoneMainTheater, unit("A", 1, 5, ability.Keywords{}))
-	s.put(0, ZoneReserves, unit("Reserve", 1, 5, ability.Keywords{}))
-	s.put(1, ZoneMainTheater, unit("Enemy", 1, 5, ability.Keywords{}))
-	b := s.put(0, ZoneMainTheater, unit("B", 1, 5, ability.Keywords{}))
-	s.runPool(Answer{Picks: []int{0, 1}})
-	picks := picksAsked(s)
+	a := s.Put(0, ZoneMainTheater, Unit("A", 1, 5, ability.Keywords{}))
+	s.Put(0, ZoneReserves, Unit("Reserve", 1, 5, ability.Keywords{}))
+	s.Put(1, ZoneMainTheater, Unit("Enemy", 1, 5, ability.Keywords{}))
+	b := s.Put(0, ZoneMainTheater, Unit("B", 1, 5, ability.Keywords{}))
+	s.RunPool(Answer{Picks: []int{0, 1}})
+	picks := PicksAsked(s)
 	if len(picks) != 1 {
 		t.Fatalf("the pool asks one decision, got %d (SVY-R51)", len(picks))
 	}

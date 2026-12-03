@@ -1,6 +1,9 @@
-package engine
+package engine_test
 
-import "testing"
+import (
+	. "animus-mundi/pkg/engine"
+	"testing"
+)
 
 // Tests for T-0045: Decision.Valid is the kernel's answer rule, exported for clients (FR-MOD-001).
 

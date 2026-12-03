@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"fmt"
 	"slices"
 	"testing"
@@ -83,8 +85,8 @@ func TestFR_MOD_001_PartitionAnswerIsOneOptionPerCard(t *testing.T) {
 	}
 }
 
-func ptRecord(s *scene) *DecisionRecord {
-	for _, e := range eventsOfKind(s.g.Log, "decision") {
+func ptRecord(s *Scene) *DecisionRecord {
+	for _, e := range EventsOfKind(s.G.Log, "decision") {
 		if e.Decision != nil && e.Decision.Kind == DecideLook.String() {
 			return e.Decision
 		}
@@ -95,25 +97,25 @@ func ptRecord(s *scene) *DecisionRecord {
 func TestFR_MOD_001_PartitionTimeoutFillsPartsInPrintedOrder(t *testing.T) {
 	// Covers: SVY-R41, SVY-R42, SVY-R43
 	t.Run("TopCardFirst", func(t *testing.T) {
-		s := newScene(t)
-		s.script(0, Answer{Timeout: true})
-		got := s.g.choose(ptD())
+		s := NewScene(t)
+		s.Script(0, Answer{Timeout: true})
+		got := s.G.Choose(ptD())
 		if want := []int{0, 5, 7}; !slices.Equal(got, want) {
 			t.Errorf("a timeout fills First from the top, leaves optional Second empty, and puts the rest in the order seen: got %v, want %v (SVY-R41, SVY-R42)", got, want)
 		}
 	})
 	t.Run("TopCardHasNoOptionInFirst", func(t *testing.T) {
-		s := newScene(t)
-		s.script(0, Answer{Timeout: true})
-		got := s.g.choose(ptE())
+		s := NewScene(t)
+		s.Script(0, Answer{Timeout: true})
+		got := s.G.Choose(ptE())
 		if want := []int{1, 0, 5}; !slices.Equal(got, want) {
 			t.Errorf("First takes the first card from the top that has an option in it (card 2, its first option), then cards 1 and 3 in the order seen: got %v, want %v (SVY-R41)", got, want)
 		}
 	})
 	t.Run("InvalidAnswer", func(t *testing.T) {
-		s := newScene(t)
-		s.script(0, Answer{Picks: []int{3, 4, 7}})
-		got := s.g.choose(ptD())
+		s := NewScene(t)
+		s.Script(0, Answer{Picks: []int{3, 4, 7}})
+		got := s.G.Choose(ptD())
 		if want := []int{0, 5, 7}; !slices.Equal(got, want) {
 			t.Errorf("an invalid answer gets the timeout's answer: got %v, want %v", got, want)
 		}
