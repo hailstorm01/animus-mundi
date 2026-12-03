@@ -4,7 +4,7 @@ title: "The rules linter reads every engine test file, and the fences know the n
 kind: harness
 tier: flash
 wave: D.1
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-d.1/T-0366-linters-know-test-layout
 depends_on: [T-0365]
 claims: [func:rules.Analyze, table:fences.allowedImports]
