@@ -4,7 +4,7 @@ title: "Light of the World Soul: look at the top 7, deploy up to 2 unit cards fo
 kind: card
 tier: flash
 wave: D
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-d/T-0364-light-of-the-world-soul
 depends_on: [T-0359]
 claims: [card:Light of the World Soul]
