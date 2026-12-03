@@ -181,7 +181,7 @@ New vocabulary is added only by a `shape` task, which names it in `claims:`. A `
    - #145: one lookup of a card in a player's pile (`handCard` goes), and one read of which pile an action names (`Action.pile()`).
    - #146: `fireHook` returns what it buffered.
    - #147: the policy asks the engine what a playable card costs (`Game.PlayCost`), with acceptance cases.
-   - #148: free deploys and the look at the top cards move to `freedeploy.go`. It may share #147's task.
+   - #148: free deploys and the look at the top cards move to `freedeploy.go` (the look moved on to `look.go` in M3 wave D.1, #206). It may share #147's task.
 
    #144–#146 and #148 are pure moves. #147 adds an engine query and tests, and moves the policy's filters into it unchanged. Done when #144–#148 are `applied`, no `open: before` directive is left, every task's `go tool task sim-compare` passed, and `go tool task check` and `go tool task sim` pass.
 6k. **Wave F.2, play-screen feedback, added 2026-11-13 from the user's playtest at the #14 (d) checkpoint (board directives #149–#151).** It goes after wave F.1 (user, 2026-11-13). It has no survey row and no cards, so a wave run of it (`go tool task wave-run -- -Wave F.2`) writes `none` on its run file's `Cards`, `Deferred` and `Kept` lines. Its tasks are the directives, in board order, each a `harness` task:
