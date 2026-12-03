@@ -65,7 +65,7 @@ func TestCard_MacabreDancers_LethalUnbowedTriggersAndFizzles(t *testing.T) {
 			}
 		}
 	}
-	s.g.obs = r
+	s.fx.SetObserver(r)
 	s.do(s.attack(h, d))
 	if s.alive(d) {
 		t.Fatalf("Heal 2 cannot save the asset: 6 damage on 6 Health destroys it at the death sweep (SVY-R13)")

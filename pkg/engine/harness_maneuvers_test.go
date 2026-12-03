@@ -192,7 +192,7 @@ func kcScript(s *scene, target any, payer *Asset) {
 		s.t.Errorf("no option referring to %d among the options of %q", ref, d.Prompt)
 		return Answer{Timeout: true}
 	}
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		switch {
 		case d.Kind == DecideTarget && target != nil:
@@ -206,7 +206,7 @@ func kcScript(s *scene, target any, payer *Asset) {
 			return answer(d, payer.ID)
 		}
 		return Answer{Timeout: true}
-	}
+	})
 }
 
 var alliedScratchFilter = ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, Scratch: ability.ScratchOnly}
@@ -303,7 +303,7 @@ func pdScript(s *scene, discards int, timeoutTargets bool, targets ...*Asset) {
 		s.asks = map[PlayerID][]Decision{}
 	}
 	s.asks[0] = nil
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		switch d.Kind {
 		case DecideHand:
@@ -332,7 +332,7 @@ func pdScript(s *scene, discards int, timeoutTargets bool, targets ...*Asset) {
 			return Answer{Picks: picks}
 		}
 		return Answer{Timeout: true}
-	}
+	})
 }
 
 // maneuverDamage lists the Amount and Target of each damage event in the log.

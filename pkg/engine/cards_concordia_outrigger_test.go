@@ -161,8 +161,8 @@ func TestCard_HurricaneOutrigger_SourceGoneStillBoosts(t *testing.T) {
 	c := s.card("Hurricane Outrigger")
 	s.ptPlaceHook(func(int, StackItem) {
 		if a := assetOf(s.g, c); a != nil {
-			s.g.removeFromBattlefield(a)
-			s.g.putCard(a.Inst, ZoneDiscard, false)
+			s.fx.Remove(a)
+			s.fx.PutCard(a.Inst, ZoneDiscard, false)
 		}
 	})
 	inst := s.deployPaid(0, c, ZoneReserves, 2, 0)

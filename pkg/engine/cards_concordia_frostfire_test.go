@@ -56,7 +56,7 @@ func TestCard_FrostfireBreath_KillsAnExhaustedEnemyUnitAndDraws(t *testing.T) {
 			topInHandAtDestroy = inHand(s.g.Players[0], top)
 		}
 	}
-	s.g.obs = r
+	s.fx.SetObserver(r)
 	hand, deck, from := fbEnact(s, m)
 	if len(targetAsks(s.asked(0))) != 1 {
 		t.Errorf("two legal units, so the target is asked once (FR-MOD-001)")
@@ -204,7 +204,7 @@ func TestCard_FrostfireBreath_TargetReadiedBeforeResolutionIsSkipped(t *testing.
 			u.Exhausted = false
 		}
 	}
-	s.g.obs = r
+	s.fx.SetObserver(r)
 	hand, deck, from := fbEnact(s, m)
 	if u.Exhausted {
 		t.Fatalf("setup: the chosen unit should have been readied at the Maneuver's placement")

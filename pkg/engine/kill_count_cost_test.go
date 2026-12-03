@@ -29,7 +29,7 @@ func kcCountScript(s *scene, count int, kill ...*Asset) {
 		s.asks = map[PlayerID][]Decision{}
 	}
 	s.asks[0] = nil
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		switch {
 		case d.Kind == DecideMode && count > 0:
@@ -57,7 +57,7 @@ func kcCountScript(s *scene, count int, kill ...*Asset) {
 			return Answer{Picks: picks}
 		}
 		return Answer{Timeout: true}
-	}
+	})
 }
 
 func TestFR_TRN_003a_KillCountCostNeedsTheLowestCount(t *testing.T) {

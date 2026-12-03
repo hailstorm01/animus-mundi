@@ -167,7 +167,7 @@ func pkScript(s *scene, count int, kill []*Asset, target func(Decision) Answer) 
 		s.asks = map[PlayerID][]Decision{}
 	}
 	s.asks[0] = nil
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		switch {
 		case d.Kind == DecideMode && count > 0:
@@ -192,7 +192,7 @@ func pkScript(s *scene, count int, kill []*Asset, target func(Decision) Answer) 
 			return target(d)
 		}
 		return Answer{Timeout: true}
-	}
+	})
 }
 
 // pkPick answers a target decision with the options referring to insts, in order.

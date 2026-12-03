@@ -123,7 +123,7 @@ func TestCard_Saboteur_ItselfIsALegalAlliedTarget(t *testing.T) {
 	other := s.put(0, ZoneMainTheater, unit("Ally", 1, 5, ability.Keywords{}))
 	sab := s.card("Saboteur")
 	s.asks = map[PlayerID][]Decision{}
-	s.g.choosers[0] = func(g *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(g *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		for i, o := range d.Options {
 			if x := g.Asset(o.Ref); x != nil && x.Inst.Card == sab {
@@ -131,7 +131,7 @@ func TestCard_Saboteur_ItselfIsALegalAlliedTarget(t *testing.T) {
 			}
 		}
 		return Answer{Picks: []int{0}}
-	}
+	})
 	inst := s.give(0, sab)
 	s.g.Players[0].Req = 3
 	s.do(Action{Kind: ActDeploy, Player: 0, Card: inst.ID, Zone: ZoneReserves})

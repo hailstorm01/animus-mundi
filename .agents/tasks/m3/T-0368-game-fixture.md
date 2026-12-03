@@ -4,7 +4,7 @@ title: "Tests set a match up through Game.Fixture, gated by access.Key (#211, ha
 kind: harness
 tier: sonnet
 wave: D.1
-status: in-progress
+status: review
 branch: m3/autoloop-wave-d.1/T-0368-game-fixture
 depends_on: [T-0367]
 claims: [file:pkg/engine/fixture.go, file:pkg/engine/internal/access/key.go, Game.Fixture, access.Key, test uses of choosers/obs/newID/placeOnBattlefield/putCard/takeCard/removeFromBattlefield/moveOnBattlefield]
@@ -67,3 +67,4 @@ No new test: every case is checked by a grep, the test list, the coverage line o
 
 ## Log
 - 2026-12-03 lead-architect (wave D.1 run, session 4): Written from directive #211; `ready` (a harness task skips `tests`), sonnet tier as the directive says. The directive left the method names to the task; the lead fixed them (case 2) so the review can check the diff against one table. One method beyond the directive's list, with the same intent: `Chooser(p)` reads a seat's current chooser, because `attack_reverify_test.go:84` wraps it (setup today, ADR 0011's "what tests use today to set a match up"). `doc.go` and `engine-structs.md` name the new file under ADR 0007's "docs follow" (T-0365 did the same for `look.go`). No new test and no `test(T-0368)` commit: 1956 existing tests run through `Fixture`, and the grep, the test list and `sim-compare` pin the change.
+- 2026-12-03 kernel-engineer (sonnet): Added `pkg/engine/internal/access/key.go` (`Key` only) and `pkg/engine/fixture.go` (`Fixture`, `Game.Fixture`, the nine methods of case 2, one statement each). Reuse search: no existing handle for test setup; each method forwards to the existing kernel function or field, none added. `scene` gained `fx`, set in both literals (`scenario_test.go`, `harness_factions_test.go`, which now import `access`). 77 test files rewritten in place by a throwaway script (brace-matched for multi-line chooser and observer literals): `SetChooser`, `SetObserver`, `NewID`, `Place`, `Remove`, `Move`, `TakeCard`, `PutCard`, and `attack_reverify_test.go:84` now `s.fx.Chooser(0)`. Every use reached a scene, so no place needed its own `g.Fixture(access.Key{})`. `doc.go` `Files:` and `engine-structs.md` (diagram, §3 row, Scope) name the new file. Commands: the case-4 grep finds nothing; `go doc ./pkg/engine Fixture` lists 9 methods, `go doc ./pkg/engine/internal/access` only `Key`; `go test -list` gives 1956 names; `lint rules` says 59 of 62; `lint frd docs/architecture/engine-structs.md` passes; `go tool task check` passes; `go tool task sim-compare -- autoloop/m3-wave-d.1` passes byte for byte. Reviewer: spot-check the three multi-line observer rewrites (`combat_kill_test.go`, `effect_events_test.go`, `scenario_test.go`) and `gofmt` realignment of the `scene` struct fields.

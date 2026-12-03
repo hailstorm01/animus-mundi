@@ -103,11 +103,11 @@ func TestEffectEvents_CardMoveNamesTheCardWhileItIsPublic(t *testing.T) {
 			}))
 			s.script(0, Answer{Picks: []int{0}})
 			inPileAtEvent := false
-			s.g.obs = &recorder{onEvent: func(e Event) {
+			s.fx.SetObserver(&recorder{onEvent: func(e Event) {
 				if e.Kind == EventCardMove {
 					inPileAtEvent = inDiscardPile(s.g.Players[0], inst)
 				}
-			}}
+			}})
 			from := len(s.g.Log)
 			s.do(activate(a, 0))
 			got := effectEvents(s.g, from, EventCardMove)

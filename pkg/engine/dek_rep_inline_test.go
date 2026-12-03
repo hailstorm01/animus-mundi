@@ -44,7 +44,7 @@ func TestFR_DEK_002_ShuffleUsesNoStackItem(t *testing.T) {
 			stackAtShuffle = len(s.g.Stack)
 		}
 	}
-	s.g.obs = r
+	s.fx.SetObserver(r)
 	s.do(activate(a, 0))
 	if stackAtShuffle < 0 {
 		t.Fatalf("no shuffle event: the search shuffles the rest of the deck (FR-DEK-001, FR-DEK-002)")

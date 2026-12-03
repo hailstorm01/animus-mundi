@@ -147,7 +147,7 @@ func TestFR_MOD_001_TargetNoChooserAndInvalidAnswerPickLikeATimeout(t *testing.T
 		install func(s *scene)
 	}{
 		{"timeout", func(s *scene) { s.script(0, Answer{Timeout: true}) }},
-		{"no chooser", func(s *scene) { s.g.choosers[0] = nil }},
+		{"no chooser", func(s *scene) { s.fx.SetChooser(0, nil) }},
 		{"out of range", func(s *scene) { s.script(0, Answer{Picks: []int{9}}) }},
 		{"negative", func(s *scene) { s.script(0, Answer{Picks: []int{-1}}) }},
 		{"too many", func(s *scene) { s.script(0, Answer{Picks: []int{0, 1}}) }},
@@ -175,7 +175,7 @@ var repeatFallbacks = []struct {
 }{
 	{"timeout", func(s *scene) { s.script(0, Answer{Timeout: true}) }},
 	{"invalid answer", func(s *scene) { s.script(0, Answer{Picks: []int{9}}) }},
-	{"no chooser", func(s *scene) { s.g.choosers[0] = nil }},
+	{"no chooser", func(s *scene) { s.fx.SetChooser(0, nil) }},
 }
 
 func TestFR_MOD_001_RepeatedTargetTimeoutConcentrates(t *testing.T) {

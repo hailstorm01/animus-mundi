@@ -114,7 +114,7 @@ func TestFR_TGT_003_YieldBoundIsReadAgainOnResolution(t *testing.T) {
 			target := s.put(1, ZoneMainTheater, unit("Target", c.power, 9, ability.Keywords{}))
 			inst := s.give(0, earthManeuver())
 			chooseAsset(s, target)
-			s.atPlace(func(e Event) bool { return e.Card == boundMarker }, func() { s.g.removeFromBattlefield(lost) })
+			s.atPlace(func(e Event) bool { return e.Card == boundMarker }, func() { s.fx.Remove(lost) })
 			from := len(s.g.Log)
 			s.do(enactAction(inst))
 			if s.alive(lost) {

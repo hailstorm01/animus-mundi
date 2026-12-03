@@ -2,6 +2,7 @@ package engine
 
 import (
 	"animus-mundi/pkg/engine/ability"
+	"animus-mundi/pkg/engine/internal/access"
 	"errors"
 	"fmt"
 	"path/filepath"
@@ -36,8 +37,9 @@ func filler(n int) []*Card {
 }
 
 type scene struct {
-	t *testing.T
-	g *Game
+	t  *testing.T
+	g  *Game
+	fx *Fixture
 
 	asks map[PlayerID][]Decision // decisions put to each seat's scripted chooser
 }
@@ -54,22 +56,22 @@ func newScene(t *testing.T) *scene {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &scene{t: t, g: g}
+	return &scene{t: t, g: g, fx: g.Fixture(access.Key{})}
 }
 
 // put places a Readied asset directly onto the battlefield, bypassing the stack.
 func (s *scene) put(p PlayerID, zone Zone, c *Card) *Asset {
-	a := &Asset{ID: s.g.newID(), Inst: &Instance{ID: s.g.newID(), Card: c, Owner: p}, Controller: p, Armor: c.Keywords.Armor}
-	s.g.placeOnBattlefield(a, zone)
+	a := &Asset{ID: s.fx.NewID(), Inst: &Instance{ID: s.fx.NewID(), Card: c, Owner: p}, Controller: p, Armor: c.Keywords.Armor}
+	s.fx.Place(a, zone)
 	return a
 }
 
 // putScratch places a face-down, Exhausted Scratch Company in p's Reserves,
 // built as the kernel's Deploy Scratch Company does, and returns it.
 func (s *scene) putScratch(p PlayerID) *Asset {
-	a := &Asset{ID: s.g.newID(), Inst: &Instance{ID: s.g.newID(), Card: unit("Filler", 1, 1, ability.Keywords{}), Owner: p},
+	a := &Asset{ID: s.fx.NewID(), Inst: &Instance{ID: s.fx.NewID(), Card: unit("Filler", 1, 1, ability.Keywords{}), Owner: p},
 		Controller: p, FaceDown: true, Exhausted: true}
-	s.g.placeOnBattlefield(a, ZoneReserves)
+	s.fx.Place(a, ZoneReserves)
 	return a
 }
 
@@ -77,7 +79,7 @@ func (s *scene) putScratch(p PlayerID) *Asset {
 func (s *scene) onTop(p PlayerID, cards ...*Card) []*Instance {
 	insts := make([]*Instance, len(cards))
 	for i, c := range cards {
-		insts[i] = &Instance{ID: s.g.newID(), Card: c, Owner: p}
+		insts[i] = &Instance{ID: s.fx.NewID(), Card: c, Owner: p}
 	}
 	pl := s.g.Players[p]
 	pl.Deck = append(append([]*Instance{}, insts...), pl.Deck...)
@@ -89,7 +91,7 @@ func (s *scene) onTop(p PlayerID, cards ...*Card) []*Instance {
 func (s *scene) inDiscard(p PlayerID, cards ...*Card) []*Instance {
 	insts := make([]*Instance, len(cards))
 	for i, c := range cards {
-		insts[i] = &Instance{ID: s.g.newID(), Card: c, Owner: p}
+		insts[i] = &Instance{ID: s.fx.NewID(), Card: c, Owner: p}
 		s.g.Players[p].Discard = append(s.g.Players[p].Discard, insts[i])
 	}
 	return insts
@@ -97,7 +99,7 @@ func (s *scene) inDiscard(p PlayerID, cards ...*Card) []*Instance {
 
 // give puts a card into p's hand.
 func (s *scene) give(p PlayerID, c *Card) *Instance {
-	inst := &Instance{ID: s.g.newID(), Card: c, Owner: p}
+	inst := &Instance{ID: s.fx.NewID(), Card: c, Owner: p}
 	s.g.Players[p].Hand = append(s.g.Players[p].Hand, inst)
 	return inst
 }
@@ -136,13 +138,13 @@ func (s *scene) handOf(p PlayerID, n int) []*Instance {
 // goes on the stack, so f acts in response, before the item resolves.
 func (s *scene) atPlace(match func(Event) bool, f func()) {
 	done := false
-	s.g.obs = &recorder{onEvent: func(e Event) {
+	s.fx.SetObserver(&recorder{onEvent: func(e Event) {
 		if done || e.Kind != EventPlace || (match != nil && !match(e)) {
 			return
 		}
 		done = true
 		f()
-	}}
+	}})
 }
 
 func (s *scene) do(a Action) {
@@ -168,8 +170,8 @@ func (s *scene) endTurn() { s.do(Action{Kind: ActEndTurn, Player: s.g.Active}) }
 // moveTo moves battlefield asset a to zone z (Main Theater or Reserves),
 // keeping the zone lists consistent. It sets state and asserts nothing.
 func (s *scene) moveTo(a *Asset, z Zone) {
-	s.g.removeFromBattlefield(a)
-	s.g.placeOnBattlefield(a, z)
+	s.fx.Remove(a)
+	s.fx.Place(a, z)
 }
 
 func (s *scene) alive(a *Asset) bool { return s.g.Asset(a.ID) != nil }
@@ -239,7 +241,7 @@ func (s *scene) script(p PlayerID, answers ...Answer) {
 	}
 	s.asks[p] = nil
 	next := 0
-	s.g.choosers[p] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(p, func(_ *Game, d Decision) Answer {
 		s.asks[p] = append(s.asks[p], d)
 		if next >= len(answers) {
 			s.t.Errorf("player %d chooser asked past the end of its script: %q", p, d.Prompt)
@@ -247,7 +249,7 @@ func (s *scene) script(p PlayerID, answers ...Answer) {
 		}
 		next++
 		return answers[next-1]
-	}
+	})
 }
 
 // asked returns the decisions seat p's scripted chooser was asked, in order.

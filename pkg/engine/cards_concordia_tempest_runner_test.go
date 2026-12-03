@@ -110,7 +110,7 @@ func TestCard_TempestRunner_ReadiedUnitMayBeChosen(t *testing.T) {
 	fresh := s.put(0, ZoneMainTheater, unit("Fresh", 1, 5, ability.Keywords{}))
 	tired := exhausted(s.put(0, ZoneMainTheater, unit("Tired", 1, 5, ability.Keywords{})))
 	var asked []Decision
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		asked = append(asked, d)
 		for i, o := range d.Options {
 			if o.Ref == fresh.ID {
@@ -119,7 +119,7 @@ func TestCard_TempestRunner_ReadiedUnitMayBeChosen(t *testing.T) {
 		}
 		t.Errorf("the Readied unit was not offered (SVY-R57)")
 		return Answer{Timeout: true}
-	}
+	})
 	from := len(s.g.Log)
 	s.do(activate(r, 0))
 	if len(asked) != 1 {

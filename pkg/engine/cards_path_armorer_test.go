@@ -93,7 +93,7 @@ func TestCard_BrokenHornArmorer_TargetOutlivesSource(t *testing.T) {
 		a := s.put(0, ZoneReserves, s.card("Broken Horn Armorer"))
 		x := s.put(1, ZoneMainTheater, unit("X", 2, 4, ability.Keywords{}))
 		tzScript(s, x.ID)
-		s.g.moveOnBattlefield(a, ZoneMainTheater)
+		s.fx.Move(a, ZoneMainTheater)
 		s.g.flushTriggers()
 		return s, a, x
 	}
@@ -118,7 +118,7 @@ func TestCard_BrokenHornArmorer_TargetLeftZoneIsIllegal(t *testing.T) {
 	x := s.put(0, ZoneMainTheater, unit("X", 2, 4, ability.Keywords{}))
 	o := s.put(1, ZoneMainTheater, unit("O", 2, 4, ability.Keywords{}))
 	tzScript(s, x.ID)
-	s.g.moveOnBattlefield(a, ZoneMainTheater)
+	s.fx.Move(a, ZoneMainTheater)
 	s.g.flushTriggers()
 	s.moveTo(x, ZoneReserves)
 	s.g.resolveStack()

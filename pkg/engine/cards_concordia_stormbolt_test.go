@@ -236,7 +236,7 @@ func TestCard_StormboltRay_TargetGoneDealsNothing(t *testing.T) {
 	stormChoose(s, func() *Asset { return foe })
 	s.ptPlaceHook(func(int, StackItem) {
 		if s.alive(foe) {
-			s.g.removeFromBattlefield(foe)
+			s.fx.Remove(foe)
 		}
 	})
 	c, _ := stormDeploy(s, 3, 0, ZoneMainTheater)

@@ -102,9 +102,9 @@ func TestFR_MOD_001_TimedOutModeIsTheFirstListed(t *testing.T) {
 		install func(b *modalBoard)
 	}{
 		{"timeout", func(b *modalBoard) {
-			b.s.g.choosers[0] = func(_ *Game, d Decision) Answer { return Answer{Timeout: true} }
+			b.s.fx.SetChooser(0, func(_ *Game, d Decision) Answer { return Answer{Timeout: true} })
 		}},
-		{"no chooser", func(b *modalBoard) { b.s.g.choosers[0] = nil }},
+		{"no chooser", func(b *modalBoard) { b.s.fx.SetChooser(0, nil) }},
 	} {
 		b := newModalBoard(t)
 		tc.install(b)
@@ -147,9 +147,9 @@ func TestFR_MOD_001_ModeWithoutALegalTargetIsNotOffered(t *testing.T) {
 	// A timeout (or no chooser) takes the first listed LEGAL mode (FR-MOD-001 §6).
 	for _, install := range []func(c *modalBoard){
 		func(c *modalBoard) {
-			c.s.g.choosers[0] = func(_ *Game, d Decision) Answer { return Answer{Timeout: true} }
+			c.s.fx.SetChooser(0, func(_ *Game, d Decision) Answer { return Answer{Timeout: true} })
 		},
-		func(c *modalBoard) { c.s.g.choosers[0] = nil },
+		func(c *modalBoard) { c.s.fx.SetChooser(0, nil) },
 	} {
 		c := newModalBoard(t)
 		install(c)

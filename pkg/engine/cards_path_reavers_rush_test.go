@@ -49,7 +49,7 @@ func TestCard_ReaversRush_OffersOnlyUnitCardsPowerThreeOrLess(t *testing.T) {
 		structure("Wall1", 1, 3, ability.Keywords{}), maneuver("Spell", 0, 0, steps()))
 	s.inDiscard(1, rrUnit("Theirs1", 1))
 	// Pick the power-2 card by its position among the offers, whatever the order.
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		for i, o := range d.Options {
 			if o.Ref == mine[1].ID {
@@ -57,7 +57,7 @@ func TestCard_ReaversRush_OffersOnlyUnitCardsPowerThreeOrLess(t *testing.T) {
 			}
 		}
 		return Answer{Timeout: true}
-	}
+	})
 	s.asks = map[PlayerID][]Decision{}
 	s.do(enactAction(rush))
 	d := paTargetAsk(t, s)

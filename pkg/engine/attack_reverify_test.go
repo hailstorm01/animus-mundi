@@ -81,13 +81,13 @@ func TestFR_TGT_003_TargetThatGainsWardBeforeResolutionIsIllegal(t *testing.T) {
 		victim.Inst.Card.Keywords.Ward = true
 	}
 	s.midStack(grantAfterPick, victim)
-	inner := s.g.choosers[0]
-	s.g.choosers[0] = func(g *Game, d Decision) Answer {
+	inner := s.fx.Chooser(0)
+	s.fx.SetChooser(0, func(g *Game, d Decision) Answer {
 		if d.Kind == DecideTarget {
 			picked = true
 		}
 		return inner(g, d)
-	}
+	})
 	s.do(s.attack(hero, dummy))
 	s.wantDamage(victim, 0)
 }

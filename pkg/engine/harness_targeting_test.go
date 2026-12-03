@@ -20,7 +20,7 @@ func anotherEffect() ability.Effect {
 func (s *scene) mdChooser(p PlayerID, targets []int, zones []Answer) *[]Decision {
 	asked := &[]Decision{}
 	ti, zi := 0, 0
-	s.g.choosers[p] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(p, func(_ *Game, d Decision) Answer {
 		*asked = append(*asked, d)
 		switch d.Kind {
 		case DecideTarget:
@@ -45,7 +45,7 @@ func (s *scene) mdChooser(p PlayerID, targets []int, zones []Answer) *[]Decision
 			return zones[zi-1]
 		}
 		return Answer{Timeout: true}
-	}
+	})
 	return asked
 }
 
@@ -68,7 +68,7 @@ var (
 // picking the options whose Ref is one of ids, in option order, and times out
 // when none matches.
 func (s *scene) choosesAssets(p PlayerID, ids ...int) {
-	s.g.choosers[p] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(p, func(_ *Game, d Decision) Answer {
 		var picks []int
 		for i, o := range d.Options {
 			for _, id := range ids {
@@ -81,7 +81,7 @@ func (s *scene) choosesAssets(p PlayerID, ids ...int) {
 			return Answer{Timeout: true}
 		}
 		return Answer{Picks: picks}
-	}
+	})
 }
 
 // enactFree gives player 0 a free Maneuver with effect e and enacts it.
@@ -229,7 +229,7 @@ func (s *scene) scriptRefs(p PlayerID, order []int, want ...*Asset) {
 	}
 	s.asks[p] = nil
 	next := 0
-	s.g.choosers[p] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(p, func(_ *Game, d Decision) Answer {
 		s.asks[p] = append(s.asks[p], d)
 		if d.Kind == DecideOrder {
 			return Answer{Picks: order}
@@ -247,7 +247,7 @@ func (s *scene) scriptRefs(p PlayerID, order []int, want ...*Asset) {
 		}
 		s.t.Errorf("wanted asset %d is not among the options of %q", w.ID, d.Prompt)
 		return Answer{Timeout: true}
-	}
+	})
 }
 
 // tboard is one entity of each kind for each player (besides the Headquarters).
@@ -302,7 +302,7 @@ func tzScript(s *scene, ids ...int) {
 		s.asks = map[PlayerID][]Decision{}
 	}
 	s.asks[0] = nil
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		if d.Kind == DecideTarget {
 			for i, o := range d.Options {
@@ -314,7 +314,7 @@ func tzScript(s *scene, ids ...int) {
 			}
 		}
 		return Answer{Timeout: true}
-	}
+	})
 }
 
 // tzOffered returns the sorted asset IDs offered by the first decision of the

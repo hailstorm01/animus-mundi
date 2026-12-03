@@ -200,7 +200,7 @@ func TestCard_ChainbreakerPhalanx_ChainsIntoAnotherPhalanx(t *testing.T) {
 			}
 		}
 	}
-	s.g.obs = r
+	s.fx.SetObserver(r)
 	s.do(Action{Kind: ActMarch, Player: 0, Asset: a.ID})
 	if b.Zone != ZoneMainTheater || b.Armor != 2 {
 		t.Fatalf("precondition: A's trigger moves Phalanx B to the Main Theater with 2 armor: zone %v armor %d", b.Zone, b.Armor)

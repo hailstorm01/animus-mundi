@@ -96,8 +96,8 @@ func TestFR_ZON_004_SweepRecordsCorneredPowerBeforeAnyLeaves(t *testing.T) {
 func TestFR_ZON_005_FaceDownAssetHasNoCorneredPower(t *testing.T) {
 	s := newScene(t)
 	c := corneredCard("Hidden", 5, 5, ability.WhileCornered{Power: 2})
-	f := &Asset{ID: s.g.newID(), Inst: &Instance{ID: s.g.newID(), Card: c, Owner: 0}, Controller: 0, FaceDown: true, Exhausted: true}
-	s.g.placeOnBattlefield(f, ZoneReserves)
+	f := &Asset{ID: s.fx.NewID(), Inst: &Instance{ID: s.fx.NewID(), Card: c, Owner: 0}, Controller: 0, FaceDown: true, Exhausted: true}
+	s.fx.Place(f, ZoneReserves)
 	s.put(1, ZoneMainTheater, unit("Foe", 0, 5, ability.Keywords{}))
 	if got, want := s.g.Power(f), f.Printed().Power; got != want {
 		t.Errorf("a face-down asset has no printed abilities, so no Cornered power: power %d, want the face-down printed %d (FR-ZON-005)", got, want)

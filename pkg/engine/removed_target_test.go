@@ -73,12 +73,12 @@ func TestFR_TGT_003_RemovedTargetLeavesTheRestOfItsSlot(t *testing.T) {
 		return 0
 	}
 	// Each slot is asked on its own: slot 0 (up to 2) gets X and Y, slot 1 gets X.
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		if d.Max == 2 {
 			return Answer{Picks: []int{idx(d, x), idx(d, y)}}
 		}
 		return Answer{Picks: []int{idx(d, x)}}
-	}
+	})
 	s.iydDeploy(iydTrigger(false,
 		[]ability.Target{{Filter: iydEnemy, UpTo: 2}, {Filter: iydEnemy}},
 		ability.Step{Op: ability.OpReturnToHand, Subject: ability.SubjectTarget, Target: 1},

@@ -53,7 +53,7 @@ func TestFR_TRN_001_StartOfTurnTriggerAfterReady(t *testing.T) {
 		t.Fatalf("precondition: the opponent's turn does not ready player 0's assets")
 	}
 	asked, readiedWhenAsked := 0, true
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		if d.Kind == DecideTarget {
 			asked++
 			if tapped.Exhausted {
@@ -61,7 +61,7 @@ func TestFR_TRN_001_StartOfTurnTriggerAfterReady(t *testing.T) {
 			}
 		}
 		return Answer{Picks: []int{0}}
-	}
+	})
 	s.endTurn()
 	if asked == 0 {
 		t.Fatalf("with two allied units the start trigger asks its controller for a target")

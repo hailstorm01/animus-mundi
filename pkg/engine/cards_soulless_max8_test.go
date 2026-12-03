@@ -26,7 +26,7 @@ func mxChoose(s *scene, picks ...func() *Asset) {
 	}
 	s.asks[0] = nil
 	next := 0
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		if next >= len(picks) {
 			s.t.Errorf("seat 0 asked past its script: %q", d.Prompt)
@@ -41,7 +41,7 @@ func mxChoose(s *scene, picks ...func() *Asset) {
 		}
 		s.t.Errorf("the chosen asset is not among the options %v", refs(d))
 		return Answer{Timeout: true}
-	}
+	})
 }
 
 func mxFixed(a *Asset) func() *Asset { return func() *Asset { return a } }

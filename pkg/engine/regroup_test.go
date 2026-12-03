@@ -45,7 +45,7 @@ func TestFR_KWD_002n_ReadiedAssetMayBeChosenAndStaysReadied(t *testing.T) {
 	tired := s.put(0, ZoneMainTheater, unit("Tired", 2, 5, ability.Keywords{}))
 	tired.Exhausted = true
 	var asked []Decision
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		asked = append(asked, d)
 		for i, o := range d.Options {
 			if o.Ref == ready.ID {
@@ -54,7 +54,7 @@ func TestFR_KWD_002n_ReadiedAssetMayBeChosenAndStaysReadied(t *testing.T) {
 		}
 		t.Errorf("the Readied unit was not offered: %v", refs(d))
 		return Answer{Timeout: true}
-	}
+	})
 	inst := s.give(0, maneuver("Regroup and Mend", 0, 0, ability.Effect{
 		Targets: []ability.Target{tgt(ability.AllegianceAllied, ability.KindUnit, false)},
 		Steps: []ability.Step{readyStep,

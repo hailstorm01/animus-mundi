@@ -64,7 +64,7 @@ func TestFR_MOD_001_DiscardXWithEnoughCardsIsAsked(t *testing.T) {
 	})
 	t.Run("three cards in hand", func(t *testing.T) {
 		s, insts := discardScene(t, []string{"A", "B", "C"})
-		s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+		s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 			s.asks[0] = append(s.asks[0], d)
 			switch d.Kind {
 			case DecideOptional:
@@ -74,7 +74,7 @@ func TestFR_MOD_001_DiscardXWithEnoughCardsIsAsked(t *testing.T) {
 			}
 			s.t.Errorf("unexpected %v decision %q", d.Kind, d.Prompt)
 			return Answer{Timeout: true}
-		}
+		})
 		s.asks = map[PlayerID][]Decision{}
 		s.iydDeploy(xThenScratch())
 		asks := s.asked(0)
@@ -99,7 +99,7 @@ func TestFR_TGT_001_DiscardXWithTooFewCardsOnResolutionDiscardsNothing(t *testin
 	// Covers: SVY-R63, SVY-R14
 	s, insts := discardScene(t, []string{"A", "B"})
 	s.asks = map[PlayerID][]Decision{}
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		switch d.Kind {
 		case DecideOrder:
@@ -111,7 +111,7 @@ func TestFR_TGT_001_DiscardXWithTooFewCardsOnResolutionDiscardsNothing(t *testin
 		}
 		s.t.Errorf("unexpected %v decision %q", d.Kind, d.Prompt)
 		return Answer{Timeout: true}
-	}
+	})
 	s.deployFromHand(0, trigUnit("Source", xThenScratch(), deployTrigger(discardN(1))))
 	p := s.g.Players[0]
 	if !inDiscardPile(p, insts[0]) || inDiscardPile(p, insts[1]) || !inHand(p, insts[1]) {

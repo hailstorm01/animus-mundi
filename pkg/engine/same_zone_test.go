@@ -26,7 +26,7 @@ var (
 // szDeploy deploys c for player p into zone z and returns its asset.
 func szDeploy(s *scene, p PlayerID, z Zone, c *Card) *Asset {
 	s.t.Helper()
-	inst := &Instance{ID: s.g.newID(), Card: c, Owner: p}
+	inst := &Instance{ID: s.fx.NewID(), Card: c, Owner: p}
 	s.g.deployCard(inst, p, z)
 	return assetOf(s.g, c)
 }

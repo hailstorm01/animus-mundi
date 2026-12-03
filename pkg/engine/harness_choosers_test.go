@@ -71,7 +71,7 @@ func (s *scene) scriptModal(p PlayerID, order []int, opts, modes []Answer, tgts 
 	s.asks[p] = nil
 	placesAtAsk := []int{}
 	nOpt, nMode, nTgt := 0, 0, 0
-	s.g.choosers[p] = func(g *Game, d Decision) Answer {
+	s.fx.SetChooser(p, func(g *Game, d Decision) Answer {
 		s.asks[p] = append(s.asks[p], d)
 		placesAtAsk = append(placesAtAsk, placeCount(g))
 		switch d.Kind {
@@ -120,7 +120,7 @@ func (s *scene) scriptModal(p PlayerID, order []int, opts, modes []Answer, tgts 
 		}
 		s.t.Errorf("unexpected %v decision %q", d.Kind, d.Prompt)
 		return Answer{Timeout: true}
-	}
+	})
 	return &placesAtAsk
 }
 
@@ -194,7 +194,7 @@ func (s *scene) scriptPlan(p PlayerID, order []int, opts []Answer, tgts ...tpick
 	}
 	s.asks[p] = nil
 	nOpt, nTgt := 0, 0
-	s.g.choosers[p] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(p, func(_ *Game, d Decision) Answer {
 		s.asks[p] = append(s.asks[p], d)
 		switch d.Kind {
 		case DecideOrder:
@@ -235,7 +235,7 @@ func (s *scene) scriptPlan(p PlayerID, order []int, opts []Answer, tgts ...tpick
 		}
 		s.t.Errorf("unexpected %v decision %q", d.Kind, d.Prompt)
 		return Answer{Timeout: true}
-	}
+	})
 }
 
 func kindsOf(ds []Decision) []DecisionKind {

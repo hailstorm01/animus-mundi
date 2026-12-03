@@ -209,7 +209,7 @@ func spScript(s *scene, choose func(d Decision) int) {
 		s.asks = map[PlayerID][]Decision{}
 	}
 	s.asks[0] = nil
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		if d.Kind == DecidePick {
 			if i := choose(d); i >= 0 {
@@ -217,7 +217,7 @@ func spScript(s *scene, choose func(d Decision) int) {
 			}
 		}
 		return Answer{Timeout: true}
-	}
+	})
 }
 
 // spPicks returns the DecidePick decisions asked of seat 0.
@@ -692,7 +692,7 @@ func ffChoose(s *scene, prefer ...any) {
 		s.asks = map[PlayerID][]Decision{}
 	}
 	s.asks[0] = nil
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		if d.Kind == DecideTarget || d.Kind == DecidePick {
 			for _, want := range prefer {
@@ -711,7 +711,7 @@ func ffChoose(s *scene, prefer ...any) {
 			}
 		}
 		return Answer{Picks: []int{0}}
-	}
+	})
 }
 
 func TestCard_FuneralFungus_ExhaustsAndReturnsTheChosenUnitCard(t *testing.T) {
@@ -1129,7 +1129,7 @@ func csChoose(s *scene, want ...*Asset) {
 		s.asks = map[PlayerID][]Decision{}
 	}
 	s.asks[0] = nil
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		for i, o := range d.Options {
 			for _, w := range want {
@@ -1140,7 +1140,7 @@ func csChoose(s *scene, want ...*Asset) {
 		}
 		s.t.Errorf("none of the wanted targets is offered in %q: %v", d.Prompt, d.Options)
 		return Answer{Timeout: true}
-	}
+	})
 }
 
 // csTargetOffers returns the Ref set of the n-th (0-based) target decision
@@ -1383,7 +1383,7 @@ func emChoose(s *scene, picks ...*Asset) {
 	}
 	s.asks[0] = nil
 	n := 0
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		if d.Kind != DecideTarget {
 			return Answer{Timeout: true}
@@ -1400,7 +1400,7 @@ func emChoose(s *scene, picks ...*Asset) {
 		}
 		s.t.Errorf("target decision %d does not offer %s: %v", i, picks[i], d.Options)
 		return Answer{Timeout: true}
-	}
+	})
 }
 
 func TestCard_EnsnaringMist_MovesOneUnitAndWeakensAnother(t *testing.T) {

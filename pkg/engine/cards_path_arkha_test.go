@@ -41,7 +41,7 @@ func arkhaChooser(s *scene, opt Answer, want *Instance) {
 		s.asks = map[PlayerID][]Decision{}
 	}
 	s.asks[0] = nil
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		switch d.Kind {
 		case DecideOptional:
@@ -59,7 +59,7 @@ func arkhaChooser(s *scene, opt Answer, want *Instance) {
 			return Answer{Timeout: true}
 		}
 		return Answer{Picks: []int{0}}
-	}
+	})
 }
 
 func TestCard_ArkhasSunsFury_PutsAUnitCardOnTheBottomAndDamagesTheOpposingHeadquarters(t *testing.T) {

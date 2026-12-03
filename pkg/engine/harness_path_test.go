@@ -65,7 +65,7 @@ func chooseAsset(s *scene, target *Asset) {
 		s.asks = map[PlayerID][]Decision{}
 	}
 	s.asks[0] = nil
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		for i, o := range d.Options {
 			if o.Ref == target.ID {
@@ -74,7 +74,7 @@ func chooseAsset(s *scene, target *Asset) {
 		}
 		s.t.Errorf("target %s is not offered in %q: %v", target, d.Prompt, d.Options)
 		return Answer{Timeout: true}
-	}
+	})
 }
 
 // activateChoosing activates a's first activated ability, player 0 choosing
@@ -119,7 +119,7 @@ func (s *scene) phalanxChooser(opt Answer, prefer ...*Asset) {
 		s.asks = map[PlayerID][]Decision{}
 	}
 	s.asks[0] = nil
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		switch d.Kind {
 		case DecideOptional:
@@ -135,7 +135,7 @@ func (s *scene) phalanxChooser(opt Answer, prefer ...*Asset) {
 			return Answer{Timeout: true}
 		}
 		return Answer{Timeout: true}
-	}
+	})
 }
 
 // countKind counts the decisions of kind k.
@@ -231,7 +231,7 @@ func sctScript(s *scene, look []string) {
 		s.asks = map[PlayerID][]Decision{}
 	}
 	s.asks[0] = nil
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		if d.Kind != DecideLook {
 			return Answer{Picks: []int{0}}
@@ -255,7 +255,7 @@ func sctScript(s *scene, look []string) {
 			}
 		}
 		return Answer{Picks: picks}
-	}
+	})
 }
 
 // sctReal builds a deck of real cards by name; "X" is a filler Maneuver.

@@ -203,8 +203,8 @@ func TestCard_MutationSwell_GoneTargetSkippedOtherDeploys(t *testing.T) {
 	moved := false
 	s.atPlace(nil, func() {
 		moved = true
-		if s.g.takeCard(pile[0]) {
-			s.g.putCard(pile[0], ZoneHand, false)
+		if s.fx.TakeCard(pile[0]) {
+			s.fx.PutCard(pile[0], ZoneHand, false)
 		}
 	})
 	s.do(enactAction(inst))

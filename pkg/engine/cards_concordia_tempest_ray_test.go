@@ -170,7 +170,7 @@ func TestCard_TempestCityRay_UnitAlreadyInReservesStaysPut(t *testing.T) {
 	// Two legal options, so the question is asked (FR-MOD-001 sec. 1): pick the
 	// Reserves unit by its ref, not by position.
 	s.script(0, Answer{Picks: []int{0}})
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
+	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
 		s.asks[0] = append(s.asks[0], d)
 		for i, o := range d.Options {
 			if o.Ref == foe.ID {
@@ -179,7 +179,7 @@ func TestCard_TempestCityRay_UnitAlreadyInReservesStaysPut(t *testing.T) {
 		}
 		t.Errorf("the Reserves unit is not among the options %v (SVY-R57)", refs(d))
 		return Answer{Timeout: true}
-	}
+	})
 	from := len(s.g.Log)
 	s.do(activate(r, 0))
 	asked := s.asked(0)
