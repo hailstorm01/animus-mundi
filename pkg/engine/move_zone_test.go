@@ -13,43 +13,6 @@ import (
 // step of the same effect still acts on it. Cards are synthetic Maneuvers
 // enacted by player 0 (the active player) at no cost.
 
-// moveStep is "move <subject> to z" (one OpMoveZone step).
-func moveStep(subj ability.Subject, slot int, f ability.Filter, z ability.Zone) ability.Step {
-	return ability.Step{Op: ability.OpMoveZone, Subject: subj, Target: slot, Filter: f, To: z}
-}
-
-var (
-	mzAlliedUnits = ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit}
-	mzAllAssets   = ability.Filter{}
-)
-
-// choosesAssets installs a chooser for seat p that answers every decision by
-// picking the options whose Ref is one of ids, in option order, and times out
-// when none matches.
-func (s *scene) choosesAssets(p PlayerID, ids ...int) {
-	s.g.choosers[p] = func(_ *Game, d Decision) Answer {
-		var picks []int
-		for i, o := range d.Options {
-			for _, id := range ids {
-				if o.Ref == id {
-					picks = append(picks, i)
-				}
-			}
-		}
-		if len(picks) == 0 {
-			return Answer{Timeout: true}
-		}
-		return Answer{Picks: picks}
-	}
-}
-
-// enactFree gives player 0 a free Maneuver with effect e and enacts it.
-func (s *scene) enactFree(e ability.Effect) {
-	s.t.Helper()
-	inst := s.give(0, maneuver("Mover", 0, 0, e))
-	s.do(enactAction(inst))
-}
-
 func TestFR_TGT_003_MovedTargetStillTakesLaterSteps(t *testing.T) {
 	// Covers: SVY-R26
 	s := newScene(t)

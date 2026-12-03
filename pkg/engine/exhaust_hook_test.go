@@ -22,26 +22,6 @@ import (
 // This file does not compile until ability has a HookExhausted constant; that
 // is expected until T-0063 is implemented.
 
-// exhaustTrigger is one "Whenever this asset exhausts, <steps>" ability.
-func exhaustTrigger(steps ...ability.Step) ability.Trigger {
-	return ability.Trigger{Hook: ability.HookExhausted, Effect: ability.Effect{Steps: steps}}
-}
-
-// exhaustWatcher is a unit printing a "whenever this exhausts, Scratch 1" trigger.
-func exhaustWatcher(name string) *Card {
-	return striker(name, 1, 5, ability.Keywords{}, exhaustTrigger(scratchN(1)))
-}
-
-// logIndex is the position of the first event of the given kind in the log, or -1.
-func logIndex(g *Game, kind string) int {
-	for i, e := range g.Log {
-		if e.Kind == kind {
-			return i
-		}
-	}
-	return -1
-}
-
 // --- entering Exhausted is not exhausting (FR-CAP-001, SVY-R17) ---
 
 func TestFR_CAP_001_EnteringExhaustedIsNotAnExhaust(t *testing.T) {

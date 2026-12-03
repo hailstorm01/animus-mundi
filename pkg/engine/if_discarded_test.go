@@ -36,8 +36,6 @@ func ifdScene(t *testing.T, cards []*Card, ss ...ability.Step) (s *scene, insts 
 	return s, insts, man, target
 }
 
-func ifdUnit(name string) *Card { return unit(name, 1, 1, ability.Keywords{}) }
-
 func TestFR_MOD_001_IfDiscardedRunsWhenTheDiscardedCardMatches(t *testing.T) {
 	// Covers: FR-MOD-001, FR-TGT-001
 	s, insts, man, target := ifdScene(t, []*Card{ifdUnit("U"), ltOther("M")}, ifdLook, ifdGate(ifdManeuverGate))

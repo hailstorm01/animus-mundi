@@ -18,51 +18,8 @@ import (
 // Units on every board: X (power 4) is the dealer, Y (power 1) is dealt to, and
 // Z (power 2) is the third unit. All have health 30 and belong to player 1.
 
-type dealerBoard struct {
-	s       *scene
-	x, y, z *Asset
-}
-
-func newDealerBoard(t *testing.T) *dealerBoard {
-	t.Helper()
-	s := newScene(t)
-	return &dealerBoard{
-		s: s,
-		x: s.put(1, ZoneMainTheater, unit("X", 4, 30, ability.Keywords{})),
-		y: s.put(1, ZoneMainTheater, unit("Y", 1, 30, ability.Keywords{})),
-		z: s.put(1, ZoneMainTheater, unit("Z", 2, 30, ability.Keywords{})),
-	}
-}
-
-func anyUnit() ability.Target { return tgt(ability.AllegianceAny, ability.KindUnit, false) }
-
-// dealerStep is "the unit chosen for slot dealer deals damage equal to its
-// power to the unit chosen for slot target". dealer is the 1-based Step.Dealer.
-func dealerStep(dealer, target int) ability.Step {
-	return ability.Step{Op: ability.OpDealDamage, Amount: ability.Value{From: ability.ValueSourcePower},
-		Subject: ability.SubjectTarget, Target: target, Dealer: dealer}
-}
-
-// dealerMode is "Chosen unit deals damage equal to its power to another chosen
-// unit": slot 0 deals, slot 1 is dealt to.
-func dealerMode() ability.Effect {
-	return mode([]ability.Target{anyUnit(), anyUnit()}, dealerStep(1, 1))
-}
-
-func returnMode() ability.Effect {
-	return mode([]ability.Target{anyUnit()}, ability.Step{Op: ability.OpReturnToHand, Subject: ability.SubjectTarget})
-}
-
 func deckTopMode() ability.Effect {
 	return mode([]ability.Target{anyUnit()}, ability.Step{Op: ability.OpPutOnDeck, Subject: ability.SubjectTarget})
-}
-
-func wantDamageFrom(t *testing.T, g *Game, victim, dealer *Asset, amount int, why string) {
-	t.Helper()
-	ev := damageTo(g.Log, victim)
-	if len(ev) != 1 || ev[0].Amount != amount || ev[0].Source != dealer.ID {
-		t.Errorf("%s: damage events to %s = %+v, want one of %d from %s (SVY-R27)", why, victim, ev, amount, dealer)
-	}
 }
 
 func TestFR_TGT_003_RemovedDealerDealsNothing(t *testing.T) {

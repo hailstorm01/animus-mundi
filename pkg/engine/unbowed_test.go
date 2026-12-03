@@ -16,42 +16,6 @@ import (
 // relative to death triggers from the same sweep (the FR-KWD-002a "before the
 // asset is destroyed" versus FR-TRG-004 placement question is open).
 
-// unbowed is one "Unbowed: <steps>" ability, with chosen targets if any.
-func unbowed(targets []ability.Target, steps ...ability.Step) ability.Trigger {
-	return ability.Trigger{Hook: ability.HookDamaged, Effect: ability.Effect{Targets: targets, Steps: steps}}
-}
-
-// bowed is a unit printing the given Unbowed triggers.
-func bowed(name string, power, health int, kw ability.Keywords, trigs ...ability.Trigger) *Card {
-	c := unit(name, power, health, kw)
-	c.Ability = &ability.Def{Triggers: trigs}
-	return c
-}
-
-// healSelf is "this unit heals n". armorSelf is "this unit gains n armor".
-func healSelf(n int) ability.Step {
-	return ability.Step{Op: ability.OpHeal, Amount: ability.Value{N: n}, Subject: ability.SubjectSelf}
-}
-
-func armorSelf(n int) ability.Step {
-	return ability.Step{Op: ability.OpAddArmor, Amount: ability.Value{N: n}, Subject: ability.SubjectSelf}
-}
-
-// putControlled places a Main Theater asset owned by owner but controlled by ctrl.
-func (s *scene) putControlled(owner, ctrl PlayerID, c *Card) *Asset {
-	a := s.put(owner, ZoneMainTheater, c)
-	a.Controller = ctrl
-	return a
-}
-
-// wantScratches fails unless p has exactly want face-down Scratch Companies.
-func (s *scene) wantScratches(p PlayerID, want int, why string) {
-	s.t.Helper()
-	if got := faceDownCount(s.g.Players[p]); got != want {
-		s.t.Errorf("player %d Scratch Companies = %d, want %d: %s", p, got, want, why)
-	}
-}
-
 // --- FR-KWD-002a / FR-REP-004 Stage 5: when the hook fires ---
 
 func TestFR_KWD_002a_UnbowedFiresWhenHealthDamageIsCommitted(t *testing.T) {

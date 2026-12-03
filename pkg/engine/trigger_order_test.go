@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"reflect"
 	"strings"
 	"testing"
 
@@ -38,33 +37,6 @@ func allySweeper() *Card {
 	step := allDamage(1, ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit})
 	c.Ability = &ability.Def{Triggers: []ability.Trigger{deployTrigger(step)}}
 	return c
-}
-
-// placedOrder returns the IDs of the given assets in the order their triggers
-// were placed on the stack, from the match log. Other triggers are ignored.
-func placedOrder(s *scene, of ...*Asset) []int {
-	want := map[int]bool{}
-	for _, a := range of {
-		want[a.ID] = true
-	}
-	var out []int
-	for _, e := range s.g.Log {
-		if e.Kind == "place" && strings.Contains(e.Detail, "places ability") && want[e.Source] {
-			out = append(out, e.Source)
-		}
-	}
-	return out
-}
-
-func wantPlaced(t *testing.T, s *scene, why string, want []*Asset, of ...*Asset) {
-	t.Helper()
-	ids := make([]int, len(want))
-	for i, a := range want {
-		ids[i] = a.ID
-	}
-	if got := placedOrder(s, of...); !reflect.DeepEqual(got, ids) {
-		t.Errorf("%s: triggers should be placed in the order of sources %v, got %v (FR-MOD-001 sec. 6, SVY-R7, FR-TRG-003)", why, ids, got)
-	}
 }
 
 // olderInTheaterNewerInReserves builds the shared disagreement: the older unit

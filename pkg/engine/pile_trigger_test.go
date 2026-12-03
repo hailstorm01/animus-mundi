@@ -15,13 +15,6 @@ import (
 // player and enacts a Maneuver that discards from a hand holding only the
 // card(s) under test, so the discard itself is not asked (SVY-R16).
 
-// pileTrigger is one "When this card is put into your discard pile from your
-// hand, <steps>" ability.
-func pileTrigger(optional bool, steps ...ability.Step) ability.Trigger {
-	return ability.Trigger{Hook: ability.HookDiscardedFromHand, ActiveZone: ability.ZoneDiscard,
-		Optional: optional, Effect: ability.Effect{Steps: steps}}
-}
-
 func deploySelf() ability.Step {
 	return ability.Step{Op: ability.OpDeployFree, Subject: ability.SubjectSelf}
 }
@@ -34,90 +27,6 @@ func remnant(name string) *Card {
 	c.DeployZones = []Zone{ZoneReserves}
 	c.Ability = &ability.Def{Triggers: []ability.Trigger{pileTrigger(true, deploySelf())}}
 	return c
-}
-
-// byKind installs a chooser for seat p that records every decision and
-// answers with fn.
-func (s *scene) byKind(p PlayerID, fn func(d Decision) Answer) {
-	if s.asks == nil {
-		s.asks = map[PlayerID][]Decision{}
-	}
-	s.asks[p] = nil
-	s.g.choosers[p] = func(_ *Game, d Decision) Answer {
-		s.asks[p] = append(s.asks[p], d)
-		return fn(d)
-	}
-}
-
-// yesAndTimeouts accepts every optional question and lets everything else
-// (an order, a hand pick, a target) time out.
-func yesAndTimeouts(d Decision) Answer {
-	if d.Kind == DecideOptional {
-		return Answer{Picks: []int{0}}
-	}
-	return Answer{Timeout: true}
-}
-
-func askedKind(s *scene, p PlayerID, k DecisionKind) []Decision {
-	var out []Decision
-	for _, d := range s.asked(p) {
-		if d.Kind == k {
-			out = append(out, d)
-		}
-	}
-	return out
-}
-
-// onField returns the battlefield asset of inst, or nil.
-func onField(g *Game, inst *Instance) *Asset {
-	lists := [][]*Asset{g.Theater}
-	for _, p := range g.Players {
-		lists = append(lists, []*Asset{p.HQ}, p.Reserves)
-	}
-	for _, list := range lists {
-		for _, a := range list {
-			if a != nil && a.Inst == inst {
-				return a
-			}
-		}
-	}
-	return nil
-}
-
-// placeSeq is the Seq of the first place event naming card at stack depth
-// depth (0: any depth), or 0.
-func placeSeq(s *scene, card string, depth int) int {
-	for _, e := range s.g.Log {
-		if e.Kind == "place" && e.Card == card && (depth == 0 || e.Amount == depth) {
-			return e.Seq
-		}
-	}
-	return 0
-}
-
-func pileLogPlaces(s *scene, card string) int {
-	n := 0
-	for _, e := range s.g.Log {
-		if e.Kind == "place" && e.Card == card {
-			n++
-		}
-	}
-	return n
-}
-
-// enactWith gives player 0 an empty hand, then the given cards in order, then
-// a costless Maneuver with no targets whose steps are st, and enacts it. It
-// returns the instances of the given cards.
-func (s *scene) enactWith(hand []*Card, st ...ability.Step) []*Instance {
-	s.t.Helper()
-	s.g.Players[0].Hand = nil
-	insts := make([]*Instance, len(hand))
-	for i, c := range hand {
-		insts[i] = s.give(0, c)
-	}
-	m := s.give(0, maneuver("Purge", 0, 0, steps(st...)))
-	s.do(enactAction(m))
-	return insts
 }
 
 func TestFR_ZON_004_DiscardedFromHandTriggerDeploysItself(t *testing.T) {

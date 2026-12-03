@@ -19,71 +19,6 @@ import (
 // deploy trigger deals 1 damage to the units named by its filter, which leaves
 // every 1-Health unit lethal at the same sweep.
 
-var alliedUnits = ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, Other: true}
-
-func guardianReplacement() ability.Replacement {
-	return ability.Replacement{
-		Event:  ability.WouldBeDestroyed,
-		Filter: ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, Other: true},
-		Steps: []ability.Step{
-			{Op: ability.OpReturnToHand, Subject: ability.SubjectReplaced},
-			{Op: ability.OpDealDamage, Amount: ability.Value{N: 1}, Subject: ability.SubjectSelf},
-		},
-	}
-}
-
-// guardianStructure is a structure guardian with the given Maximum Health and triggers.
-func guardianStructure(health int, trigs ...ability.Trigger) *Card {
-	c := structure("Guardian", 1, health, ability.Keywords{})
-	c.Ability = &ability.Def{Triggers: trigs, Replacements: []ability.Replacement{guardianReplacement()}}
-	return c
-}
-
-// guardianUnit is a unit guardian with the given Maximum Health.
-func guardianUnit(health int) *Card {
-	c := unit("Guardian Unit", 1, health, ability.Keywords{})
-	c.Ability = &ability.Def{Replacements: []ability.Replacement{guardianReplacement()}}
-	return c
-}
-
-// sweep has player p deploy a sweeper that deals 1 damage to each unit matching f.
-func (s *scene) sweep(p PlayerID, f ability.Filter) {
-	s.t.Helper()
-	s.deployFromHand(p, trigUnit("Sweeper", deployTrigger(allDamage(1, f))))
-}
-
-// eventSeq returns the Seq of the first event of the kind aimed at asset id, or 0.
-func eventSeq(s *scene, kind string, id int) int {
-	for _, e := range s.g.Log {
-		if e.Kind == kind && e.Target == id {
-			return e.Seq
-		}
-	}
-	return 0
-}
-
-// replaceTargets returns the replaced asset IDs of the "replace" events, in log order.
-func replaceTargets(s *scene) []int {
-	var out []int
-	for _, e := range eventsOfKind(s.g.Log, "replace") {
-		out = append(out, e.Target)
-	}
-	return out
-}
-
-func wantReplaced(t *testing.T, s *scene, want ...*Asset) {
-	t.Helper()
-	got := replaceTargets(s)
-	if len(got) != len(want) {
-		t.Fatalf("replaced deaths (replace events' targets) = %v, want %d of them (FR-REP-001, SVY-R20, SVY-R22)", got, len(want))
-	}
-	for i, a := range want {
-		if got[i] != a.ID {
-			t.Errorf("replaced death %d = asset %d, want %s (%d) (FR-REP-001, SVY-R20, SVY-R22)", i+1, got[i], a, a.ID)
-		}
-	}
-}
-
 func TestFR_REP_001_ReplacedDeathReturnsTheUnitToItsOwnersHand(t *testing.T) {
 	s := newScene(t)
 	src := s.put(0, ZoneMainTheater, guardianStructure(3))
@@ -233,15 +168,6 @@ func TestFR_ZON_004_FaceDownUnitReturnedToHandIsItsPrintedCard(t *testing.T) {
 	}
 }
 
-func noOrderAsked(t *testing.T, s *scene, p PlayerID) {
-	t.Helper()
-	for _, d := range s.asked(p) {
-		if d.Kind == DecideOrder {
-			t.Errorf("replaced deaths are not ordered by the player, but player %d was asked %q (SVY-R20, SVY-R22)", p, d.Prompt)
-		}
-	}
-}
-
 func TestFR_REP_001_ReplacedDeathsAreNotOrderedByThePlayer(t *testing.T) {
 	// SVY-R20. The guardian has 2 Health, so three byproducts of 1 damage leave
 	// it lethal; the replaced deaths are still all replaced, oldest first, and
@@ -316,41 +242,6 @@ func TestFR_REP_001_ActivePlayersReplacedDeathsGoFirst(t *testing.T) {
 	}
 	noOrderAsked(t, s, 0)
 	noOrderAsked(t, s, 1)
-}
-
-// replacementAsks returns the DecideReplacement questions (kind "Replacement")
-// put to player p, in order. It compares the kind's string so the helper reads
-// the decision events' kind the way replay does.
-func replacementAsks(s *scene, p PlayerID) []Decision {
-	var out []Decision
-	for _, d := range s.asked(p) {
-		if d.Kind.String() == "Replacement" {
-			out = append(out, d)
-		}
-	}
-	return out
-}
-
-// replaceSources returns the Source asset IDs of the "replace" events, in log order.
-func replaceSources(s *scene) []int {
-	var out []int
-	for _, e := range eventsOfKind(s.g.Log, "replace") {
-		out = append(out, e.Source)
-	}
-	return out
-}
-
-// wantOffered checks that decision d offers exactly the sources with the given IDs, in order.
-func wantOffered(t *testing.T, d Decision, ids ...int) {
-	t.Helper()
-	if len(d.Options) != len(ids) {
-		t.Fatalf("replacement question %q offers %d options, want %d (one per applicable replacement) (FR-REP-001, SVY-R23)", d.Prompt, len(d.Options), len(ids))
-	}
-	for i, id := range ids {
-		if d.Options[i].Ref != id {
-			t.Errorf("option %d of %q refers to asset %d, want %d (SVY-R11, SVY-R23)", i+1, d.Prompt, d.Options[i].Ref, id)
-		}
-	}
 }
 
 func TestFR_REP_001_ControllerChoosesBetweenReplacementsForEachDeath(t *testing.T) {

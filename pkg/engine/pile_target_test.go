@@ -12,38 +12,6 @@ import (
 // synthetic. Scenes deploy a unit "Source" from player 0's hand (see iydDeploy);
 // its deploy trigger runs the steps under test. Player 1 is the opponent.
 
-// ptSlot is one "chosen unit card in your discard pile" target slot.
-func ptSlot(upTo int) ability.Target {
-	return ability.Target{Filter: ppAllyUnitCards, UpTo: upTo}
-}
-
-// ptStep is "[op] chosen <slot>".
-func ptStep(op ability.Op, slot int) ability.Step {
-	return ability.Step{Op: op, Subject: ability.SubjectTarget, Target: slot, Bottom: op == ability.OpPutOnDeck}
-}
-
-// ptPlaceHook runs fn each time an ability item is placed on the stack, with the
-// number of decisions seat 0 had been asked by then and a copy of the item.
-func (s *scene) ptPlaceHook(fn func(asked int, it StackItem)) {
-	r := &recorder{}
-	r.onEvent = func(e Event) {
-		if e.Kind != "place" || len(s.g.Stack) == 0 {
-			return
-		}
-		if top := s.g.Stack[len(s.g.Stack)-1]; top.Kind == StackAbility {
-			fn(len(s.asked(0)), *top)
-		}
-	}
-	s.g.obs = r
-}
-
-func ptLast(is []*Instance) *Instance {
-	if len(is) == 0 {
-		return nil
-	}
-	return is[len(is)-1]
-}
-
 func TestFR_TGT_001_PileTargetOffersMatchingCardsInYourDiscardPile(t *testing.T) {
 	// Covers: SVY-R3
 	s := newScene(t)

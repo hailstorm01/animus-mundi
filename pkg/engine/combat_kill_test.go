@@ -21,11 +21,6 @@ import (
 // This file does not compile until ability has a HookCombatKill constant; that
 // is expected until T-0080 is implemented.
 
-// combatKillTrigger is one "Whenever this attacks and kills, <steps>" ability.
-func combatKillTrigger(steps ...ability.Step) ability.Trigger {
-	return ability.Trigger{Hook: ability.HookCombatKill, Effect: ability.Effect{Steps: steps}}
-}
-
 func TestFR_CBT_002_CombatKillTriggerFiresWhenTheAttackerKillsTheDefender(t *testing.T) {
 	s := newScene(t)
 	att := s.put(0, ZoneMainTheater, striker("Slayer", 3, 9, ability.Keywords{}, combatKillTrigger(scratchN(1))))

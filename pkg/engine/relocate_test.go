@@ -12,12 +12,6 @@ import (
 // hand (see iydDeploy); its deploy trigger runs the steps under test. Player 1
 // is the opponent.
 
-var rlEnemyTarget = []ability.Target{{Filter: iydEnemy}}
-
-func rlStep(op ability.Op, subject ability.Subject, bottom bool) ability.Step {
-	return ability.Step{Op: op, Subject: subject, Bottom: bottom}
-}
-
 func rlLeaveTo(s *scene, id int, zone string) (Event, bool) {
 	for _, e := range eventsOfKind(s.g.Log, "leave") {
 		if e.Target == id && e.Zone == zone {

@@ -13,24 +13,6 @@ import (
 // opposing unit (a single legal target is chosen without a question,
 // FR-MOD-001 1).
 
-var morphOpposingUnit = ability.Target{Filter: ability.Filter{
-	Allegiance: ability.AllegianceOpposing, Kinds: ability.KindUnit}}
-
-// morphManeuver is a Maneuver whose first step morphs its one opposing-unit
-// target, followed by the given steps.
-func morphManeuver(then ...ability.Step) *Card {
-	first := ability.Step{Op: ability.OpMorphScratch, Subject: ability.SubjectTarget}
-	return maneuver("Mutate", 0, 0, ability.Effect{
-		Targets: []ability.Target{morphOpposingUnit},
-		Steps:   append([]ability.Step{first}, then...),
-	})
-}
-
-func morphEnact(s *scene, c *Card) {
-	s.t.Helper()
-	s.do(enactAction(s.give(0, c)))
-}
-
 func TestFR_ENT_103_MorphTurnsUnitFaceDownInPlace(t *testing.T) {
 	// Covers: FR-LAY-001
 	s := newScene(t)

@@ -14,20 +14,6 @@ import (
 // event log shows when it ran (a draw logs no event). Player 0 is the active
 // player and enacts.
 
-// discardCostManeuver is maneuver(...) with the printed cost "As an
-// additional cost to enact this maneuver, discard up to upTo cards."
-func discardCostManeuver(name string, req, tac, upTo int, e ability.Effect) *Card {
-	c := maneuver(name, req, tac, e)
-	c.Ability.ExtraCosts = []ability.Cost{{Kind: ability.CostDiscard, UpTo: upTo}}
-	return c
-}
-
-// hqPing is a step dealing 1 damage to the opposing Headquarters.
-func hqPing() ability.Step {
-	return ability.Step{Op: ability.OpDealDamage, Amount: ability.Value{N: 1}, Subject: ability.SubjectAll,
-		Filter: ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindHeadquarters}}
-}
-
 // discardCostScene gives player 0 an empty hand, then the cost Maneuver and
 // n other cards. It returns the Maneuver and the other cards in hand order.
 func discardCostScene(t *testing.T, upTo, n int) (*scene, *Instance, []*Instance) {
@@ -41,17 +27,6 @@ func discardCostScene(t *testing.T, upTo, n int) (*scene, *Instance, []*Instance
 	p := s.g.Players[0]
 	p.Req, p.Tac = 1, 1
 	return s, inst, others
-}
-
-// pingCount counts damage events of 1 to player 1's Headquarters.
-func pingCount(s *scene) int {
-	n := 0
-	for _, e := range s.g.Log {
-		if e.Kind == "damage" && e.Target == s.g.Players[1].HQ.ID && e.Amount == 1 {
-			n++
-		}
-	}
-	return n
 }
 
 func TestFR_TRN_003a_DiscardCostPaidOnDeclaration(t *testing.T) {

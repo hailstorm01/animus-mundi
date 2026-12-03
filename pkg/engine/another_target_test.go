@@ -18,13 +18,6 @@ import (
 // (power 2), all health 30, player 1's, entering the Main Theater in that order,
 // so the fixed order of FR-MOD-001 sec. 6 is X, Y, Z.
 
-// anotherEffect is the non-modal "another" effect.
-func anotherEffect() ability.Effect {
-	e := dealerMode()
-	e.Targets[1].Another = 1
-	return e
-}
-
 func anotherKillMode() ability.Effect {
 	return mode([]ability.Target{anyUnit()}, ability.Step{Op: ability.OpKill, Subject: ability.SubjectTarget})
 }

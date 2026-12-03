@@ -8,47 +8,9 @@ import (
 	"testing"
 )
 
-// opts builds n options labelled A, B, C... with Ref 100+i.
-func opts(n int) []Option {
-	out := make([]Option, n)
-	for i := range out {
-		out[i] = Option{Label: string(rune('A' + i)), Ref: 100 + i}
-	}
-	return out
-}
-
-// validPicks reports whether picks is a valid answer to d (FR-MOD-001 §5: no
-// repeated option unless the card allows it).
-func validPicks(d Decision, picks []int) bool {
-	if len(picks) < d.Min || len(picks) > d.Max {
-		return false
-	}
-	seen := map[int]bool{}
-	for _, p := range picks {
-		if p < 0 || p >= len(d.Options) {
-			return false
-		}
-		if seen[p] && !d.Repeats {
-			return false
-		}
-		seen[p] = true
-	}
-	return true
-}
-
 func sorted(in []int) []int {
 	out := append([]int{}, in...)
 	sort.Ints(out)
-	return out
-}
-
-func invalidLogs(g *Game) []Event {
-	var out []Event
-	for _, e := range g.Log {
-		if e.Kind == "invalid-answer" {
-			out = append(out, e)
-		}
-	}
 	return out
 }
 

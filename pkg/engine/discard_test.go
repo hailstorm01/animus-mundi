@@ -3,43 +3,10 @@ package engine
 import (
 	"fmt"
 	"testing"
-
-	"animus-mundi/pkg/engine/ability"
 )
 
 // Tests for the discard step and the own-hand decision (FR-MOD-001 §1, §6;
 // SVY-R16). Synthetic cards only.
-
-func discardN(n int) ability.Step {
-	return ability.Step{Op: ability.OpDiscard, Amount: ability.Value{N: n}}
-}
-
-// discardScene gives player 0 an empty hand, then the named vanilla cards in
-// order (the last is the most recently added), and returns the scene and
-// those instances. Player 0 then deploys a unit whose deploy trigger runs steps.
-func discardScene(t *testing.T, names []string) (*scene, []*Instance) {
-	t.Helper()
-	s := newScene(t)
-	s.g.Players[0].Hand = nil
-	insts := make([]*Instance, len(names))
-	for i, c := range vanilla(names...) {
-		insts[i] = s.give(0, c)
-	}
-	return s, insts
-}
-
-func (s *scene) runDiscardSource(steps ...ability.Step) {
-	s.t.Helper()
-	s.deployFromHand(0, trigUnit("Source", deployTrigger(steps...)))
-}
-
-func discardNames(p *Player) []string {
-	out := make([]string, len(p.Discard))
-	for i, d := range p.Discard {
-		out[i] = d.Card.Name
-	}
-	return out
-}
 
 func TestFR_MOD_001_DiscardAsksTheControllerForACardFromTheirHand(t *testing.T) {
 	s, insts := discardScene(t, []string{"A", "B", "C"})

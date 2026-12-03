@@ -12,18 +12,6 @@ import (
 // R3 T3, Reserves, power 5, health 4 (FR-TRN-003, FR-TRN-003a, FR-CST-001,
 // FR-MOD-001; SVY-R46). Player 0 is the active player and deploys.
 
-// vrHQ is the Headquarters asset of player p.
-func vrHQ(s *scene, p PlayerID) *Asset {
-	s.t.Helper()
-	for _, a := range s.g.Assets() {
-		if a.Controller == p && a.Zone == ZoneHeadquarters {
-			return a
-		}
-	}
-	s.t.Fatalf("player %d has no Headquarters asset", p)
-	return nil
-}
-
 func TestCard_VeilRender_DiscardDeployKillsTheChosenAlliedUnit(t *testing.T) {
 	// Covers: FR-TRN-003a
 	s := newScene(t)

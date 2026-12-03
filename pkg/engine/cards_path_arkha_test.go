@@ -36,7 +36,7 @@ func newArkhaScene(t *testing.T) arkhaScene {
 // arkhaChooser installs a chooser for seat 0 that answers "you may" with opt,
 // each DecidePick with the option whose ref is want (a timeout if want is nil)
 // and any target question with its first option. It records every Decision.
-func (s *scene) arkhaChooser(opt Answer, want *Instance) {
+func arkhaChooser(s *scene, opt Answer, want *Instance) {
 	if s.asks == nil {
 		s.asks = map[PlayerID][]Decision{}
 	}
@@ -67,7 +67,7 @@ func TestCard_ArkhasSunsFury_PutsAUnitCardOnTheBottomAndDamagesTheOpposingHeadqu
 	a := newArkhaScene(t)
 	s := a.s
 	cards := s.inDiscard(0, unit("A", 1, 1, ability.Keywords{}), unit("B", 1, 1, ability.Keywords{}))
-	s.arkhaChooser(yes, cards[0])
+	arkhaChooser(s, yes, cards[0])
 	s.do(s.attack(a.arkha, a.dummy))
 	if got := kindsOf(s.asked(0)); !slices.Equal(got, []DecisionKind{DecideOptional, DecidePick}) {
 		t.Fatalf("'you may' is asked on placement, the single opposing Headquarters is chosen without a question, and the pick is asked on resolution: got %v (SVY-R9, SVY-R3, SVY-R14)", got)
@@ -92,7 +92,7 @@ func TestCard_ArkhasSunsFury_OnlyUnitCardsInYourDiscardPileAreOffered(t *testing
 	s := a.s
 	mine := s.inDiscard(0, unit("A", 1, 1, ability.Keywords{}), structure("Wall", 0, 3, ability.Keywords{}), unit("B", 1, 1, ability.Keywords{}))
 	s.inDiscard(1, unit("Theirs", 1, 1, ability.Keywords{}))
-	s.arkhaChooser(yes, mine[2])
+	arkhaChooser(s, yes, mine[2])
 	s.do(s.attack(a.arkha, a.dummy))
 	var picks []Decision
 	for _, d := range s.asked(0) {
@@ -120,7 +120,7 @@ func TestCard_ArkhasSunsFury_NoUnitCardMeansNoDamage(t *testing.T) {
 	s.inDiscard(0, structure("Wall", 0, 3, ability.Keywords{}))
 	s.inDiscard(1, unit("Theirs", 1, 1, ability.Keywords{}))
 	deck := len(s.g.Players[0].Deck)
-	s.arkhaChooser(yes, nil)
+	arkhaChooser(s, yes, nil)
 	s.do(s.attack(a.arkha, a.dummy))
 	for _, d := range s.asked(0) {
 		if d.Kind == DecidePick {
@@ -142,7 +142,7 @@ func TestCard_ArkhasSunsFury_TimeoutAtThePickDealsNoDamage(t *testing.T) {
 	s := a.s
 	cards := s.inDiscard(0, unit("A", 1, 1, ability.Keywords{}), unit("B", 1, 1, ability.Keywords{}))
 	deck := len(s.g.Players[0].Deck)
-	s.arkhaChooser(yes, nil)
+	arkhaChooser(s, yes, nil)
 	s.do(s.attack(a.arkha, a.dummy))
 	if got := kindsOf(s.asked(0)); !slices.Equal(got, []DecisionKind{DecideOptional, DecidePick}) {
 		t.Fatalf("'you may' then the pick are asked: got %v", got)
@@ -166,7 +166,7 @@ func TestCard_ArkhasSunsFury_DecliningDoesNothing(t *testing.T) {
 	s := a.s
 	cards := s.inDiscard(0, unit("A", 1, 1, ability.Keywords{}))
 	deck := len(s.g.Players[0].Deck)
-	s.arkhaChooser(no, cards[0])
+	arkhaChooser(s, no, cards[0])
 	s.do(s.attack(a.arkha, a.dummy))
 	if got := kindsOf(s.asked(0)); !slices.Equal(got, []DecisionKind{DecideOptional}) {
 		t.Fatalf("declining 'you may' asks nothing more: got %v (SVY-R9)", got)

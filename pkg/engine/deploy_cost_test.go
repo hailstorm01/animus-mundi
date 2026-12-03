@@ -13,20 +13,6 @@ import (
 // be paid is not legal. Cards are synthetic; no printed Unit or Structure has
 // an additional cost. Player 0 is the active player and deploys.
 
-// killCostUnit is a Unit costing req Requisition and tac Tactics whose printed
-// additional cost is "kill an allied unit".
-func killCostUnit(name string, req, tac int) *Card {
-	c := unit(name, 1, 1, ability.Keywords{})
-	c.ReqCost, c.TacCost = req, tac
-	c.Ability = &ability.Def{ExtraCosts: []ability.Cost{{Kind: ability.CostKill, Filter: alliedUnitFilter}}}
-	return c
-}
-
-// dcDeployToReserves is player 0 deploying inst to Reserves.
-func dcDeployToReserves(inst *Instance) Action {
-	return Action{Kind: ActDeploy, Player: 0, Card: inst.ID, Zone: ZoneReserves}
-}
-
 func dcOffersDeploy(g *Game, inst *Instance) bool {
 	for _, a := range g.LegalActions() {
 		if a.Kind == ActDeploy && a.Card == inst.ID && a.Zone == ZoneReserves {
@@ -34,16 +20,6 @@ func dcOffersDeploy(g *Game, inst *Instance) bool {
 		}
 	}
 	return false
-}
-
-// dcAssetOf returns the battlefield asset of inst, or nil.
-func dcAssetOf(g *Game, inst *Instance) *Asset {
-	for _, a := range g.Assets() {
-		if a.Inst == inst {
-			return a
-		}
-	}
-	return nil
 }
 
 func TestFR_TRN_003a_DeployPaysItsKillCostAfterThePush(t *testing.T) {

@@ -25,7 +25,7 @@ func dcScene(t *testing.T, names ...string) (*scene, []*Instance) {
 }
 
 // dcDeploy has player 0 deploy the real Drifting Concept from hand.
-func (s *scene) dcDeploy() {
+func dcDeploy(s *scene) {
 	s.t.Helper()
 	s.deployFromHand(0, s.card("Drifting Concept"))
 }
@@ -57,7 +57,7 @@ func TestCard_DriftingConcept_ControllerChoosesFromOpponentsHand(t *testing.T) {
 	s, insts := dcScene(t, "A", "B", "C")
 	s.script(0, Answer{Picks: []int{1}})
 	s.script(1)
-	s.dcDeploy()
+	dcDeploy(s)
 	if len(s.asked(1)) != 0 {
 		t.Errorf("the hand's owner is asked nothing: the controller chooses, got %d decisions (FR-MOD-001 §3)", len(s.asked(1)))
 	}
@@ -85,7 +85,7 @@ func TestCard_DriftingConcept_TimeoutDiscardsMostRecentlyAdded(t *testing.T) {
 	s, insts := dcScene(t, "A", "B", "C")
 	s.script(0, Answer{Timeout: true})
 	s.script(1)
-	s.dcDeploy()
+	dcDeploy(s)
 	dcWantDiscarded(t, s, insts, insts[2], "a timeout takes the card most recently added to the opponent's hand, C (FR-MOD-001 §6, SVY-R50)")
 }
 
@@ -94,7 +94,7 @@ func TestCard_DriftingConcept_OneCardIsStillAsked(t *testing.T) {
 	s, insts := dcScene(t, "A")
 	s.script(0, Answer{Picks: []int{0}})
 	s.script(1)
-	s.dcDeploy()
+	dcDeploy(s)
 	hands := askedKind(s, 0, DecideHand)
 	if len(hands) != 1 {
 		t.Fatalf("an inspection of a one-card opponent hand is still asked, got %d Hand decisions (FR-MOD-001 §1, §3)", len(hands))
@@ -110,7 +110,7 @@ func TestCard_DriftingConcept_EmptyHandAsksNothing(t *testing.T) {
 	s, _ := dcScene(t)
 	s.script(0)
 	s.script(1)
-	s.dcDeploy()
+	dcDeploy(s)
 	if n := len(askedKind(s, 0, DecideHand)) + len(askedKind(s, 1, DecideHand)); n != 0 {
 		t.Errorf("an empty hand asks no one a Hand decision, got %d (FR-MOD-001)", n)
 	}

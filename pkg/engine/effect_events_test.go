@@ -11,51 +11,6 @@ import (
 // Tests for T-0191 (directive #129): an effect logs one event per asset or card
 // it acts on. Cards are synthetic. Player 0 is the active player.
 
-// effectEvents returns the events of kind logged from Log index from on.
-func effectEvents(g *Game, from int, kind string) []Event {
-	var out []Event
-	for _, e := range g.Log[from:] {
-		if e.Kind == kind {
-			out = append(out, e)
-		}
-	}
-	return out
-}
-
-// onAlliedKinds is a step acting on every allied asset of the given kinds.
-func onAlliedKinds(op ability.Op, n int, kinds ability.Kinds) ability.Step {
-	return ability.Step{Op: op, Amount: ability.Value{N: n}, Subject: ability.SubjectAll,
-		Filter: ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: kinds}}
-}
-
-// effectSource is a unit in the Main Theater whose free ability runs step.
-func (s *scene) effectSource(step ability.Step) *Asset {
-	return s.put(0, ZoneMainTheater, actUnit("Engine", nil, actAbility(nil, step)))
-}
-
-func (s *scene) wall() *Asset {
-	return s.put(0, ZoneMainTheater, structure("Wall", 0, 9, ability.Keywords{}))
-}
-
-// wantAssetEvents checks one event per asset, in order: its target, its amount
-// and its line, with no acting player and no card.
-func wantAssetEvents(t *testing.T, got []Event, as []*Asset, amounts []int, format string) {
-	t.Helper()
-	if len(got) != len(as) {
-		t.Fatalf("%d events, want one per asset (%d): %+v", len(got), len(as), got)
-	}
-	for i, a := range as {
-		e := got[i]
-		if e.Target != a.ID || e.Amount != amounts[i] || e.Player != -1 || e.Card != "" {
-			t.Errorf("event %d: target %d, amount %d, player %d, card %q; want target %d, amount %d, player -1, no card",
-				i, e.Target, e.Amount, e.Player, e.Card, a.ID, amounts[i])
-		}
-		if want := fmt.Sprintf(format, a, amounts[i]); e.Detail != want {
-			t.Errorf("event %d: detail %q, want %q", i, e.Detail, want)
-		}
-	}
-}
-
 func TestEffectEvents_HealLogsTheDamageRemoved(t *testing.T) {
 	s := newScene(t)
 	src := s.effectSource(onAlliedKinds(ability.OpHeal, 2, ability.KindStructure))

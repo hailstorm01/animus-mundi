@@ -16,29 +16,6 @@ import (
 // noOpposingStructure matches nothing in the arena: it has no structure.
 var noOpposingStructure = ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindStructure}
 
-// optionalAsks counts the "you may" questions in ds.
-func optionalAsks(ds []Decision) int { return countKind(ds, DecideOptional) }
-
-// targetAsks returns the DecideTarget questions in ds, in order.
-func targetAsks(ds []Decision) []Decision {
-	var out []Decision
-	for _, d := range ds {
-		if d.Kind == DecideTarget {
-			out = append(out, d)
-		}
-	}
-	return out
-}
-
-// picksOf turns assets into scripted picks, one answer each.
-func picksOf(as []*Asset) []tpick {
-	out := make([]tpick, len(as))
-	for i, a := range as {
-		out[i] = pick(a)
-	}
-	return out
-}
-
 // abilityItemsFrom counts the placed ability items whose Source is a.
 func abilityItemsFrom(items []StackItem, a *Asset) int {
 	n := 0

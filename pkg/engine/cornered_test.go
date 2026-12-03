@@ -30,16 +30,6 @@ func modifyPower(n int, subj ability.Subject) ability.Step {
 	return ability.Step{Op: ability.OpModifyStat, Amount: ability.Value{N: n}, Subject: subj}
 }
 
-// modifyTarget is "chosen <slot> gets +n power until end of turn".
-func modifyTarget(n, slot int) ability.Step {
-	return ability.Step{Op: ability.OpModifyStat, Amount: ability.Value{N: n}, Subject: ability.SubjectTarget, Target: slot}
-}
-
-// targetedAttack is one "Whenever this unit attacks" ability with chosen targets.
-func targetedAttack(targets []ability.Target, steps ...ability.Step) ability.Trigger {
-	return ability.Trigger{Hook: ability.HookAttacks, Effect: ability.Effect{Targets: targets, Steps: steps}}
-}
-
 // wall is a harmless 0-power, 10-Health defender.
 func wall(name string) *Card { return unit(name, 0, 10, ability.Keywords{}) }
 

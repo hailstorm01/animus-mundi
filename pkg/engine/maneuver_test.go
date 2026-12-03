@@ -16,36 +16,6 @@ import (
 // entity for each exactly-one slot, and the modal one has enough legal modes.
 // Player 0 is the active player and the enacting player.
 
-// maneuver is a Maneuver costing req Requisition and tac Tactics whose
-// definition has effect e.
-func maneuver(name string, req, tac int, e ability.Effect) *Card {
-	return &Card{Name: name, Type: TypeManeuver, ReqCost: req, TacCost: tac,
-		Ability: &ability.Def{Effect: e}}
-}
-
-func steps(ss ...ability.Step) ability.Effect { return ability.Effect{Steps: ss} }
-
-// enactAction is player 0 enacting inst.
-func enactAction(inst *Instance) Action {
-	return Action{Kind: ActEnact, Player: 0, Card: inst.ID}
-}
-
-func offersEnact(g *Game, inst *Instance) bool {
-	for _, a := range g.LegalActions() {
-		if a.Kind == ActEnact && a.Card == inst.ID {
-			return true
-		}
-	}
-	return false
-}
-
-func lastDiscard(p *Player) *Instance {
-	if len(p.Discard) == 0 {
-		return nil
-	}
-	return p.Discard[len(p.Discard)-1]
-}
-
 func TestFR_MNV_001_EnactedManeuverResolvesThenGoesToDiscard(t *testing.T) {
 	// Covers: FR-TRN-003, FR-ZON-001
 	s := newScene(t)
@@ -279,13 +249,6 @@ func TestCard_SupportedManeuverNeedsAnEffect(t *testing.T) {
 // enacted only if each exactly-one target slot has a legal entity when it is
 // declared, and a "Choose N" one only with at least N legal modes. An "up to N"
 // slot never stops it. A Maneuver that cannot be enacted stays in hand.
-
-func killChosenUnit(a ability.Allegiance) ability.Effect {
-	return ability.Effect{
-		Targets: []ability.Target{tgt(a, ability.KindUnit, false)},
-		Steps:   []ability.Step{{Op: ability.OpKill, Subject: ability.SubjectTarget}},
-	}
-}
 
 func TestFR_MNV_001_CannotEnactWithoutRequiredTarget(t *testing.T) {
 	// Covers: SVY-R29, FR-TGT-001

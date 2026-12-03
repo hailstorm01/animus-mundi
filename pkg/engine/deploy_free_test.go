@@ -14,17 +14,6 @@ import (
 // step names. Cards are synthetic. Player 0 is the active player and enacts a
 // Maneuver whose one pile target is the unit card.
 
-// dfManeuver is a Maneuver costing req and tac whose one pile target is a unit
-// card in the controller's discard pile and whose one step is OpDeployFree
-// into to (ZoneAny: the card's printed zones).
-func dfManeuver(req, tac int, to ability.Zone) *Card {
-	return maneuver("Free Deploy", req, tac, ability.Effect{
-		Targets: []ability.Target{{Filter: ability.Filter{
-			Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, Zone: ability.ZoneDiscard}}},
-		Steps: []ability.Step{{Op: ability.OpDeployFree, Subject: ability.SubjectTarget, To: to}},
-	})
-}
-
 // dfScene puts card c into player 0's discard pile and enacts a Maneuver that
 // free-deploys it into to. Seat 0 is scripted with answers, one per decision
 // actually asked: a single legal pile target is chosen without a question
@@ -49,12 +38,6 @@ func dfZoneAsks(s *scene) []Decision {
 		}
 	}
 	return out
-}
-
-func dfUnit(name string, zones ...Zone) *Card {
-	c := unit(name, 2, 2, ability.Keywords{})
-	c.DeployZones = zones
-	return c
 }
 
 func TestFR_TRN_003a_DeployFreeEntersFromDiscardWithoutCosts(t *testing.T) {

@@ -26,15 +26,6 @@ func monument(name string) *Card {
 	return corneredAura(name, 0, 9, otherAlliedSame, ability.WhileCornered{Keywords: ability.Keywords{Resistant: 1}})
 }
 
-// foes puts n player 1 units in the Main Theater and returns them.
-func (s *scene) foes(n int) []*Asset {
-	var out []*Asset
-	for i := 0; i < n; i++ {
-		out = append(out, s.put(1, ZoneMainTheater, unit("Foe", 0, 5, ability.Keywords{})))
-	}
-	return out
-}
-
 func TestFR_KWD_002e_AuraCorneredGrantOnlyWhileCornered(t *testing.T) {
 	s := newScene(t)
 	src := s.put(0, ZoneMainTheater, monument("Source"))

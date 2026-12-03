@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"sort"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -17,96 +16,6 @@ import (
 // Filter.ZoneRef; that is expected until T-0206 is implemented.
 
 var thatZone = ability.Filter{ZoneRef: ability.ZoneRefThat}
-
-// tzField is the cast of one scene: a watcher (player 0) and one other unit in
-// each of the four battlefield zones that matter.
-type tzField struct {
-	s            *scene
-	w            *Asset
-	main0, main1 *Asset
-	res0, res1   *Asset
-}
-
-func tzScene(t *testing.T, watcher *Card, watcherZone Zone) *tzField {
-	t.Helper()
-	s := newScene(t)
-	f := &tzField{s: s}
-	f.w = s.put(0, watcherZone, watcher)
-	f.main0 = s.put(0, ZoneMainTheater, unit("Main0", 1, 5, ability.Keywords{}))
-	f.main1 = s.put(1, ZoneMainTheater, unit("Main1", 1, 5, ability.Keywords{}))
-	f.res0 = s.put(0, ZoneReserves, unit("Res0", 1, 5, ability.Keywords{}))
-	f.res1 = s.put(1, ZoneReserves, unit("Res1", 1, 5, ability.Keywords{}))
-	return f
-}
-
-// tzScript installs a chooser for seat 0 that records every Decision, picks
-// the first option whose Ref is in ids on a target question (a timeout when
-// none matches), and times out on anything else.
-func tzScript(s *scene, ids ...int) {
-	if s.asks == nil {
-		s.asks = map[PlayerID][]Decision{}
-	}
-	s.asks[0] = nil
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
-		s.asks[0] = append(s.asks[0], d)
-		if d.Kind == DecideTarget {
-			for i, o := range d.Options {
-				for _, id := range ids {
-					if o.Ref == id {
-						return Answer{Picks: []int{i}}
-					}
-				}
-			}
-		}
-		return Answer{Timeout: true}
-	}
-}
-
-// tzOffered returns the sorted asset IDs offered by the first decision of the
-// given kind seat 0 was asked, and whether there was one.
-func tzOffered(s *scene, kind DecisionKind) ([]int, bool) {
-	for _, d := range s.asked(0) {
-		if d.Kind == kind {
-			var ids []int
-			for _, o := range d.Options {
-				ids = append(ids, o.Ref)
-			}
-			sort.Ints(ids)
-			return ids, true
-		}
-	}
-	return nil, false
-}
-
-func tzWantOffered(t *testing.T, s *scene, kind DecisionKind, why string, want ...*Asset) {
-	t.Helper()
-	got, ok := tzOffered(s, kind)
-	if !ok {
-		t.Fatalf("%s: no %v decision was put to player 0", why, kind)
-	}
-	var ids []int
-	for _, a := range want {
-		ids = append(ids, a.ID)
-	}
-	sort.Ints(ids)
-	if len(got) != len(ids) {
-		t.Errorf("%s: offered asset IDs %v, want exactly %v", why, got, ids)
-		return
-	}
-	for i := range ids {
-		if got[i] != ids[i] {
-			t.Errorf("%s: offered asset IDs %v, want exactly %v", why, got, ids)
-			return
-		}
-	}
-}
-
-func tzWantArmor(t *testing.T, a *Asset, want int, why string) {
-	t.Helper()
-	if a.Armor != want {
-		t.Errorf("%s: %s armor = %d, want %d", why, a, a.Armor, want)
-	}
-}
 
 // tzTargetWatcher prints "whenever this moves, target an asset in that zone;
 // it gains 1 armor".

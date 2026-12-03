@@ -15,38 +15,6 @@ import (
 // declared and before it resolves, and the scene's chooser changes the board
 // (a side or Ward) as it is asked. The question is always answered yes.
 
-// midStack installs a chooser for seat 0 that runs mutate when it is asked the
-// "you may" question, then says yes. It orders simultaneous triggers as listed,
-// and picks target (if set) for any target question.
-func (s *scene) midStack(mutate func(), target *Asset) {
-	s.t.Helper()
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
-		switch d.Kind {
-		case DecideOptional:
-			mutate()
-			return yes
-		case DecideOrder:
-			picks := make([]int, len(d.Options))
-			for i := range picks {
-				picks[i] = i
-			}
-			return Answer{Picks: picks}
-		case DecideTarget:
-			if target != nil {
-				for i, o := range d.Options {
-					if o.Ref == target.ID {
-						return Answer{Picks: []int{i}}
-					}
-				}
-			}
-		}
-		s.t.Errorf("unexpected %v decision %q", d.Kind, d.Prompt)
-		return Answer{Timeout: true}
-	}
-}
-
-func mayDraw() ability.Trigger { return attackTrig(true, nil, drawN(1)) }
-
 // sides is the board of the side-change scenes: player 0's attacker (power 3)
 // attacks Defender (power 2).
 type sides struct {

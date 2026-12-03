@@ -12,9 +12,6 @@ import (
 // TestEventFacts_Case<N> is Acceptance Case N (the 20-game sweep of case 2 is
 // in package sim, which can run SimulateWith).
 
-// damageEvents returns the damage events of log, in order.
-func damageEvents(log []Event) []Event { return eventsOfKind(log, "damage") }
-
 // Case 1: damage events carry the mitigation facts.
 func TestEventFacts_Case1_DamageFields(t *testing.T) {
 	// Power 3 into a Stalwart defender with Armor 2.

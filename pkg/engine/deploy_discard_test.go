@@ -15,42 +15,6 @@ import (
 // additional costs are paid after the push, their triggers going on top.
 // Cards are synthetic. Player 0 is the active player and deploys.
 
-// ddPermission is the printed "deploy from your discard pile by killing an
-// allied unit" permission.
-func ddPermission() ability.Static {
-	return ability.Static{
-		Kind:       ability.StaticDeployPermission,
-		ActiveZone: ability.ZoneDiscard,
-		Costs:      []ability.Cost{{Kind: ability.CostKill, Filter: alliedUnitFilter}},
-	}
-}
-
-// ddUnit is a Reserves-only Unit costing req Requisition and tac Tactics that
-// prints only the discard deploy permission.
-func ddUnit(name string, req, tac int) *Card {
-	c := unit(name, 1, 1, ability.Keywords{})
-	c.ReqCost, c.TacCost = req, tac
-	c.DeployZones = []Zone{ZoneReserves}
-	c.Ability = &ability.Def{Statics: []ability.Static{ddPermission()}}
-	return c
-}
-
-// ddDeploy is player 0 deploying inst to Reserves from their discard pile.
-func ddDeploy(inst *Instance) Action {
-	return Action{Kind: ActDeploy, Player: 0, Card: inst.ID, Zone: ZoneReserves, From: ZoneDiscard}
-}
-
-// ddOffers counts the discard deploys of inst in LegalActions.
-func ddOffers(g *Game, inst *Instance) int {
-	n := 0
-	for _, a := range g.LegalActions() {
-		if a.Kind == ActDeploy && a.Card == inst.ID && a.From == ZoneDiscard {
-			n++
-		}
-	}
-	return n
-}
-
 func TestFR_TRN_003_DiscardDeployPaysItsKillCostAfterThePush(t *testing.T) {
 	// Covers: FR-TRN-003a
 	s := newScene(t)

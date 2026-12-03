@@ -1,45 +1,11 @@
 package engine
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
 )
-
-// Fixture lines. A carries an apostrophe so case 6 can swap it.
-const (
-	lineA = "Return chosen unit to its owner's hand."
-	lineB = "Whenever you generate Tactics, draw a card."
-	lineM = "Draw two cards."
-)
-
-const (
-	unitHeader     = `"name","cardType","faction","subtypes","requisitionCost","tacticsCost","deploymentZones","rulesText","power","health","requisitionYield","tacticsYield","rarity","needsRework"`
-	maneuverHeader = `"name","cardType","faction","requisitionCost","tacticsCost","rulesText","rarity","needsRework"`
-)
-
-// fixtureDir writes a data/cards-style directory: a unit "Test Unit" printing
-// Ward then unitLines, a unit "Twin Unit" printing A twice, and a Maneuver
-// "Test Maneuver" printing M.
-func fixtureDir(t *testing.T) string {
-	t.Helper()
-	dir := t.TempDir()
-	units := unitHeader + "\n" +
-		`"Test Unit","UNIT","PATH","Infantry","1","0","MAIN_THEATER","Ward` + "\n" + lineA + "\n" + lineB + `","1","1","0","0","COMMON","false"` + "\n" +
-		`"Twin Unit","UNIT","PATH","Infantry","1","0","MAIN_THEATER","` + lineA + "\n" + lineA + `","1","1","0","0","COMMON","false"` + "\n"
-	maneuvers := maneuverHeader + "\n" +
-		`"Test Maneuver","MANEUVER","PATH","0","1","` + lineM + `","COMMON","false"` + "\n"
-	if err := os.WriteFile(filepath.Join(dir, "units.csv"), []byte(units), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, "maneuvers.csv"), []byte(maneuvers), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	return dir
-}
 
 func defsFor(name string, text ...string) map[string]*ability.Def {
 	return map[string]*ability.Def{name: {Text: text}}
@@ -55,15 +21,6 @@ func equalStrings(a, b []string) bool {
 		}
 	}
 	return true
-}
-
-func mustLoad(t *testing.T, defs map[string]*ability.Def) map[string]*Card {
-	t.Helper()
-	cs, err := loadCards(fixtureDir(t), defs)
-	if err != nil {
-		t.Fatalf("loadCards: %v", err)
-	}
-	return cs
 }
 
 // 1. No defs: Ability nil, Unsupported in printed order, Ward parsed as keyword.
@@ -108,22 +65,6 @@ func TestLoadCards_ManeuverStaysUnsupported(t *testing.T) {
 	}
 	if m.Supported() {
 		t.Fatal("Maneuver must stay unsupported")
-	}
-}
-
-func wantLoadError(t *testing.T, defs map[string]*ability.Def, mustName ...string) {
-	t.Helper()
-	cs, err := loadCards(fixtureDir(t), defs)
-	if err == nil {
-		t.Fatal("expected an error")
-	}
-	if cs != nil {
-		t.Fatalf("expected nil map, got %d cards", len(cs))
-	}
-	for _, s := range mustName {
-		if !strings.Contains(err.Error(), s) {
-			t.Fatalf("error %q should mention %q", err, s)
-		}
 	}
 }
 
@@ -232,12 +173,6 @@ func TestScene_CardHelper(t *testing.T) {
 	if c := s.card("Chainbreaker Sneak"); c.Name != "Chainbreaker Sneak" {
 		t.Fatalf("got %q", c.Name)
 	}
-}
-
-// shapeDef is a def on "Test Unit" that claims lineA and carries the given parts.
-func shapeDef(d ability.Def) map[string]*ability.Def {
-	d.Text = []string{lineA}
-	return map[string]*ability.Def{"Test Unit": &d}
 }
 
 func badSplit() ability.Step {

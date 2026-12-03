@@ -23,27 +23,6 @@ func paMax3(f ability.Filter) ability.Filter {
 	return f
 }
 
-func paSorted(xs []int) []int {
-	out := slices.Clone(xs)
-	slices.Sort(out)
-	return out
-}
-
-// paTargetAsk returns the one DecideTarget decision asked of seat 0.
-func paTargetAsk(t *testing.T, s *scene) Decision {
-	t.Helper()
-	var out []Decision
-	for _, d := range s.asked(0) {
-		if d.Kind == DecideTarget {
-			out = append(out, d)
-		}
-	}
-	if len(out) != 1 {
-		t.Fatalf("expected exactly one target question, got %d (%v)", len(out), kindsOf(s.asked(0)))
-	}
-	return out[0]
-}
-
 func TestFR_TGT_001_PowerAtMostOffersPileCardsByPrintedPower(t *testing.T) {
 	// Covers: FR-ZON-004
 	s := newScene(t)

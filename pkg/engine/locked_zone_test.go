@@ -14,27 +14,6 @@ import (
 // This file does not compile until StackItem has a Locked field of type
 // *LockedZone (Zone, Player); that is expected until T-0205 is implemented.
 
-// flushedItems flushes the trigger buffer and returns the items it placed.
-func flushedItems(s *scene) []*StackItem {
-	s.t.Helper()
-	before := len(s.g.Stack)
-	s.g.flushTriggers()
-	return append([]*StackItem(nil), s.g.Stack[before:]...)
-}
-
-func wantLocked(t *testing.T, it *StackItem, zone Zone, p PlayerID, why string) {
-	t.Helper()
-	if it.Locked == nil {
-		t.Fatalf("%s: the item locked no zone, want %v (player %d)", why, zone, p)
-	}
-	if it.Locked.Zone != zone {
-		t.Errorf("%s: locked zone is %v, want %v", why, it.Locked.Zone, zone)
-	}
-	if zone != ZoneMainTheater && it.Locked.Player != p {
-		t.Errorf("%s: locked zone belongs to player %d, want %d (FR-ZON-001)", why, it.Locked.Player, p)
-	}
-}
-
 func TestFR_TGT_001_MoveLocksMainTheater(t *testing.T) {
 	// Covers: SVY-R45
 	s := newScene(t)

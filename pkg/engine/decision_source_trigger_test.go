@@ -43,7 +43,7 @@ func answerFirst(d Decision) Answer {
 
 func TestDecisionSource_TriggerTarget_DevilhornCaptain(t *testing.T) {
 	s := newScene(t)
-	b := s.captainBoard()
+	b := newCaptainBoard(s)
 	hitter := s.put(0, ZoneMainTheater, unit("Hitter", 1, 9, ability.Keywords{}))
 	s.byKind(1, func(d Decision) Answer {
 		for i, o := range d.Options {

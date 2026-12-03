@@ -26,13 +26,6 @@ func pkManeuver(different bool) *Card {
 	}, 2, 4)
 }
 
-// pkCard is a unit card that prints only Reserves, so deploying it asks no zone.
-func pkCard(name string) *Card {
-	c := unit(name, 1, 1, ability.Keywords{})
-	c.DeployZones = []Zone{ZoneReserves}
-	return c
-}
-
 // pkScene gives player 0 the Maneuver, n allied Scratch Companies in Reserves
 // and one unit card in the discard pile for each name (the last name on top).
 func pkScene(t *testing.T, different bool, n int, names ...string) (*scene, *Instance, []*Asset, []*Instance, []*Card) {
@@ -59,80 +52,6 @@ func pkTop(s *scene) []*Instance {
 		out[len(d)-1-i] = in
 	}
 	return out
-}
-
-// pkScript installs seat 0's chooser and records every Decision. A DecideMode
-// is answered with "kill <count>" (timed out when count is 0), a DecidePick by
-// the options referring to kill (timed out when kill is empty), a DecideTarget
-// by target (timed out when nil), anything else is timed out.
-func pkScript(s *scene, count int, kill []*Asset, target func(Decision) Answer) {
-	if s.asks == nil {
-		s.asks = map[PlayerID][]Decision{}
-	}
-	s.asks[0] = nil
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
-		s.asks[0] = append(s.asks[0], d)
-		switch {
-		case d.Kind == DecideMode && count > 0:
-			label := "kill " + string(rune('0'+count))
-			for i, o := range d.Options {
-				if o.Label == label {
-					return Answer{Picks: []int{i}}
-				}
-			}
-			s.t.Errorf("no option labelled %q among the options of %q", label, d.Prompt)
-		case d.Kind == DecidePick && len(kill) > 0:
-			var picks []int
-			for _, a := range kill {
-				for i, o := range d.Options {
-					if o.Ref == a.ID {
-						picks = append(picks, i)
-					}
-				}
-			}
-			return Answer{Picks: picks}
-		case d.Kind == DecideTarget && target != nil:
-			return target(d)
-		}
-		return Answer{Timeout: true}
-	}
-}
-
-// pkPick answers a target decision with the options referring to insts, in order.
-func pkPick(insts ...*Instance) func(Decision) Answer {
-	return func(d Decision) Answer {
-		var picks []int
-		for _, in := range insts {
-			for i, o := range d.Options {
-				if o.Ref == in.ID {
-					picks = append(picks, i)
-				}
-			}
-		}
-		return Answer{Picks: picks}
-	}
-}
-
-func pkAsks(s *scene, k DecisionKind) []Decision {
-	var out []Decision
-	for _, d := range s.asked(0) {
-		if d.Kind == k {
-			out = append(out, d)
-		}
-	}
-	return out
-}
-
-func pkDeployed(s *scene, c *Card) bool { return assetOf(s.g, c) != nil }
-
-func pkAlive(s *scene, as []*Asset) int {
-	n := 0
-	for _, a := range as {
-		if s.alive(a) {
-			n++
-		}
-	}
-	return n
 }
 
 func TestFR_MNV_001_PerKilledSlotNeedsItsTargets(t *testing.T) {

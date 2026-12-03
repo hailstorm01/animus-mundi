@@ -6,28 +6,6 @@ import (
 	"animus-mundi/pkg/engine/ability"
 )
 
-// auraStatic is a Layer 4 power aura with filter f and power n.
-func auraStatic(f ability.Filter, n int) ability.Static {
-	return ability.Static{Kind: ability.StaticAura, Filter: f, Power: n}
-}
-
-// auraUnit is a unit printing one power aura.
-func auraUnit(name string, power, health int, f ability.Filter, n int) *Card {
-	c := unit(name, power, health, ability.Keywords{})
-	c.Ability = &ability.Def{Statics: []ability.Static{auraStatic(f, n)}}
-	return c
-}
-
-// otherAlliedSame is "other allied assets in the same zone".
-var otherAlliedSame = ability.Filter{Allegiance: ability.AllegianceAllied, Other: true, ZoneRef: ability.ZoneRefSame}
-
-func (s *scene) wantPower(a *Asset, want int, why string) {
-	s.t.Helper()
-	if got := s.g.Power(a); got != want {
-		s.t.Errorf("%s power = %d, want %d (%s)", a, got, want, why)
-	}
-}
-
 func TestFR_LAY_001_AuraBuffsOtherAlliedInSameZone(t *testing.T) {
 	s := newScene(t)
 	src := s.put(0, ZoneMainTheater, auraUnit("Aura", 1, 5, otherAlliedSame, 1))

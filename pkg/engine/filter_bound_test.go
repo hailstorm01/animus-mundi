@@ -25,23 +25,6 @@ func earthManeuver() *Card {
 	})
 }
 
-// yieldStructure puts a structure with Requisition yield n into the Main Theater for p.
-func yieldStructure(s *scene, p PlayerID, name string, n int) *Asset {
-	c := structure(name, 0, 9, ability.Keywords{})
-	c.ReqYield = n
-	return s.put(p, ZoneMainTheater, c)
-}
-
-// boundDestroyed reports whether the log from index from holds a destroy event for a.
-func boundDestroyed(s *scene, from int, a *Asset) bool {
-	for _, e := range s.g.Log[from:] {
-		if e.Kind == EventDestroy && (e.Source == a.ID || e.Target == a.ID) {
-			return true
-		}
-	}
-	return false
-}
-
 func TestFR_TGT_001_YieldBoundOffersUnitsUpToTheTotalYield(t *testing.T) {
 	// Covers: FR-TGT-001
 	s := newScene(t)

@@ -18,14 +18,6 @@ import (
 // This file does not compile until ability.WhileCornered and
 // ability.Def.Cornered exist.
 
-// corneredCard is a unit that prints the given triggers and, while its
-// controller is Cornered, the keywords c.
-func corneredCard(name string, power, health int, c ability.WhileCornered, trigs ...ability.Trigger) *Card {
-	card := unit(name, power, health, ability.Keywords{})
-	card.Ability = &ability.Def{Triggers: trigs, Cornered: c}
-	return card
-}
-
 // aggressiveItems counts the Aggressive keyword items among placed.
 func aggressiveItems(items []StackItem) int {
 	n := 0
@@ -47,18 +39,6 @@ func snapKeywords(t *testing.T, s *scene, a *Asset) ability.Keywords {
 	}
 	t.Fatalf("asset %d is not in the Snapshot's Theater", a.ID)
 	return ability.Keywords{}
-}
-
-// damageEvent returns the damage event whose target is a.
-func damageEvent(t *testing.T, s *scene, a *Asset) Event {
-	t.Helper()
-	for _, e := range eventsOfKind(s.g.Log, EventDamage) {
-		if e.Target == a.ID {
-			return e
-		}
-	}
-	t.Fatalf("no damage event targeting %s", a)
-	return Event{}
 }
 
 // pickTarget installs a chooser for seat p that answers a DecideTarget with the

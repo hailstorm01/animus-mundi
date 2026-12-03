@@ -16,17 +16,6 @@ import (
 // Cards are synthetic and reuse replacement_test.go's guardians. A "killer"
 // unit's deploy trigger runs the given steps.
 
-// killStep is "kill each asset matching f".
-func killStep(f ability.Filter) ability.Step {
-	return ability.Step{Op: ability.OpKill, Subject: ability.SubjectAll, Filter: f}
-}
-
-// killer has player p deploy a unit whose deploy trigger runs steps.
-func (s *scene) killer(p PlayerID, steps ...ability.Step) {
-	s.t.Helper()
-	s.deployFromHand(p, trigUnit("Killer", deployTrigger(steps...)))
-}
-
 func TestFR_REP_001_ReplacedKillReturnsTheUnitToItsOwnersHand(t *testing.T) {
 	s := newScene(t)
 	src := s.put(0, ZoneMainTheater, guardianStructure(3))

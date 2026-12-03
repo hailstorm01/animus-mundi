@@ -13,13 +13,6 @@ import (
 // FR-ENT-102, FR-TRG-003, FR-MNV-001, FR-KWD-002d; SVY-R7, survey gap G1).
 // Cards are synthetic. Player 0 is the active player.
 
-// entersTrigger is one mandatory "When this card is put into your discard
-// pile, <steps>" ability.
-func entersTrigger(steps ...ability.Step) ability.Trigger {
-	return ability.Trigger{Hook: ability.HookEntersDiscard, ActiveZone: ability.ZoneDiscard,
-		Effect: ability.Effect{Steps: steps}}
-}
-
 // entersHealTrigger is "When this card is put into your discard pile, chosen
 // asset heals 2".
 func entersHealTrigger() ability.Trigger {
@@ -28,27 +21,6 @@ func entersHealTrigger() ability.Trigger {
 			Targets: []ability.Target{{}},
 			Steps:   []ability.Step{{Op: ability.OpHeal, Amount: ability.Value{N: 2}, Subject: ability.SubjectTarget, Target: 0}},
 		}}
-}
-
-// edMonk is a unit printing one enter-discard "draw 1" trigger.
-func edMonk(name string) *Card {
-	return mortal(name, 1, 1, entersTrigger(drawN(1)))
-}
-
-// enactAlliedStep gives player 0 an empty hand and a costless Maneuver whose
-// one target is an allied unit and whose steps are st, and enacts it.
-func (s *scene) enactAlliedStep(st ...ability.Step) {
-	s.t.Helper()
-	s.g.Players[0].Hand = nil
-	m := s.give(0, maneuver("Purge", 0, 0, ability.Effect{
-		Targets: []ability.Target{{Filter: ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit}}},
-		Steps:   st,
-	}))
-	s.do(enactAction(m))
-}
-
-func killTarget() ability.Step {
-	return ability.Step{Op: ability.OpKill, Subject: ability.SubjectTarget, Target: 0}
 }
 
 // firstPick answers every target decision with its first option and times

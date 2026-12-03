@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"slices"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -27,34 +26,6 @@ func lpScene(t *testing.T, amount int, parts []ability.LookPart, cards []*Card, 
 	s.do(enactAction(man))
 	return s, insts, before
 }
-
-func lpInHand(s *scene, inst *Instance) bool { return slices.Contains(s.g.Players[0].Hand, inst) }
-
-func lpInDiscard(s *scene, inst *Instance) bool { return slices.Contains(s.g.Players[0].Discard, inst) }
-
-// lpParts checks the one DecideLook's Parts and returns it.
-func lpParts(t *testing.T, s *scene, want []Part) Decision {
-	t.Helper()
-	looks := ltLooks(s)
-	if len(looks) != 1 {
-		t.Fatalf("player 0 is asked one DecideLook, got %d (FR-MOD-001 4)", len(looks))
-	}
-	d := looks[0]
-	if !d.Hidden {
-		t.Errorf("a look is a hidden decision (FR-MOD-001 1): %+v", d)
-	}
-	if !slices.Equal(d.Parts, want) {
-		t.Errorf("Parts = %+v, want %+v (FR-MOD-001 4, SVY-R60)", d.Parts, want)
-	}
-	return d
-}
-
-var (
-	lpDeployOne = ability.LookPart{To: ability.LookDeploy, UpTo: 1, Filter: ltFilter}
-	lpHandOne   = ability.LookPart{To: ability.LookHand}
-	lpDiscOne   = ability.LookPart{To: ability.LookDiscard}
-	lpBottom    = ability.LookPart{To: ability.LookBottom}
-)
 
 func TestFR_MOD_001_LookPartsListedInPrintedOrder(t *testing.T) {
 	// Covers: FR-MOD-001, SVY-R41, SVY-R42

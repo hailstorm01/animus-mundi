@@ -15,28 +15,8 @@ import (
 // Cards are synthetic. A "redirector" prints: redirect all damage that would be
 // dealt to allied units in the same zone to this structure.
 
-var (
-	alliedUnitsOnly = ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit}
-	redirectEvent   = ability.Replacement{
-		Event:  ability.WouldBeDealtDamage,
-		Filter: ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, ZoneRef: ability.ZoneRefSame},
-	}
-)
-
-// redirector is a structure printing the redirection above, with the given
-// Maximum Health and keywords, and any triggers.
-func redirector(name string, health int, kw ability.Keywords, trigs ...ability.Trigger) *Card {
-	c := structure(name, 0, health, kw)
-	c.Ability = &ability.Def{Triggers: trigs, Replacements: []ability.Replacement{redirectEvent}}
-	return c
-}
-
 // damageEvents returns the log's damage events, in order.
 func redirectDamageEvents(s *scene) []Event { return eventsOfKind(s.g.Log, EventDamage) }
-
-// dealToAlliedUnits has player 0 enact a free Maneuver dealing n damage to
-// every allied unit, one damage instance per unit.
-func (s *scene) dealToAlliedUnits(n int) { s.enactWith(nil, allDamage(n, alliedUnitsOnly)) }
 
 func wantNoReplace(t *testing.T, s *scene) {
 	t.Helper()

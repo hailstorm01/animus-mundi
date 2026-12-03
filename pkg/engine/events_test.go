@@ -15,29 +15,6 @@ import (
 // Tests for T-0020: structured events, the read-only Observer, settled
 // notifications and match records. Each TestEvents_Case<N> is Acceptance Case N.
 
-// recorder is an Observer that keeps everything it is told. The optional hooks
-// let a test act on each notification as it arrives.
-type recorder struct {
-	events    []Event
-	settled   []Snapshot
-	onEvent   func(e Event)
-	onSettled func(s Snapshot)
-}
-
-func (r *recorder) Event(e Event) {
-	r.events = append(r.events, e)
-	if r.onEvent != nil {
-		r.onEvent(e)
-	}
-}
-
-func (r *recorder) Settled(s Snapshot) {
-	r.settled = append(r.settled, s)
-	if r.onSettled != nil {
-		r.onSettled(s)
-	}
-}
-
 var (
 	starterOnce  sync.Once
 	starterDecks [2]DeckList
@@ -132,16 +109,6 @@ func playStarter(t *testing.T, g *Game, seed uint64) playResult {
 	res.Outcome = g.Outcome
 	res.Turns = g.Turn
 	return res
-}
-
-func eventsOfKind(log []Event, kind string) []Event {
-	var out []Event
-	for _, e := range log {
-		if e.Kind == kind {
-			out = append(out, e)
-		}
-	}
-	return out
 }
 
 // Case 1: every event is numbered 1, 2, 3 ... with no gaps.

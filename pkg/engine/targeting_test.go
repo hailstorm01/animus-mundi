@@ -2,7 +2,6 @@ package engine
 
 import (
 	"reflect"
-	"sort"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -15,124 +14,6 @@ import (
 // into Reserves and its deploy trigger deals damage to chosen entities.
 // Choices are observed through the scripted chooser's recorded Decisions.
 // scene.putScratch(p) is a requested helper (see the task's Helpers Needed).
-
-// tgt is one "chosen" slot with the given conjunction filter.
-func tgt(a ability.Allegiance, k ability.Kinds, nonScratch bool) ability.Target {
-	f := ability.Filter{Allegiance: a, Kinds: k}
-	if nonScratch {
-		f.Scratch = ability.ScratchExcluded
-	}
-	return ability.Target{Filter: f}
-}
-
-// dmgTo is "deal n damage to chosen <slot>".
-func dmgTo(n, slot int) ability.Step {
-	return ability.Step{Op: ability.OpDealDamage, Amount: ability.Value{N: n}, Subject: ability.SubjectTarget, Target: slot}
-}
-
-// targetTrigger is one "When this deploys, <steps>" ability with chosen targets.
-func targetTrigger(targets []ability.Target, steps ...ability.Step) ability.Trigger {
-	return ability.Trigger{Hook: ability.HookDeploy, Effect: ability.Effect{Targets: targets, Steps: steps}}
-}
-
-// assetOf finds the battlefield asset whose card is c.
-func assetOf(g *Game, c *Card) *Asset {
-	for _, a := range g.Assets() {
-		if a.Inst.Card == c {
-			return a
-		}
-	}
-	return nil
-}
-
-func refs(d Decision) []int {
-	out := make([]int, len(d.Options))
-	for i, o := range d.Options {
-		out[i] = o.Ref
-	}
-	sort.Ints(out)
-	return out
-}
-
-func ids(as ...*Asset) []int {
-	out := make([]int, len(as))
-	for i, a := range as {
-		out[i] = a.ID
-	}
-	sort.Ints(out)
-	return out
-}
-
-// wantOptions checks that d offers exactly the given assets, in any order
-// (refs and ids both sort).
-func wantOptions(t *testing.T, d Decision, what string, want ...*Asset) {
-	t.Helper()
-	if got, w := refs(d), ids(want...); !reflect.DeepEqual(got, w) {
-		t.Errorf("%s: options got %v, want %v", what, got, w)
-	}
-}
-
-// totalDamage is the damage on every asset still on the battlefield.
-func totalDamage(g *Game) int {
-	n := 0
-	for _, a := range g.Assets() {
-		n += a.Damage
-	}
-	return n
-}
-
-// scriptRefs installs a chooser for seat p that answers DecideOrder with
-// order and each DecideTarget by picking the option that refers to the next
-// wanted asset. It records every Decision like scene.script.
-func (s *scene) scriptRefs(p PlayerID, order []int, want ...*Asset) {
-	if s.asks == nil {
-		s.asks = map[PlayerID][]Decision{}
-	}
-	s.asks[p] = nil
-	next := 0
-	s.g.choosers[p] = func(_ *Game, d Decision) Answer {
-		s.asks[p] = append(s.asks[p], d)
-		if d.Kind == DecideOrder {
-			return Answer{Picks: order}
-		}
-		if next >= len(want) {
-			s.t.Errorf("player %d chooser asked for a target past the end of its script: %q", p, d.Prompt)
-			return Answer{Timeout: true}
-		}
-		w := want[next]
-		next++
-		for i, o := range d.Options {
-			if o.Ref == w.ID {
-				return Answer{Picks: []int{i}}
-			}
-		}
-		s.t.Errorf("wanted asset %d is not among the options of %q", w.ID, d.Prompt)
-		return Answer{Timeout: true}
-	}
-}
-
-// tboard is one entity of each kind for each player (besides the Headquarters).
-type tboard struct{ u0, s0, c0, u1, s1, c1 *Asset }
-
-func (s *scene) targetBoard() tboard {
-	return tboard{
-		u0: s.put(0, ZoneMainTheater, unit("Ally Unit", 1, 5, ability.Keywords{})),
-		s0: s.put(0, ZoneMainTheater, structure("Ally Structure", 0, 5, ability.Keywords{})),
-		c0: s.putScratch(0),
-		u1: s.put(1, ZoneMainTheater, unit("Enemy Unit", 1, 5, ability.Keywords{})),
-		s1: s.put(1, ZoneMainTheater, structure("Enemy Structure", 0, 5, ability.Keywords{})),
-		c1: s.putScratch(1),
-	}
-}
-
-// deployTargeter deploys a free Reserves unit with one deploy trigger of the
-// given targets and steps, and returns the new asset.
-func (s *scene) deployTargeter(p PlayerID, targets []ability.Target, steps ...ability.Step) *Asset {
-	s.t.Helper()
-	c := trigUnit("Source", targetTrigger(targets, steps...))
-	s.deployFromHand(p, c)
-	return assetOf(s.g, c)
-}
 
 // --- FR-TGT-001: conjunction filtering ---
 

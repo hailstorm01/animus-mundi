@@ -11,27 +11,6 @@ import (
 // Return this structure to its owner's hand." The real card is loaded from
 // data/cards. Player 0 controls the Ray and is the active player.
 
-// stormChoose makes seat 0 pick the option that refers to the asset pick
-// returns when the question is asked (so the Ray itself can be chosen before its
-// asset exists). It records every decision in s.asked(0).
-func stormChoose(s *scene, pick func() *Asset) {
-	if s.asks == nil {
-		s.asks = map[PlayerID][]Decision{}
-	}
-	s.asks[0] = nil
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
-		s.asks[0] = append(s.asks[0], d)
-		want := pick()
-		for i, o := range d.Options {
-			if want != nil && o.Ref == want.ID {
-				return Answer{Picks: []int{i}}
-			}
-		}
-		s.t.Errorf("the chosen asset is not among the options %v", refs(d))
-		return Answer{Timeout: true}
-	}
-}
-
 // stormDeploy gives player 0 the real Ray and the stated pool, and deploys it
 // into zone. It returns the card; find the asset with assetOf.
 func stormDeploy(s *scene, req, tac int, zone Zone) (*Card, *Instance) {
@@ -47,12 +26,6 @@ func stormRay(t *testing.T) (*scene, *Asset) {
 	r := s.put(0, ZoneMainTheater, s.card("Stormbolt Ray"))
 	s.setPool(0, 0, 2)
 	return s, r
-}
-
-// stormKill removes a from the battlefield into its owner's discard pile.
-func stormKill(s *scene, a *Asset) {
-	s.g.removeFromBattlefield(a)
-	s.g.putCard(a.Inst, ZoneDiscard, false)
 }
 
 // --- Deploying ---

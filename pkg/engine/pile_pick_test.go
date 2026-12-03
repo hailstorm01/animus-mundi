@@ -13,68 +13,6 @@ import (
 // synthetic. Scenes deploy a unit "Source" from player 0's hand (see iydDeploy);
 // its deploy trigger runs the steps under test. Player 1 is the opponent.
 
-var (
-	ppAllyUnitCards = ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, Zone: ability.ZoneDiscard}
-	ppOppHQ         = []ability.Target{{Filter: ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindHeadquarters}}}
-)
-
-// ppPick is "[op] a card picked from a discard pile", picked as the step resolves.
-func ppPick(op ability.Op, f ability.Filter, upTo int) ability.Step {
-	return ability.Step{Op: op, Subject: ability.SubjectPick, Filter: f, UpTo: upTo, Bottom: op == ability.OpPutOnDeck}
-}
-
-// ppScript installs a chooser for seat 0. It says yes to "you may", takes the
-// first option of any target question, and answers each pick question from
-// picks in order (a timeout once they run out).
-func (s *scene) ppScript(picks ...Answer) {
-	if s.asks == nil {
-		s.asks = map[PlayerID][]Decision{}
-	}
-	s.asks[0] = nil
-	next := 0
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
-		s.asks[0] = append(s.asks[0], d)
-		switch d.Kind {
-		case DecideOptional:
-			return yes
-		case DecidePick:
-			if next >= len(picks) {
-				return Answer{Timeout: true}
-			}
-			next++
-			return picks[next-1]
-		}
-		return Answer{Picks: []int{0}}
-	}
-}
-
-// ppRefs returns the option refs in option order (unlike refs, which sorts).
-func ppRefs(d Decision) []int {
-	out := make([]int, len(d.Options))
-	for i, o := range d.Options {
-		out[i] = o.Ref
-	}
-	return out
-}
-
-func ppInstIDs(is ...*Instance) []int {
-	out := make([]int, len(is))
-	for i, in := range is {
-		out[i] = in.ID
-	}
-	return out
-}
-
-func ppPicks(s *scene) []Decision {
-	var out []Decision
-	for _, d := range s.asked(0) {
-		if d.Kind == DecidePick {
-			out = append(out, d)
-		}
-	}
-	return out
-}
-
 func TestFR_TGT_001_PilePickOffersMatchingCardsInYourDiscardPile(t *testing.T) {
 	// Covers: SVY-R3
 	s := newScene(t)

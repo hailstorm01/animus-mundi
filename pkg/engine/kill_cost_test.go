@@ -14,49 +14,12 @@ import (
 // synthetic; the real cards are tested in cards_animus_maneuvers_test.go.
 // Player 0 is the active player and enacts.
 
-var alliedUnitFilter = ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit}
-
 // killCostManeuver is maneuver(...) with the printed cost "As an additional
 // cost to enact this maneuver, kill an allied unit."
 func killCostManeuver(name string, req, tac int, e ability.Effect) *Card {
 	c := maneuver(name, req, tac, e)
 	c.Ability.ExtraCosts = []ability.Cost{{Kind: ability.CostKill, Filter: alliedUnitFilter}}
 	return c
-}
-
-// kcScript installs a chooser for seat 0 that records every Decision. A
-// DecideTarget is answered with the option referring to target (an *Asset or
-// an *Instance, by ID) and a DecidePick with the option referring to payer;
-// either that is nil is timed out. A missing option is a test error.
-func kcScript(s *scene, target any, payer *Asset) {
-	if s.asks == nil {
-		s.asks = map[PlayerID][]Decision{}
-	}
-	s.asks[0] = nil
-	answer := func(d Decision, ref int) Answer {
-		for i, o := range d.Options {
-			if o.Ref == ref {
-				return Answer{Picks: []int{i}}
-			}
-		}
-		s.t.Errorf("no option referring to %d among the options of %q", ref, d.Prompt)
-		return Answer{Timeout: true}
-	}
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
-		s.asks[0] = append(s.asks[0], d)
-		switch {
-		case d.Kind == DecideTarget && target != nil:
-			switch v := target.(type) {
-			case *Asset:
-				return answer(d, v.ID)
-			case *Instance:
-				return answer(d, v.ID)
-			}
-		case d.Kind == DecidePick && payer != nil:
-			return answer(d, payer.ID)
-		}
-		return Answer{Timeout: true}
-	}
 }
 
 func TestFR_TRN_003a_KillCostPaidOnDeclaration(t *testing.T) {

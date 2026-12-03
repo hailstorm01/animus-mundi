@@ -12,20 +12,6 @@ import (
 // card's rules text, and SourceCard names a stack item's card as both seats see
 // it. Cards are synthetic; player 0 declares.
 
-// wantSources reports every decision in ds whose Source is not want, and an
-// empty ds.
-func wantSources(t *testing.T, ds []Decision, want *Card) {
-	t.Helper()
-	if len(ds) == 0 {
-		t.Fatalf("no decision was asked")
-	}
-	for i, d := range ds {
-		if d.Source != want {
-			t.Errorf("decision %d (%s, %q): Source %v, want %s", i, d.Kind, d.Prompt, d.Source, want.Name)
-		}
-	}
-}
-
 func TestDecisionSource_ManeuverTargets(t *testing.T) {
 	s := newScene(t)
 	s.put(1, ZoneMainTheater, unit("X", 1, 9, ability.Keywords{}))

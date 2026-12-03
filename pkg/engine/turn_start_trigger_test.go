@@ -10,23 +10,6 @@ import (
 // they are placed in APNAP order and resolve completely, cascades included, in the
 // Ready Phase, before the Draw Phase (FR-TRN-001 1, FR-TRG-003, FR-TRG-004).
 
-// startTrigger is one "At the start of <whose> turn, <effect>" ability.
-func startTrigger(turn ability.TurnOwner, e ability.Effect) ability.Trigger {
-	return ability.Trigger{Hook: ability.HookTurnStart, Turn: turn, Effect: e}
-}
-
-// startSteps is a start-of-turn trigger with no targets.
-func startSteps(turn ability.TurnOwner, steps ...ability.Step) ability.Trigger {
-	return startTrigger(turn, ability.Effect{Steps: steps})
-}
-
-// startStructure is a structure printing the given triggers in order.
-func startStructure(name string, trigs ...ability.Trigger) *Card {
-	c := structure(name, 1, 9, ability.Keywords{})
-	c.Ability = &ability.Def{Triggers: trigs}
-	return c
-}
-
 func TestFR_TRN_001_StartOfTurnTriggerResolvesBeforeDraw(t *testing.T) {
 	s := newScene(t)
 	s.put(0, ZoneMainTheater, startStructure("Bivouac", startSteps(ability.TurnYours, scratchN(1))))

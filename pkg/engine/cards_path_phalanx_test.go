@@ -17,44 +17,6 @@ import (
 // timeout means it is not placed), FR-TRG-003 and FR-TRG-004 (a moved unit
 // fires its own trigger, placed after the first one resolves).
 
-// phalanxChooser installs a chooser for seat 0 that answers "you may" with opt
-// and a target question with the first option whose Ref is one of prefer, in
-// the order given (a timeout if none is offered). It records every Decision.
-func (s *scene) phalanxChooser(opt Answer, prefer ...*Asset) {
-	if s.asks == nil {
-		s.asks = map[PlayerID][]Decision{}
-	}
-	s.asks[0] = nil
-	s.g.choosers[0] = func(_ *Game, d Decision) Answer {
-		s.asks[0] = append(s.asks[0], d)
-		switch d.Kind {
-		case DecideOptional:
-			return opt
-		case DecideTarget:
-			for _, want := range prefer {
-				for i, o := range d.Options {
-					if o.Ref == want.ID {
-						return Answer{Picks: []int{i}}
-					}
-				}
-			}
-			return Answer{Timeout: true}
-		}
-		return Answer{Timeout: true}
-	}
-}
-
-// countKind counts the decisions of kind k.
-func countKind(ds []Decision, k DecisionKind) int {
-	n := 0
-	for _, d := range ds {
-		if d.Kind == k {
-			n++
-		}
-	}
-	return n
-}
-
 // phalanxScene has the real Phalanx and a plain allied unit X in player 0's
 // Reserves.
 func phalanxScene(t *testing.T) (s *scene, p, x *Asset) {
