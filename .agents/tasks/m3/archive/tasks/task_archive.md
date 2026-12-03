@@ -76,3 +76,4 @@ Completed task rows moved from [`../../BOARD.md`](../../BOARD.md). Each task's f
 | T-0364 | Light of the World Soul: look at the top 7, deploy up to 2 unit cards for free, up to 1 of the others into hand, the rest on the bottom (SVY-R61, #188 (3); wave D card, flash) | done |
 | T-0365 | The look takes its bounds from `pickBounds` and its destinations from one table, and moves to `look.go`; `engine-structs.md` follows (#205–#208; wave D.1 harness, flash) | done |
 | T-0366 | The rules linter reads every engine test file, and the fences know the new test packages (#209; wave D.1 harness, flash) | done |
+| T-0367 | Shared engine test helpers move into harness files, and the scene's stray methods follow (#210; wave D.1 harness, sonnet) | done |
