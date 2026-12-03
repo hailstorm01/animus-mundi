@@ -4,7 +4,7 @@ title: "Light of the World Soul: look at the top 7, deploy up to 2 unit cards fo
 kind: card
 tier: flash
 wave: D
-status: tests-review
+status: ready
 branch: m3/autoloop-wave-d/T-0364-light-of-the-world-soul
 depends_on: [T-0359]
 claims: [card:Light of the World Soul]
@@ -77,3 +77,4 @@ A new file, `pkg/engine/cards_concordia_light_test.go`, from the CSV text, loadi
 ## Log
 - 2026-12-02 lead-architect (wave D run, session 8): Written against `autoloop/m3-wave-d` at 8c7283da. Directives first (D2.0): #188 is `open: before` this task, and its part (3) is test 4 here. `main` had no commits to sync. No waiting trigger has fired (#6, #7 (mode `serial`), #15 (2) (no draw or end-of-turn hook), #71, #91 (2), #106 (a look, not a deck search), #142, #183 (2) (nothing leaves a discard pile), #184 (no `needsRework` `true` row), #197, #199, #200 (2)). No shape is added (a card task, D2.2), and no existing equivalent is kept (D2.3): the definition reuses T-0359's look. T-0360 (harness) stays `queued`. Probe as above. Status `tests`.
 - 2026-12-02 rules-test-author: Wrote `pkg/engine/cards_concordia_light_test.go`: TestCard_LightOfTheWorldSoul_{CostsFiveTactics, OneLookOfSevenInThreeParts, DeploysTwoForFreeOneIntoHandRestInTheOrderNamed, HandTakesAnyCardNotDeployed (3 subtests), OnlyUnitCardsDeploy, TimeoutDeploysNothingKeepsOrderSeen, OverItsLimitsFallsBack (2 subtests), FewerThanSevenCards, EmptyDeckAsksNothing, DeployTriggerFires}. Tests 1-10 of the task, none left out. Helpers requested: none (local `lwPlay`, `lwScript`, `lwHand` live in the test file; `lwScript` answers the n-th DecideLook separately, for test 10). `go vet` clean, `cardtown lint rules` passes; all 10 fail now (card not executable). Status `tests-review`.
+- 2026-12-02 lead-architect (D4, tests round 1): `ready`. The ten tests match the task and FRD 01 (`FR-MOD-001` §1, §4, §6; `SVY-R41` to `SVY-R43`, `SVY-R60`, `SVY-R61`; `FR-TRN-003a`; `FR-ACT-001`; `FR-ZON-004`; ADR 0010); #188 (3) is test 4. All ten pass against the lead's probe (the Definition above) at 8c7283da, and fail before it. A hand part written as exactly one fails test 2's parts, a deploy part with no unit filter fails test 5, and `UpTo: 3` fails test 7. The branch changes only the test file and this task file. Engineer: add the Definition and remove the name from `NotYetExecutable`, exactly as given; nothing else.
