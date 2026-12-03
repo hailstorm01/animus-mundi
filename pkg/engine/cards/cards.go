@@ -51,7 +51,6 @@ var NotYetExecutable = []string{
 	"Forgemaster's Resilience",
 	"Gemstone Titan",
 	"Land Fortress",
-	"Light of the World Soul",
 	"Macrocannon Barrage",
 	"Mage Seeker's Inquisition",
 	"March of Progress",

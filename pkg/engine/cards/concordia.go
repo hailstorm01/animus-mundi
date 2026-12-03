@@ -259,6 +259,22 @@ var concordiaDefs = map[string]*ability.Def{
 			},
 		},
 	},
+	"Light of the World Soul": {
+		Text: []string{"Look at the top 7 cards of your deck. You may deploy up to 2 unit cards from among them for free, and put up to 1 of the other cards into your hand. Put the rest on the bottom of your deck in any order."},
+		Effect: ability.Effect{
+			Steps: []ability.Step{
+				{
+					Op:     ability.OpLookTop,
+					Amount: ability.Value{N: 7},
+					Look: []ability.LookPart{
+						{To: ability.LookDeploy, UpTo: 2, Filter: ability.Filter{Kinds: ability.KindUnit}},
+						{To: ability.LookHand, UpTo: 1},
+						{To: ability.LookBottom},
+					},
+				},
+			},
+		},
+	},
 	"Samsara, Living Tempest": {
 		Text: []string{"Whenever this unit attacks, look at the top 2 cards of your deck. Put one into your hand and the other into your discard pile. If the card put into your discard pile this way was a maneuver card, deal 2 damage to chosen asset."},
 		Triggers: []ability.Trigger{
