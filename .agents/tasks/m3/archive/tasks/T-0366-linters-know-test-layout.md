@@ -4,7 +4,7 @@ title: "The rules linter reads every engine test file, and the fences know the n
 kind: harness
 tier: flash
 wave: D.1
-status: review
+status: done
 branch: m3/autoloop-wave-d.1/T-0366-linters-know-test-layout
 depends_on: [T-0365]
 claims: [func:rules.Analyze, table:fences.allowedImports]
@@ -72,3 +72,4 @@ Turn each case into a test, committed first as `test(T-0366): …`; cases 1, 2, 
     - `pkg/toolchain/linter/fences/fences.go`: updated only `allowedImports` (`"pkg/engine"` appends `"pkg/engine/internal/access"`, preserving `TestFences_Case39_EngineImports`; added `"pkg/engine/internal/access": {}`, `"pkg/engine/enginetest": {"pkg/engine", "pkg/engine/ability", "pkg/engine/internal/access"}`, `"pkg/engine/ruletests": {}`, and `"pkg/engine/cardtests": {}`).
   - Reuse: searched `pkg/toolchain` for `WalkDir`; `fences.goFilesUnder` is unexported and skips `_test.go`, so `rules.Analyze` follows its `os.Stat`/`os.IsNotExist` + `filepath.WalkDir` + `filepath.ToSlash(rel)` pattern directly and reuses `specdoc.ReadLines` and `specdoc.DefLineRegex`; tests reuse `setupFixtureRepo`, `writePkgFile`, `expectPass`, `expectFail`, and `steelRainSrc`.
   - Verification: `go test -count=1 ./pkg/toolchain/linter/rules/ ./pkg/toolchain/linter/fences/` passed (exit 0); `go run ./cmd/cardtown lint rules` exited 0 and printed `59 of 62 active FRD 01 requirements have a TestFR_* scenario test.` and `Not yet executable: FR-ENT-102, FR-KWD-002p, FR-TRG-006`; `go run ./cmd/cardtown lint fences` exited 0 (`[PASS]`); `go tool task check` exited 0 (`fmt-check`, `vet`, all Go test packages, and `cardtown lint --all` `All executed checks PASSED!`).
+- 2026-12-03 lead-architect (D5, round 1): Approved, merged into `autoloop/m3-wave-d.1` as 202fa7c1. Scope: only Allowed Files changed; the tests are all in `test(T-0366)` (ff7a385d), and no `_test.go` changed after it. Verified against the diff, not the Log: `Analyze` walks `pkg/engine` for `_test.go` files and names each by its path relative to `EngineDir` (a missing `EngineDir` still gives no files, as `Glob` did); `allowedImports` has exactly the five entries #209 gives. Fail-first re-run by the lead (the test commit's tests against the old `rules.go` and `fences.go`): exactly cases 1, 2, 6, 9, 11, 13 and 14 fail, and the guards pass. Reuse: the walk resembles `fences.goFilesUnder`, which lists non-test files for another linter; a directory walk with a different filter is not a rule written twice (D2.0), so no directive. Gates re-run in a review worktree: `go tool task check` exit 0; `lint rules` 59 of 62 and the same three unexecutable IDs; `lint fences` `[PASS]`; `go tool task sim` exit 0 (P0 61.0%, P1 38.0%, draws 1.0%, no monitor violation). No engine file changed, so no `sim-compare`. #209 applied.
