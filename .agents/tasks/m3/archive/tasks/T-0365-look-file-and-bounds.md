@@ -4,7 +4,7 @@ title: "The look takes its bounds from pickBounds, its destinations from one tab
 kind: harness
 tier: flash
 wave: D.1
-status: review
+status: done
 branch: m3/autoloop-wave-d.1/T-0365-look-file-and-bounds
 depends_on: [T-0358, T-0359]
 claims: [file:pkg/engine/look.go, func:stepLookTop, table:look destinations]
@@ -38,15 +38,16 @@ No new test: every case is checked by the existing tests, a grep or `sim-compare
 - This task file (status and Log)
 
 ## Done When
-- [ ] `git grep -n -F 'lp.UpTo == 0' pkg/engine` finds nothing
-- [ ] `git grep -n -F 'verb = ' pkg/engine/look.go pkg/engine/freedeploy.go` finds nothing
-- [ ] `git grep -n -F 'func (g *Game) stepLookTop' pkg/engine` lists only `pkg/engine/look.go`
-- [ ] `git grep -n lookOutcome -- pkg docs` finds nothing
-- [ ] `go run ./cmd/cardtown lint frd docs/architecture/engine-structs.md docs/architecture/m2-ability-model.md` passes
-- [ ] `go test ./pkg/engine/... -run 'Look|Partition|HourglassDiviner|Samsara|LightOfTheWorldSoul|DevilhornScoutingParty'` passes
-- [ ] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
-- [ ] `go tool task sim-compare -- autoloop/m3-wave-d.1` passes (starter and stress sims byte-identical to the run branch)
+- [x] `git grep -n -F 'lp.UpTo == 0' pkg/engine` finds nothing
+- [x] `git grep -n -F 'verb = ' pkg/engine/look.go pkg/engine/freedeploy.go` finds nothing
+- [x] `git grep -n -F 'func (g *Game) stepLookTop' pkg/engine` lists only `pkg/engine/look.go`
+- [x] `git grep -n lookOutcome -- pkg docs` finds nothing
+- [x] `go run ./cmd/cardtown lint frd docs/architecture/engine-structs.md docs/architecture/m2-ability-model.md` passes
+- [x] `go test ./pkg/engine/... -run 'Look|Partition|HourglassDiviner|Samsara|LightOfTheWorldSoul|DevilhornScoutingParty'` passes
+- [x] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
+- [x] `go tool task sim-compare -- autoloop/m3-wave-d.1` passes (starter and stress sims byte-identical to the run branch)
 
 ## Log
 - 2026-12-03 lead-architect (wave D.1 run, session 1): Written from directives #205 to #208, which Deliverable 5b lets one harness task apply; `ready` (a harness task skips `tests`). Two greps narrowed from the directives, with the same intent: #207's `git grep -n 'verb = "' pkg/engine` would also find `costs.go:59` (`verb = "exhaust"`, a cost label, not the look), so case 2 greps only `look.go` and `freedeploy.go`; and #206's "docs that name the look's file" include `pkg/engine/doc.go:136`, which the directive didn't list. Allowed Files: three non-test files plus four reference-only updates (D2.4's move exception). No new test, so no `test(T-0365)` commit: the existing look and card tests pin every label and limit, and `sim-compare` pins the rest.
 - 2026-12-03 kernel-engineer: Moved `stepLookTop` from `pkg/engine/freedeploy.go` to `pkg/engine/look.go` (#206) and dropped `freedeploy.go`'s unused `"fmt"` import and look header text. Reused `pickBounds(lp.UpTo, avail)` (`pkg/engine/targeting.go`) clamped with `min(lo, avail), min(hi, avail)` for non-last part limits in `stepLookTop`, removing the hand-written `lp.UpTo == 0` branch and updating `pickBounds`' doc comment (#205). Replaced `lookLabels` and the option-loop `switch lp.To` verb assignment with one `lookDests` table (`map[ability.LookDest]struct{ label, verb string }`, filling `LookDeploy`'s `"deploy to %s"` via `fmt.Sprintf`) while keeping the pick-execution `switch lp.To` unchanged (#207). Updated file references in `pkg/engine/effects.go`, `pkg/engine/doc.go`, and `docs/architecture/m2-ability-model.md:184`, and updated `docs/architecture/engine-structs.md` (#208: removed `lookOutcome` and the empty `freedeploy_go` subgraph, added `Part` to `choice.go` and `LookPart`/`LookDest` to `ability/ability.go`, and updated the file table with `look.go`). Verified: all four `git grep` gates passed (`lp.UpTo == 0`, `verb = `, `stepLookTop` only in `look.go`, `lookOutcome` absent); `go run ./cmd/cardtown lint frd docs/architecture/engine-structs.md docs/architecture/m2-ability-model.md` passed; `go test -list '.*' ./pkg/engine/...` listed 1956 test names; `go test ./pkg/engine/... -run 'Look|Partition|HourglassDiviner|Samsara|LightOfTheWorldSoul|DevilhornScoutingParty'` passed; `go run ./cmd/cardtown lint rules` reported `59 of 62 active FRD 01 requirements have a TestFR_* scenario test.`; `go tool task check` passed; `go tool task sim-compare -- autoloop/m3-wave-d.1` passed byte for byte on starter and stress sims.
+- 2026-12-03 lead-architect (D5, round 1): Approved, merged into `autoloop/m3-wave-d.1` as a6456079. Scope: only Allowed Files changed (the four reference-only updates within their named lines), no `_test.go` file, no test commit, as the task said. Verified against the diff, not the Log: `stepLookTop` and the table moved byte for byte apart from cases 1 and 2 (the lead's own dry run of the same edits matched it); `pickBounds` then the `avail` clamp gives the old limits for every `UpTo` and `avail`; the pick-carrying `switch lp.To` is unchanged; `lookLabels` is gone from `pkg` and `docs` (it survives only in frozen archives, the review report and the directives being archived). Reuse: `pickBounds`; no alias or forwarding wrapper (ADR 0007). Gates re-run in a review worktree: the four greps find what they should; `go test -list` 1956 names, unchanged; `lint rules` 59 of 62, unchanged; `lint frd` on both docs passes; `go tool task check` exit 0; `go tool task sim` exit 0 (P0 61.0%, P1 38.0%, draws 1.0%, no monitor violation); `go tool task sim-compare -- autoloop/m3-wave-d.1` `[PASS]`. Lead mutant (the hand verb reworded in `lookDests`): 25 look tests fail. #205 to #208 applied.
