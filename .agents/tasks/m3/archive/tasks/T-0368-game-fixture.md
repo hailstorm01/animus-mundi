@@ -4,7 +4,7 @@ title: "Tests set a match up through Game.Fixture, gated by access.Key (#211, ha
 kind: harness
 tier: sonnet
 wave: D.1
-status: review
+status: done
 branch: m3/autoloop-wave-d.1/T-0368-game-fixture
 depends_on: [T-0367]
 claims: [file:pkg/engine/fixture.go, file:pkg/engine/internal/access/key.go, Game.Fixture, access.Key, test uses of choosers/obs/newID/placeOnBattlefield/putCard/takeCard/removeFromBattlefield/moveOnBattlefield]
@@ -56,15 +56,16 @@ No new test: every case is checked by a grep, the test list, the coverage line o
 - This task file (status and Log)
 
 ## Done When
-- [ ] The grep of case 4 finds nothing
-- [ ] `go doc ./pkg/engine Fixture` lists the nine methods of case 2, and `go doc ./pkg/engine/internal/access` only `Key`
-- [ ] `go test -list '.*' ./pkg/engine/...`, sorted, matches the run branch at `6972f6dc` (1956 names)
-- [ ] `go run ./cmd/cardtown lint rules` says `59 of 62 active FRD 01 requirements have a TestFR_* scenario test.`
-- [ ] `go run ./cmd/cardtown lint frd docs/architecture/engine-structs.md` passes
-- [ ] `git diff --stat autoloop/m3-wave-d.1...HEAD` lists only the Allowed Files
-- [ ] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
-- [ ] `go tool task sim-compare -- autoloop/m3-wave-d.1` passes (starter and stress sims byte-identical to the run branch)
+- [x] The grep of case 4 finds nothing
+- [x] `go doc ./pkg/engine Fixture` lists the nine methods of case 2, and `go doc ./pkg/engine/internal/access` only `Key`
+- [x] `go test -list '.*' ./pkg/engine/...`, sorted, matches the run branch at `6972f6dc` (1956 names)
+- [x] `go run ./cmd/cardtown lint rules` says `59 of 62 active FRD 01 requirements have a TestFR_* scenario test.`
+- [x] `go run ./cmd/cardtown lint frd docs/architecture/engine-structs.md` passes
+- [x] `git diff --stat autoloop/m3-wave-d.1...HEAD` lists only the Allowed Files
+- [x] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
+- [x] `go tool task sim-compare -- autoloop/m3-wave-d.1` passes (starter and stress sims byte-identical to the run branch)
 
 ## Log
 - 2026-12-03 lead-architect (wave D.1 run, session 4): Written from directive #211; `ready` (a harness task skips `tests`), sonnet tier as the directive says. The directive left the method names to the task; the lead fixed them (case 2) so the review can check the diff against one table. One method beyond the directive's list, with the same intent: `Chooser(p)` reads a seat's current chooser, because `attack_reverify_test.go:84` wraps it (setup today, ADR 0011's "what tests use today to set a match up"). `doc.go` and `engine-structs.md` name the new file under ADR 0007's "docs follow" (T-0365 did the same for `look.go`). No new test and no `test(T-0368)` commit: 1956 existing tests run through `Fixture`, and the grep, the test list and `sim-compare` pin the change.
 - 2026-12-03 kernel-engineer (sonnet): Added `pkg/engine/internal/access/key.go` (`Key` only) and `pkg/engine/fixture.go` (`Fixture`, `Game.Fixture`, the nine methods of case 2, one statement each). Reuse search: no existing handle for test setup; each method forwards to the existing kernel function or field, none added. `scene` gained `fx`, set in both literals (`scenario_test.go`, `harness_factions_test.go`, which now import `access`). 77 test files rewritten in place by a throwaway script (brace-matched for multi-line chooser and observer literals): `SetChooser`, `SetObserver`, `NewID`, `Place`, `Remove`, `Move`, `TakeCard`, `PutCard`, and `attack_reverify_test.go:84` now `s.fx.Chooser(0)`. Every use reached a scene, so no place needed its own `g.Fixture(access.Key{})`. `doc.go` `Files:` and `engine-structs.md` (diagram, §3 row, Scope) name the new file. Commands: the case-4 grep finds nothing; `go doc ./pkg/engine Fixture` lists 9 methods, `go doc ./pkg/engine/internal/access` only `Key`; `go test -list` gives 1956 names; `lint rules` says 59 of 62; `lint frd docs/architecture/engine-structs.md` passes; `go tool task check` passes; `go tool task sim-compare -- autoloop/m3-wave-d.1` passes byte for byte. Reviewer: spot-check the three multi-line observer rewrites (`combat_kill_test.go`, `effect_events_test.go`, `scenario_test.go`) and `gofmt` realignment of the `scene` struct fields.
+- 2026-12-03 lead-architect (D5, round 1): Approved, merged into `autoloop/m3-wave-d.1` as b779f81f. Scope: 82 files, only the Allowed Files (`fixture.go`, `internal/access/key.go`, `doc.go`'s `Files:` list, `engine-structs.md`'s Scope line, diagram and §3 row, 77 `pkg/engine/*_test.go` files, this task file). `fixture.go` matches case 2's table method for method, one statement each, with no rule; `access` declares only `Key`. Verified against the diff, not the Log, with a throwaway program that reverses every rewrite of case 4 (brace-matched for the multi-line `SetChooser` and `SetObserver` calls, so the three hand-fixed observer rewrites are covered) and compares each test file with the run branch, whitespace-insensitively: all 77 files are identical to the run branch apart from the `fx` field, the two constructors and the `access` imports (a mutant of the program that skips one reversal reports 12 files differing, so it does catch a change). Gates re-run in a review worktree: the case-4 grep finds nothing; `go doc` lists the nine methods and only `Key`; `go test -list`, sorted, the same 1956 names (the only new line is `internal/access [no test files]`); `lint rules` 59 of 62; `go tool task check` exit 0; `go tool task sim` exit 0 (P0 61.0%, P1 38.0%, draws 1.0%, no monitor violation); `go tool task sim-compare -- autoloop/m3-wave-d.1` `[PASS]`. #211 applied.

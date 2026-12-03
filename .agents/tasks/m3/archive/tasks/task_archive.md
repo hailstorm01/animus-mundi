@@ -77,3 +77,4 @@ Completed task rows moved from [`../../BOARD.md`](../../BOARD.md). Each task's f
 | T-0365 | The look takes its bounds from `pickBounds` and its destinations from one table, and moves to `look.go`; `engine-structs.md` follows (#205–#208; wave D.1 harness, flash) | done |
 | T-0366 | The rules linter reads every engine test file, and the fences know the new test packages (#209; wave D.1 harness, flash) | done |
 | T-0367 | Shared engine test helpers move into harness files, and the scene's stray methods follow (#210; wave D.1 harness, sonnet) | done |
+| T-0368 | Tests set a match up through Game.Fixture, gated by access.Key (#211; wave D.1 harness, sonnet) | done |
