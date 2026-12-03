@@ -5,7 +5,6 @@ package engine
 import (
 	"fmt"
 	"slices"
-	"strings"
 
 	"animus-mundi/pkg/engine/ability"
 )
@@ -61,23 +60,19 @@ func freeDeployZones(c *Card, to ability.Zone) []Zone {
 	return zones
 }
 
-// lookOutcome is one option of a look at the top cards: the looked positions
-// deployed (look order), their zones, and the looked positions put on the
-// bottom, first named ends highest.
-type lookOutcome struct {
-	deploy []int
-	zones  []Zone
-	bottom []int
-}
-
 // stepLookTop has the controller look at the top st.Amount cards of their deck
-// and choose, in one hidden decision, which are deployed for free (up to
-// st.UpTo, or exactly one when UpTo is 0 and a card is eligible), their zones
-// and the order the rest go to the bottom (FR-MOD-001 §4, SVY-R41-SVY-R43). A
-// card is eligible if it meets st.Filter's card-level criteria and has a free
-// deploy zone. Each option is a whole outcome; the first is the timeout
-// (SVY-R41, SVY-R42). Chosen cards enter through deployCard, so deploy
-// triggers fire (SVY-R1). It returns how many cards it deployed.
+// and answer one hidden partition (DecideLook, Decision.Parts, ADR 0010): each
+// card goes to one of st.Look's destinations, deploy for free (its zone chosen
+// in the same answer), hand, discard pile or the bottom of the deck in the
+// order named (FR-MOD-001 §4, SVY-R41-SVY-R43). The limits are set in printed
+// order, so with too few cards the earlier destinations fill first and the last
+// part takes the rest (SVY-R60). It takes every looked card from the deck, then
+// carries out the picks part by part in printed order and in answer order: a
+// deploy through deployCard, so deploy triggers fire (SVY-R1), a hand or
+// discard card through putCard (a discard card fires its enter-discard
+// triggers, FR-ZON-004), a bottom card through putCard. It returns how many
+// cards it deployed, and records the cards it put into the discard pile in
+// r.discarded (IfDiscarded).
 func (g *Game) stepLookTop(r *resolution, st ability.Step) int {
 	ctl := r.it.Controller
 	p := g.Players[ctl]
@@ -86,118 +81,101 @@ func (g *Game) stepLookTop(r *resolution, st ability.Step) int {
 		return 0
 	}
 	looked := slices.Clone(p.Deck[:n])
-	var eligible []int
-	for i, inst := range looked {
-		if g.cardMeets(ctl, r.it.Inst, st.Filter, inst) && len(freeDeployZones(inst.Card, st.To)) > 0 {
-			eligible = append(eligible, i)
+	np := len(st.Look)
+	// zonesOf[pi][k] is the free deploy zones of looked[k] for part pi, or nil
+	// if the part can't take it; a non-deploy part takes any card.
+	zonesOf := make([][][]Zone, np)
+	parts := make([]Part, np)
+	left, sumMax, sumMin := n, 0, 0
+	for pi, lp := range st.Look {
+		zonesOf[pi] = make([][]Zone, len(looked))
+		avail := 0
+		for k, inst := range looked {
+			switch {
+			case lp.To != ability.LookDeploy:
+				zonesOf[pi][k] = []Zone{ZoneDeck} // a placeholder: only a deploy reads its zone
+			case g.cardMeets(ctl, r.it.Inst, lp.Filter, inst):
+				zonesOf[pi][k] = freeDeployZones(inst.Card, ability.ZoneAny)
+			}
+			if len(zonesOf[pi][k]) > 0 {
+				avail++
+			}
 		}
-	}
-	var sets [][]int
-	switch {
-	case st.UpTo > 0:
-		for size := 0; size <= min(st.UpTo, len(eligible)); size++ {
-			sets = append(sets, combinations(eligible, size)...)
+		label := lookLabels[lp.To]
+		if pi == np-1 {
+			parts[pi] = Part{Label: label, Min: max(0, n-sumMax), Max: n - sumMin}
+			break
 		}
-	case len(eligible) > 0:
-		sets = combinations(eligible, 1)
-	default:
-		sets = [][]int{nil}
+		avail = min(avail, left)
+		lo, hi := 0, min(lp.UpTo, avail)
+		if lp.UpTo == 0 {
+			lo, hi = min(1, avail), min(1, avail)
+		}
+		parts[pi] = Part{Label: label, Min: lo, Max: hi}
+		left -= lo
+		sumMax += hi
+		sumMin += lo
 	}
-	var outs []lookOutcome
 	var opts []Option
-	for _, set := range sets {
-		var rest []int
-		for i := range looked {
-			if !slices.Contains(set, i) {
-				rest = append(rest, i)
+	var zones []Zone // each option's deploy zone, beside opts
+	for k, inst := range looked {
+		for pi, lp := range st.Look {
+			if parts[pi].Max == 0 {
+				continue
 			}
-		}
-		for _, zs := range zoneAssignments(looked, set, st.To) {
-			for _, ord := range permutations(rest) {
-				o := lookOutcome{set, zs, ord}
-				outs = append(outs, o)
-				opts = append(opts, Option{Label: lookLabel(looked, o)})
+			for _, z := range zonesOf[pi][k] {
+				var verb string
+				switch lp.To {
+				case ability.LookDeploy:
+					verb = "deploy to " + fmt.Sprint(z)
+				case ability.LookHand:
+					verb = "into your hand"
+				case ability.LookDiscard:
+					verb = "into your discard pile"
+				default:
+					verb = "bottom of your deck"
+				}
+				opts = append(opts, Option{Label: fmt.Sprintf("Card %d, %s: %s", k+1, inst.Card.Name, verb), Ref: inst.ID, Part: pi})
+				zones = append(zones, z)
 			}
 		}
 	}
-	d := Decision{Player: ctl, Kind: DecideLook, Prompt: fmt.Sprintf("Look at the top %d cards of your deck", n), Options: opts, Min: 1, Max: 1, Hidden: true}
-	pick := 0
-	if picks := g.choose(d); len(picks) > 0 {
-		pick = picks[0]
-	}
-	o := outs[pick]
+	d := Decision{Player: ctl, Kind: DecideLook, Prompt: fmt.Sprintf("Look at the top %d cards of your deck", n), Options: opts, Min: n, Max: n, Hidden: true, Parts: parts}
+	picks := g.choose(d)
+	byID := make(map[int]*Instance, n)
 	for _, inst := range looked {
 		g.takeCard(inst)
+		byID[inst.ID] = inst
 	}
-	for _, i := range o.bottom {
-		g.putCard(looked[i], ZoneDeck, true)
-	}
-	for k, i := range o.deploy {
-		g.deployCard(looked[i], ctl, o.zones[k])
-	}
-	return len(o.deploy)
-}
-
-// combinations returns every size-element subset of items, lexicographic by position.
-func combinations(items []int, size int) [][]int {
-	if size == 0 {
-		return [][]int{nil}
-	}
-	var out [][]int
-	for i := 0; i+size <= len(items); i++ {
-		for _, tail := range combinations(items[i+1:], size-1) {
-			out = append(out, append([]int{items[i]}, tail...))
-		}
-	}
-	return out
-}
-
-// permutations returns every order of items, lexicographic by position.
-func permutations(items []int) [][]int {
-	if len(items) == 0 {
-		return [][]int{nil}
-	}
-	var out [][]int
-	for i, it := range items {
-		rest := append(slices.Clone(items[:i]), items[i+1:]...)
-		for _, tail := range permutations(rest) {
-			out = append(out, append([]int{it}, tail...))
-		}
-	}
-	return out
-}
-
-// zoneAssignments returns every zone choice for the looked cards at set, the
-// first card varying slowest.
-func zoneAssignments(looked []*Instance, set []int, to ability.Zone) [][]Zone {
-	out := [][]Zone{nil}
-	for _, i := range set {
-		var next [][]Zone
-		for _, prefix := range out {
-			for _, z := range freeDeployZones(looked[i].Card, to) {
-				next = append(next, append(slices.Clone(prefix), z))
+	deployed := 0
+	for pi, lp := range st.Look {
+		for _, pick := range picks {
+			o := opts[pick]
+			if o.Part != pi {
+				continue
+			}
+			inst := byID[o.Ref]
+			switch lp.To {
+			case ability.LookDeploy:
+				g.deployCard(inst, ctl, zones[pick])
+				deployed++
+			case ability.LookHand:
+				g.putCard(inst, ZoneHand, false)
+			case ability.LookDiscard:
+				g.putCard(inst, ZoneDiscard, false)
+				r.discarded[r.at] = append(r.discarded[r.at], inst)
+			default:
+				g.putCard(inst, ZoneDeck, true)
 			}
 		}
-		out = next
 	}
-	return out
+	return deployed
 }
 
-// lookLabel names one look outcome for the play screen and the log.
-func lookLabel(looked []*Instance, o lookOutcome) string {
-	var deploy, bottom []string
-	for k, i := range o.deploy {
-		deploy = append(deploy, looked[i].Card.Name+" to "+o.zones[k].String())
-	}
-	for _, i := range o.bottom {
-		bottom = append(bottom, looked[i].Card.Name)
-	}
-	label := "Deploy nothing"
-	if len(deploy) > 0 {
-		label = "Deploy " + strings.Join(deploy, ", ")
-	}
-	if len(bottom) == 0 {
-		return label + "; bottom: nothing"
-	}
-	return label + "; bottom: " + strings.Join(bottom, ", ")
+// lookLabels names each look destination's part (ability.LookDest).
+var lookLabels = map[ability.LookDest]string{
+	ability.LookDeploy:  "Deploy for free",
+	ability.LookHand:    "Into your hand",
+	ability.LookDiscard: "Into your discard pile",
+	ability.LookBottom:  "Bottom of your deck",
 }

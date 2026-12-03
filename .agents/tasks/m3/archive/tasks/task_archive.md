@@ -66,3 +66,11 @@ Completed task rows moved from [`../../BOARD.md`](../../BOARD.md). Each task's f
 | T-0353 | *Consuming Earth*: kill chosen opposing unit with power up to your structures' total Requisition yield (wave C card) | done |
 | T-0354 | *Dread Manifestation*: when it attacks and kills another unit, you may move a chosen Main Theater unit to its controller's Reserves; opposing units in its zone have -2 power (wave C card, #182 (3)) | done |
 | T-0355 | *Cathedral of Self*: T1, exhaust: deal damage equal to its Current Health to a chosen unit; a damage amount below 0 counts as 0 (wave C card, #200 (1)) | done |
+| T-0356 | A departed source's Current Health from its last-known record, `resolution.at` as the one record of the running step, and `discardXFits` (#201 to #203; wave C cleanup, flash) | done |
+| T-0357 | `atPlace` is the one way a test acts at a placement; `cathOnPlace`, `rbOnPlace` and `dreadMoves` go (#204; wave C cleanup, flash) | done |
+| T-0358 | A look is one partitioned DecideLook (wave D shape G15, ADR 0010, sonnet) | done |
+| T-0359 | A look lists its destinations in printed order (`Step.Look`): deploy, hand, discard pile, bottom; limits in printed order (SVY-R60); Devilhorn Scouting Party moves to it (wave D shape G15, sonnet) | done |
+| T-0361 | Hourglass Diviner: when it deploys, look at the top 2, one into hand, the other on the bottom (SVY-R41, SVY-R60, #188 (2); wave D card, flash) | done |
+| T-0362 | `Step.IfDiscarded`: a step runs only if the look just before it put a matching card into the discard pile (wave D shape G15, sonnet) | done |
+| T-0363 | Samsara, Living Tempest: whenever it attacks, look at the top 2, one into hand, the other into the discard pile; a discarded maneuver deals 2 to the chosen asset (FR-TGT-001, SVY-R60, #188 (2); wave D card, flash) | done |
+| T-0364 | Light of the World Soul: look at the top 7, deploy up to 2 unit cards for free, up to 1 of the others into hand, the rest on the bottom (SVY-R61, #188 (3); wave D card, flash) | done |

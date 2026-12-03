@@ -155,14 +155,18 @@ func (g *Game) IsLethal(a *Asset) bool {
 }
 
 // EffectiveState is an asset's effective characteristics at one moment, read
-// through the layer pipeline (FR-LAY-001).
+// through the layer pipeline (FR-LAY-001), and its Current Health at that
+// moment (CurrentHealth, FR-LAY-002). A reader of a departed asset's Current
+// Health takes CurrentHealth from its last-known record and never works it
+// out again.
 type EffectiveState struct {
-	Power     int
-	MaxHealth int
-	Keywords  ability.Keywords
+	Power         int
+	MaxHealth     int
+	CurrentHealth int
+	Keywords      ability.Keywords
 }
 
 // effectiveState reads a's effective characteristics now.
 func (g *Game) effectiveState(a *Asset) EffectiveState {
-	return EffectiveState{Power: g.Power(a), MaxHealth: g.MaxHealth(a), Keywords: g.Keywords(a)}
+	return EffectiveState{Power: g.Power(a), MaxHealth: g.MaxHealth(a), CurrentHealth: g.CurrentHealth(a), Keywords: g.Keywords(a)}
 }

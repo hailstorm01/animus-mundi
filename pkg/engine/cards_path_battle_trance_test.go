@@ -194,14 +194,12 @@ func TestCard_AllshansBattleTrance_TargetLeftThePile(t *testing.T) {
 	inst := s.inDiscard(0, c)[0]
 	s.script(0)
 	moved := false
-	s.g.obs = &recorder{onEvent: func(e Event) {
-		if e.Kind == "place" && !moved {
-			moved = true
-			if s.g.takeCard(inst) {
-				s.g.putCard(inst, ZoneHand, false)
-			}
+	s.atPlace(nil, func() {
+		moved = true
+		if s.g.takeCard(inst) {
+			s.g.putCard(inst, ZoneHand, false)
 		}
-	}}
+	})
 	from := len(s.g.Log)
 	s.do(enactAction(bt))
 	if !moved {

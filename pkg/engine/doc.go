@@ -36,20 +36,22 @@
 //     neither asked nor placed (couldDoNothing, SVY-R48), as is one whose X is
 //     "discard N cards" (every later step IfDone) when its controller has fewer than N cards in hand (SVY-R63).
 //   - Per-seat Chooser decisions with timeout fallbacks (FR-MOD-001), including
-//     choosing from a hand, your own or an opponent's revealed one (DecideHand, SVY-R16, SVY-R50), and from your own deck (DecideSearch, SVY-R37, SVY-R38), the zone of a free deploy or of a move's destination (DecideZone, SVY-R43, SVY-R62) and a look at the top cards of your own deck (DecideLook, SVY-R41–SVY-R43).
+//     choosing from a hand, your own or an opponent's revealed one (DecideHand, SVY-R16, SVY-R50), and from your own deck (DecideSearch, SVY-R37, SVY-R38), the zone of a free deploy or of a move's destination (DecideZone, SVY-R43, SVY-R62) and a look at the top cards of your own deck, one partition of the looked cards into their destinations (DecideLook, Decision.Parts, ADR 0010; SVY-R41–SVY-R43).
 //     Each decision names the card whose Deploy, Maneuver or ability is being
 //     placed or resolved as it is asked, as both seats see it (Decision.Source,
 //     FR-ZON-005), from the scope askFor opens, and its match record carries
 //     that card's name (DecisionRecord.Source).
 //   - Steps OpScratch, OpDraw, OpDiscard, OpReturnToHand, OpPutOnDeck,
-//     OpDealDamage, OpHeal, OpAddArmor, OpModifyStat, OpKill (inline destruction), OpMoveZone, OpSearchDeck, OpDeployFree (a free deploy from a discard pile, FR-TRN-003a), OpMorphScratch (a face-down transformation, FR-ENT-103), OpGrantKeyword (the keywords of Step.Keywords granted until end of turn, FR-LAY-001), OpLookTop (a look at the top cards with free deploys and a bottom order, FR-MOD-001 §4), OpGainControl (a control change, FR-ZON-002) and OpReady (Regroup, FR-KWD-002n), with "all" steps, source-power values, values that read what an earlier step did (ValueSourceDone), the controller's hand size (ValueSourceHandSize) or the source's Current Health (ValueSourceHealth), the
+//     OpDealDamage, OpHeal, OpAddArmor, OpModifyStat, OpKill (inline destruction), OpMoveZone, OpSearchDeck, OpDeployFree (a free deploy from a discard pile, FR-TRN-003a), OpMorphScratch (a face-down transformation, FR-ENT-103), OpGrantKeyword (the keywords of Step.Keywords granted until end of turn, FR-LAY-001), OpLookTop (a look at the top cards that puts each into one of its destinations in printed order: deploy for free, hand, discard pile, bottom, FR-MOD-001 §4), OpGainControl (a control change, FR-ZON-002) and OpReady (Regroup, FR-KWD-002n), with "all" steps, source-power values, values that read what an earlier step did (ValueSourceDone), the controller's hand size (ValueSourceHandSize) or the source's Current Health (ValueSourceHealth), the
 //     deploy-zone gate, the TurnYours gate, the Cornered gate, SubjectSelf (tracked in discard,
 //     FR-ZON-004) and SubjectOpponents. A later step on a pile slot acts on the asset an earlier
 //     OpDeployFree of the same resolution made of its card. SubjectPick is an untargeted pick made as the
 //     step resolves (SVY-R3), asked as a DecidePick and not a target (Step.Split makes a pick step's Amount a pool split among the matches as it resolves, SVY-R51, SVY-R52), and a step with IfDone
 //     runs only if the step before it did something ("if you do", SVY-R14; a discard step before it is all or nothing, SVY-R63), and a step with
 //     IfHandEmpty runs only if its controller has no cards in hand when it resolves, and a step with
-//     IfKilled runs only if the damage step before it made an asset lethal ("killed this way", FR-LAY-002). A damage
+//     IfKilled runs only if the damage step before it made an asset lethal ("killed this way", FR-LAY-002), and a step with
+//     IfDiscarded runs only if the look before it put a matching card into the discard pile ("if the card put
+//     into your discard pile this way was a maneuver card", FR-MOD-001 §4). A damage
 //     step with Step.Dealer has an asset chosen for one of its slots deal the damage (SVY-R27).
 //   - Target slots that choose once for each card the placement's discard cost
 //     discarded (Target.PerDiscard, SVY-R4) or once for every k assets its counted

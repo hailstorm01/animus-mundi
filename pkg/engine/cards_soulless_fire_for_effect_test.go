@@ -255,13 +255,7 @@ func TestCard_FireForEffect_TargetGoneStillGrants(t *testing.T) {
 	other := s.put(1, ZoneMainTheater, unit("Other", 1, 9, ability.Keywords{}))
 	inst := s.givePaid(0, s.card("Fire for Effect"), 0, 4)
 	chooseAsset(s, foe)
-	r := &recorder{}
-	r.onEvent = func(e Event) {
-		if e.Kind == "place" && e.Card == "Fire for Effect" && s.alive(foe) {
-			stormKill(s, foe)
-		}
-	}
-	s.g.obs = r
+	s.atPlace(func(e Event) bool { return e.Card == "Fire for Effect" }, func() { stormKill(s, foe) })
 	s.do(enactAction(inst))
 	if s.alive(foe) {
 		t.Fatalf("setup: the chosen unit should have left before resolution")

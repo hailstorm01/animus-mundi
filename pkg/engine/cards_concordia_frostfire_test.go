@@ -223,13 +223,7 @@ func TestCard_FrostfireBreath_TargetGoneDoesNothing(t *testing.T) {
 	// Covers: FR-TGT-003
 	s, m, top := fbScene(t)
 	u := exhausted(s.put(1, ZoneMainTheater, unit("Chosen", 1, 2, ability.Keywords{})))
-	r := &recorder{}
-	r.onEvent = func(e Event) {
-		if e.Kind == EventPlace && e.Card == fbName && s.alive(u) {
-			stormKill(s, u)
-		}
-	}
-	s.g.obs = r
+	s.atPlace(func(e Event) bool { return e.Card == fbName }, func() { stormKill(s, u) })
 	hand, deck, from := fbEnact(s, m)
 	if s.alive(u) {
 		t.Fatalf("setup: the chosen unit should have left the battlefield at the Maneuver's placement")

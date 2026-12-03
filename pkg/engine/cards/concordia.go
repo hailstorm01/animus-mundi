@@ -168,6 +168,26 @@ var concordiaDefs = map[string]*ability.Def{
 			},
 		},
 	},
+	"Hourglass Diviner": {
+		Text: []string{"When this unit deploys, look at the top 2 cards of your deck. Put one into your hand and the other on the bottom of your deck."},
+		Triggers: []ability.Trigger{
+			{
+				Hook: ability.HookDeploy,
+				Effect: ability.Effect{
+					Steps: []ability.Step{
+						{
+							Op:     ability.OpLookTop,
+							Amount: ability.Value{N: 2},
+							Look: []ability.LookPart{
+								{To: ability.LookHand},
+								{To: ability.LookBottom},
+							},
+						},
+					},
+				},
+			},
+		},
+	},
 	"Hurricane Outrigger": {
 		Text: []string{"When this unit deploys, your Headquarters gets +1 power until the end of your turn."},
 		Triggers: []ability.Trigger{
@@ -235,6 +255,50 @@ var concordiaDefs = map[string]*ability.Def{
 				{
 					Op:     ability.OpDraw,
 					Amount: ability.Value{N: 1},
+				},
+			},
+		},
+	},
+	"Light of the World Soul": {
+		Text: []string{"Look at the top 7 cards of your deck. You may deploy up to 2 unit cards from among them for free, and put up to 1 of the other cards into your hand. Put the rest on the bottom of your deck in any order."},
+		Effect: ability.Effect{
+			Steps: []ability.Step{
+				{
+					Op:     ability.OpLookTop,
+					Amount: ability.Value{N: 7},
+					Look: []ability.LookPart{
+						{To: ability.LookDeploy, UpTo: 2, Filter: ability.Filter{Kinds: ability.KindUnit}},
+						{To: ability.LookHand, UpTo: 1},
+						{To: ability.LookBottom},
+					},
+				},
+			},
+		},
+	},
+	"Samsara, Living Tempest": {
+		Text: []string{"Whenever this unit attacks, look at the top 2 cards of your deck. Put one into your hand and the other into your discard pile. If the card put into your discard pile this way was a maneuver card, deal 2 damage to chosen asset."},
+		Triggers: []ability.Trigger{
+			{
+				Hook: ability.HookAttacks,
+				Effect: ability.Effect{
+					Targets: []ability.Target{{}},
+					Steps: []ability.Step{
+						{
+							Op:     ability.OpLookTop,
+							Amount: ability.Value{N: 2},
+							Look: []ability.LookPart{
+								{To: ability.LookHand},
+								{To: ability.LookDiscard},
+							},
+						},
+						{
+							Op:          ability.OpDealDamage,
+							Amount:      ability.Value{N: 2},
+							Subject:     ability.SubjectTarget,
+							Target:      0,
+							IfDiscarded: &ability.Filter{Kinds: ability.KindManeuver},
+						},
+					},
 				},
 			},
 		},

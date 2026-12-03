@@ -112,7 +112,7 @@ func TestDecisionSource_ResolvingDeckSearch(t *testing.T) {
 }
 
 func TestDecisionSource_ResolvingLook(t *testing.T) {
-	s, _, man := sctScene(t, sctReal("X", "X", "X"), "", nil)
+	s, _, man := sctScene(t, sctReal("X", "X", "X"), nil, nil)
 	if len(askedKind(s, 0, DecideLook)) != 1 {
 		t.Fatalf("asked %v, want one look", kindsOf(s.asked(0)))
 	}
