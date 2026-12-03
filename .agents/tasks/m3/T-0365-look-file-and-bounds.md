@@ -4,7 +4,7 @@ title: "The look takes its bounds from pickBounds, its destinations from one tab
 kind: harness
 tier: flash
 wave: D.1
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-d.1/T-0365-look-file-and-bounds
 depends_on: [T-0358, T-0359]
 claims: [file:pkg/engine/look.go, func:stepLookTop, table:look destinations]
