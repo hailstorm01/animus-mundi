@@ -73,3 +73,4 @@ Completed task rows moved from [`../../BOARD.md`](../../BOARD.md). Each task's f
 | T-0361 | Hourglass Diviner: when it deploys, look at the top 2, one into hand, the other on the bottom (SVY-R41, SVY-R60, #188 (2); wave D card, flash) | done |
 | T-0362 | `Step.IfDiscarded`: a step runs only if the look just before it put a matching card into the discard pile (wave D shape G15, sonnet) | done |
 | T-0363 | Samsara, Living Tempest: whenever it attacks, look at the top 2, one into hand, the other into the discard pile; a discarded maneuver deals 2 to the chosen asset (FR-TGT-001, SVY-R60, #188 (2); wave D card, flash) | done |
+| T-0364 | Light of the World Soul: look at the top 7, deploy up to 2 unit cards for free, up to 1 of the others into hand, the rest on the bottom (SVY-R61, #188 (3); wave D card, flash) | done |
