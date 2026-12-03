@@ -4,7 +4,7 @@ title: "Tests set a match up through Game.Fixture, gated by access.Key (#211, ha
 kind: harness
 tier: sonnet
 wave: D.1
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-d.1/T-0368-game-fixture
 depends_on: [T-0367]
 claims: [file:pkg/engine/fixture.go, file:pkg/engine/internal/access/key.go, Game.Fixture, access.Key, test uses of choosers/obs/newID/placeOnBattlefield/putCard/takeCard/removeFromBattlefield/moveOnBattlefield]
