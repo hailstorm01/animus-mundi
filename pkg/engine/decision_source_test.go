@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -13,79 +15,79 @@ import (
 // it. Cards are synthetic; player 0 declares.
 
 func TestDecisionSource_ManeuverTargets(t *testing.T) {
-	s := newScene(t)
-	s.put(1, ZoneMainTheater, unit("X", 1, 9, ability.Keywords{}))
-	s.put(1, ZoneMainTheater, unit("Y", 1, 9, ability.Keywords{}))
-	c := maneuver("Ambush", 0, 0, anotherEffect())
+	s := NewScene(t)
+	s.Put(1, ZoneMainTheater, Unit("X", 1, 9, ability.Keywords{}))
+	s.Put(1, ZoneMainTheater, Unit("Y", 1, 9, ability.Keywords{}))
+	c := Maneuver("Ambush", 0, 0, AnotherEffect())
 	c.RulesText = "Chosen unit deals damage equal to its power to another chosen unit."
-	inst := s.give(0, c)
-	s.script(0, Answer{Picks: []int{0}})
-	s.do(enactAction(inst))
-	wantSources(t, s.asked(0), c)
-	if got := s.asked(0)[0].Source.RulesText; got != c.RulesText {
+	inst := s.Give(0, c)
+	s.Script(0, Answer{Picks: []int{0}})
+	s.Do(EnactAction(inst))
+	WantSources(t, s.Asked(0), c)
+	if got := s.Asked(0)[0].Source.RulesText; got != c.RulesText {
 		t.Errorf("Source.RulesText %q, want %q", got, c.RulesText)
 	}
-	if s.g.asking != nil {
-		t.Errorf("after the declaration the scope is still open: asking %s, want nil", s.g.asking.Name)
+	if s.G.Asking() != nil {
+		t.Errorf("after the declaration the scope is still open: asking %s, want nil", s.G.Asking().Name)
 	}
 }
 
 func TestDecisionSource_ManeuverModes(t *testing.T) {
-	s := newScene(t)
-	s.put(1, ZoneMainTheater, unit("X", 1, 9, ability.Keywords{}))
-	s.put(1, ZoneMainTheater, unit("Y", 1, 9, ability.Keywords{}))
-	c := maneuver("Pick One", 0, 0, ability.Effect{Modes: []ability.Effect{returnMode(), dealerMode()}, ChooseN: 1})
-	inst := s.give(0, c)
-	s.script(0, Answer{Picks: []int{0}}, Answer{Picks: []int{0}})
-	s.do(enactAction(inst))
-	wantSources(t, s.asked(0), c)
-	if s.asked(0)[0].Kind != DecideMode {
-		t.Errorf("first decision %s, want Mode", s.asked(0)[0].Kind)
+	s := NewScene(t)
+	s.Put(1, ZoneMainTheater, Unit("X", 1, 9, ability.Keywords{}))
+	s.Put(1, ZoneMainTheater, Unit("Y", 1, 9, ability.Keywords{}))
+	c := Maneuver("Pick One", 0, 0, ability.Effect{Modes: []ability.Effect{ReturnMode(), DealerMode()}, ChooseN: 1})
+	inst := s.Give(0, c)
+	s.Script(0, Answer{Picks: []int{0}}, Answer{Picks: []int{0}})
+	s.Do(EnactAction(inst))
+	WantSources(t, s.Asked(0), c)
+	if s.Asked(0)[0].Kind != DecideMode {
+		t.Errorf("first decision %s, want Mode", s.Asked(0)[0].Kind)
 	}
 }
 
 func TestDecisionSource_ActivatedCostPicks(t *testing.T) {
-	s := newScene(t)
-	costs := []ability.Cost{{Kind: ability.CostDiscard, UpTo: 1}, {Kind: ability.CostKill, Filter: alliedUnitFilter}}
-	a := s.put(0, ZoneMainTheater, actUnit("Engine", nil, actAbility(costs, drawN(1))))
-	s.put(0, ZoneMainTheater, unit("Fodder", 1, 1, ability.Keywords{}))
-	s.give(0, unit("Spare", 1, 1, ability.Keywords{}))
-	s.script(0, Answer{Picks: []int{}}, Answer{Picks: []int{1}})
-	s.do(activate(a, 0))
-	wantSources(t, s.asked(0), a.Inst.Card)
-	if len(s.asked(0)) != 2 || s.asked(0)[0].Kind != DecideHand || s.asked(0)[1].Kind != DecidePick {
-		t.Errorf("asked %d decisions, want the discard cost's Hand then the kill cost's Pick", len(s.asked(0)))
+	s := NewScene(t)
+	costs := []ability.Cost{{Kind: ability.CostDiscard, UpTo: 1}, {Kind: ability.CostKill, Filter: AlliedUnitFilter}}
+	a := s.Put(0, ZoneMainTheater, ActUnit("Engine", nil, ActAbility(costs, DrawN(1))))
+	s.Put(0, ZoneMainTheater, Unit("Fodder", 1, 1, ability.Keywords{}))
+	s.Give(0, Unit("Spare", 1, 1, ability.Keywords{}))
+	s.Script(0, Answer{Picks: []int{}}, Answer{Picks: []int{1}})
+	s.Do(Activate(a, 0))
+	WantSources(t, s.Asked(0), a.Inst.Card)
+	if len(s.Asked(0)) != 2 || s.Asked(0)[0].Kind != DecideHand || s.Asked(0)[1].Kind != DecidePick {
+		t.Errorf("asked %d decisions, want the discard cost's Hand then the kill cost's Pick", len(s.Asked(0)))
 	}
 }
 
 func TestDecisionSource_DeployCostPick(t *testing.T) {
-	s := newScene(t)
-	s.put(0, ZoneMainTheater, unit("A", 1, 1, ability.Keywords{}))
-	s.put(0, ZoneMainTheater, unit("B", 1, 1, ability.Keywords{}))
-	c := killCostUnit("Sacrificer", 0, 0)
-	inst := s.give(0, c)
-	s.script(0, Answer{Picks: []int{0}})
-	s.do(dcDeployToReserves(inst))
-	wantSources(t, s.asked(0), c)
+	s := NewScene(t)
+	s.Put(0, ZoneMainTheater, Unit("A", 1, 1, ability.Keywords{}))
+	s.Put(0, ZoneMainTheater, Unit("B", 1, 1, ability.Keywords{}))
+	c := KillCostUnit("Sacrificer", 0, 0)
+	inst := s.Give(0, c)
+	s.Script(0, Answer{Picks: []int{0}})
+	s.Do(DcDeployToReserves(inst))
+	WantSources(t, s.Asked(0), c)
 }
 
 func TestDecisionSource_ScopesNestAndAnExplicitSourceStays(t *testing.T) {
-	s := newScene(t)
-	outer, inner, own := unit("Outer", 1, 1, ability.Keywords{}), unit("Inner", 1, 1, ability.Keywords{}), unit("Own", 1, 1, ability.Keywords{})
+	s := NewScene(t)
+	outer, inner, own := Unit("Outer", 1, 1, ability.Keywords{}), Unit("Inner", 1, 1, ability.Keywords{}), Unit("Own", 1, 1, ability.Keywords{})
 	ask := func(src *Card) *Card {
-		s.script(0, Answer{Picks: []int{0}})
-		s.g.choose(Decision{Player: 0, Kind: DecideTarget, Prompt: "pick", Min: 1, Max: 1, Source: src,
+		s.Script(0, Answer{Picks: []int{0}})
+		s.G.Choose(Decision{Player: 0, Kind: DecideTarget, Prompt: "pick", Min: 1, Max: 1, Source: src,
 			Options: []Option{{Label: "a", Ref: 1}, {Label: "b", Ref: 2}}})
-		return s.asked(0)[0].Source
+		return s.Asked(0)[0].Source
 	}
 	if got := ask(nil); got != nil {
 		t.Errorf("outside any scope: Source %v, want nil", got)
 	}
-	closeOuter := s.g.askFor(outer)
+	closeOuter := s.G.AskFor(outer)
 	if got := ask(nil); got != outer {
 		t.Errorf("in the outer scope: Source %v, want Outer", got)
 	}
-	closeInner := s.g.askFor(inner)
+	closeInner := s.G.AskFor(inner)
 	if got := ask(nil); got != inner {
 		t.Errorf("in the inner scope: Source %v, want Inner", got)
 	}
@@ -103,25 +105,25 @@ func TestDecisionSource_ScopesNestAndAnExplicitSourceStays(t *testing.T) {
 }
 
 func TestSourceCard(t *testing.T) {
-	s := newScene(t)
-	a := s.put(0, ZoneMainTheater, unit("Hidden", 1, 1, ability.Keywords{}))
+	s := NewScene(t)
+	a := s.Put(0, ZoneMainTheater, Unit("Hidden", 1, 1, ability.Keywords{}))
 	it := &StackItem{Kind: StackAbility, Controller: 0, Source: a.ID, Inst: a.Inst}
-	if got := s.g.SourceCard(it); got != a.Inst.Card {
+	if got := s.G.SourceCard(it); got != a.Inst.Card {
 		t.Errorf("a face-up source asset: %v, want its card", got)
 	}
 	a.FaceDown = true
-	if got := s.g.SourceCard(it); got != scratchFace {
+	if got := s.G.SourceCard(it); got != ScratchFaceCard() {
 		t.Errorf("a face-down source asset: %v, want the Scratch face (FR-ZON-005)", got)
 	}
-	gone := s.inDiscard(0, unit("Gone", 1, 1, ability.Keywords{}))[0]
-	if got := s.g.SourceCard(&StackItem{Kind: StackAbility, Source: 999, Inst: gone}); got != gone.Card {
+	gone := s.InDiscard(0, Unit("Gone", 1, 1, ability.Keywords{}))[0]
+	if got := s.G.SourceCard(&StackItem{Kind: StackAbility, Source: 999, Inst: gone}); got != gone.Card {
 		t.Errorf("a source asset that has left the battlefield: %v, want its card instance's card", got)
 	}
-	m := s.give(0, maneuver("Played", 0, 0, anotherEffect()))
-	if got := s.g.SourceCard(&StackItem{Kind: StackManeuver, Inst: m}); got != m.Card {
+	m := s.Give(0, Maneuver("Played", 0, 0, AnotherEffect()))
+	if got := s.G.SourceCard(&StackItem{Kind: StackManeuver, Inst: m}); got != m.Card {
 		t.Errorf("a Maneuver: %v, want its own card", got)
 	}
-	if got := s.g.SourceCard(&StackItem{Kind: StackAbility}); got != nil {
+	if got := s.G.SourceCard(&StackItem{Kind: StackAbility}); got != nil {
 		t.Errorf("no source asset and no instance: %v, want nil", got)
 	}
 }

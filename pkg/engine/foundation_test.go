@@ -1,7 +1,9 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
 	"animus-mundi/pkg/engine/ability"
+	. "animus-mundi/pkg/engine/enginetest"
 	"encoding/csv"
 	"os"
 	"path/filepath"
@@ -19,7 +21,7 @@ func setupWith(t *testing.T, seed uint64, playFirst func(PlayerID) bool) *Game {
 	t.Helper()
 	g, err := NewGame(Config{
 		Seed:      seed,
-		Decks:     [2]DeckList{{HQ: hq(3, 20), Main: filler(20)}, {HQ: hq(3, 20), Main: filler(20)}},
+		Decks:     [2]DeckList{{HQ: Hq(3, 20), Main: Filler(20)}, {HQ: Hq(3, 20), Main: Filler(20)}},
 		PlayFirst: playFirst,
 	})
 	if err != nil {
@@ -222,9 +224,9 @@ func checkBody(t *testing.T, c *Card, row map[string]string) {
 }
 
 func TestFR_CRD_101_UnitCarriesCSVCharacteristics(t *testing.T) {
-	s := newScene(t)
+	s := NewScene(t)
 	for _, name := range []string{"Shifting Impossibility", "Devilhorn Guerrillas"} {
-		c := s.card(name)
+		c := s.Card(name)
 		row := csvCard(t, name)
 		checkCommon(t, c, row, TypeUnit)
 		checkSubtypes(t, c, row["subtypes"])
@@ -242,9 +244,9 @@ func TestFR_CRD_101_UnitCarriesCSVCharacteristics(t *testing.T) {
 }
 
 func TestFR_CRD_101_StructureCarriesCSVCharacteristics(t *testing.T) {
-	s := newScene(t)
+	s := NewScene(t)
 	name := "Cathedral of Self"
-	c := s.card(name)
+	c := s.Card(name)
 	row := csvCard(t, name)
 	checkCommon(t, c, row, TypeStructure)
 	checkSubtypes(t, c, row["subtypes"])
@@ -261,9 +263,9 @@ func TestFR_CRD_101_ManeuverCarriesCSVCharacteristics(t *testing.T) {
 	// A Maneuver has no Combat Power, Maximum Health, yields or deployment
 	// zones to check ("not applicable"); only name, type, faction, costs and
 	// rarity are pinned.
-	s := newScene(t)
+	s := NewScene(t)
 	name := "Disorienting Pulse"
-	c := s.card(name)
+	c := s.Card(name)
 	row := csvCard(t, name)
 	checkCommon(t, c, row, TypeManeuver)
 	if !strings.EqualFold(c.Rarity, row["rarity"]) {
@@ -275,9 +277,9 @@ func TestFR_CRD_101_ManeuverCarriesCSVCharacteristics(t *testing.T) {
 }
 
 func TestFR_CRD_101_HeadquartersCarriesCSVCharacteristics(t *testing.T) {
-	s := newScene(t)
+	s := NewScene(t)
 	name := "Command Barge"
-	c := s.card(name)
+	c := s.Card(name)
 	row := csvCard(t, name)
 	checkCommon(t, c, row, TypeHeadquarters)
 	checkSubtypes(t, c, row["subtypes"]) // "--" means zero subtypes
@@ -303,30 +305,30 @@ func TestFR_ZON_003_BattlefieldZonesHoldAssetsOthersHoldCards(t *testing.T) {
 			t.Errorf("%v.IsBattlefield() = true, want false: its occupants are Cards", z)
 		}
 	}
-	s := newScene(t)
+	s := NewScene(t)
 	for p := PlayerID(0); p <= 1; p++ {
-		if s.g.Players[p].HQ == nil || s.g.Players[p].HQ.Zone != ZoneHeadquarters || !s.alive(s.g.Players[p].HQ) {
+		if s.G.Players[p].HQ == nil || s.G.Players[p].HQ.Zone != ZoneHeadquarters || !s.Alive(s.G.Players[p].HQ) {
 			t.Errorf("player %d Headquarters should be an Asset in the Headquarters Zone", p)
 		}
 	}
 }
 
 // deployToReserves deploys a free unit from p's hand and returns its asset.
-func deployToReserves(s *scene, p PlayerID) *Asset {
-	s.t.Helper()
-	inst := s.give(p, unit("Recruit", 1, 1, ability.Keywords{}))
-	s.do(Action{Kind: ActDeploy, Player: p, Card: inst.ID, Zone: ZoneReserves})
-	for _, x := range s.g.Players[p].Reserves {
+func deployToReserves(s *Scene, p PlayerID) *Asset {
+	s.T.Helper()
+	inst := s.Give(p, Unit("Recruit", 1, 1, ability.Keywords{}))
+	s.Do(Action{Kind: ActDeploy, Player: p, Card: inst.ID, Zone: ZoneReserves})
+	for _, x := range s.G.Players[p].Reserves {
 		if x.Inst.ID == inst.ID {
 			return x
 		}
 	}
-	s.t.Fatal("deployed unit is not in its deployer's Reserves")
+	s.T.Fatal("deployed unit is not in its deployer's Reserves")
 	return nil
 }
 
 func TestFR_ZON_003_DeployerControlsAndDeckOwnerOwns(t *testing.T) {
-	s := newScene(t)
+	s := NewScene(t)
 	a := deployToReserves(s, 0)
 	if a.Controller != 0 {
 		t.Errorf("controller = %d, want 0 (the player who deployed it)", a.Controller)
@@ -337,10 +339,10 @@ func TestFR_ZON_003_DeployerControlsAndDeckOwnerOwns(t *testing.T) {
 }
 
 func TestFR_ZON_003_OwnerUnchangedByMovingBetweenZones(t *testing.T) {
-	s := newScene(t)
+	s := NewScene(t)
 	a := deployToReserves(s, 0)
-	s.do(Action{Kind: ActMarch, Player: 0, Asset: a.ID})
-	m := s.g.Asset(a.ID)
+	s.Do(Action{Kind: ActMarch, Player: 0, Asset: a.ID})
+	m := s.G.Asset(a.ID)
 	if m == nil || m.Zone != ZoneMainTheater {
 		t.Fatalf("marched unit should be in the Main Theater, got %v", m)
 	}
@@ -350,29 +352,29 @@ func TestFR_ZON_003_OwnerUnchangedByMovingBetweenZones(t *testing.T) {
 }
 
 func TestFR_ZON_003_ReadiedAssetCanPayExhaustCostOnce(t *testing.T) {
-	s := newScene(t)
-	u := s.put(0, ZoneReserves, unit("Worker", 1, 1, ability.Keywords{}))
+	s := NewScene(t)
+	u := s.Put(0, ZoneReserves, Unit("Worker", 1, 1, ability.Keywords{}))
 	if u.Exhausted {
 		t.Fatal("a newly placed asset should be Readied")
 	}
-	before := s.g.Players[0].Req
-	s.do(Action{Kind: ActGenerate, Player: 0, Asset: u.ID, Resource: Requisition})
+	before := s.G.Players[0].Req
+	s.Do(Action{Kind: ActGenerate, Player: 0, Asset: u.ID, Resource: Requisition})
 	if !u.Exhausted {
 		t.Errorf("asset should be Exhausted after paying its exhaust cost")
 	}
-	if got := s.g.Players[0].Req; got != before+u.Inst.Card.ReqYield {
+	if got := s.G.Players[0].Req; got != before+u.Inst.Card.ReqYield {
 		t.Errorf("Requisition = %d, want %d (Readied asset pays exhaust, adds its Requisition Yield)", got, before+u.Inst.Card.ReqYield)
 	}
-	s.reject(Action{Kind: ActGenerate, Player: 0, Asset: u.ID, Resource: Requisition})
+	s.Reject(Action{Kind: ActGenerate, Player: 0, Asset: u.ID, Resource: Requisition})
 }
 
 func TestFR_ZON_003_ExhaustedAssetCannotPayExhaustCost(t *testing.T) {
-	s := newScene(t)
-	u := s.put(0, ZoneReserves, unit("Tired Worker", 1, 1, ability.Keywords{}))
+	s := NewScene(t)
+	u := s.Put(0, ZoneReserves, Unit("Tired Worker", 1, 1, ability.Keywords{}))
 	u.Exhausted = true
-	before := s.g.Players[0].Req
-	s.reject(Action{Kind: ActGenerate, Player: 0, Asset: u.ID, Resource: Requisition})
-	if got := s.g.Players[0].Req; got != before {
+	before := s.G.Players[0].Req
+	s.Reject(Action{Kind: ActGenerate, Player: 0, Asset: u.ID, Resource: Requisition})
+	if got := s.G.Players[0].Req; got != before {
 		t.Errorf("Requisition = %d, want unchanged %d: an Exhausted asset cannot pay exhaust costs", got, before)
 	}
 }
@@ -385,63 +387,63 @@ func TestFR_ZON_003_ExhaustedAssetCannotPayExhaustCost(t *testing.T) {
 // --- FR-ZON-001: Zone Definitions & Uncapped Capacity ---
 
 func TestFR_ZON_001_HandOverSixSurvivesEndOfTurnWithoutDiscard(t *testing.T) {
-	s := newScene(t)
+	s := NewScene(t)
 	for i := 0; i < 15; i++ {
-		s.give(0, unit("Extra", 1, 1, ability.Keywords{}))
+		s.Give(0, Unit("Extra", 1, 1, ability.Keywords{}))
 	}
-	hand := len(s.g.Players[0].Hand)
+	hand := len(s.G.Players[0].Hand)
 	if hand <= 6 {
 		t.Fatalf("setup: hand = %d, want far more than 6", hand)
 	}
-	discard := len(s.g.Players[0].Discard)
-	s.endTurn()
-	if s.g.Active != 1 {
-		t.Fatalf("active = %d after ending Turn 1, want 1", s.g.Active)
+	discard := len(s.G.Players[0].Discard)
+	s.EndTurn()
+	if s.G.Active != 1 {
+		t.Fatalf("active = %d after ending Turn 1, want 1", s.G.Active)
 	}
-	if got := len(s.g.Players[0].Hand); got != hand {
+	if got := len(s.G.Players[0].Hand); got != hand {
 		t.Errorf("hand = %d after end of turn, want %d (no hand-size limit, no end-of-turn discard)", got, hand)
 	}
-	if got := len(s.g.Players[0].Discard); got != discard {
+	if got := len(s.G.Players[0].Discard); got != discard {
 		t.Errorf("discard = %d after end of turn, want %d (nothing discarded)", got, discard)
 	}
 }
 
 func TestFR_ZON_001_ReservesAndMainTheaterAcceptManyAssets(t *testing.T) {
-	s := newScene(t)
+	s := NewScene(t)
 	const n = 12
 	for i := 0; i < n; i++ {
-		r := s.give(0, unit("Reservist", 1, 1, ability.Keywords{}))
-		s.do(Action{Kind: ActDeploy, Player: 0, Card: r.ID, Zone: ZoneReserves})
-		m := s.give(0, unit("Trooper", 1, 1, ability.Keywords{}))
-		s.do(Action{Kind: ActDeploy, Player: 0, Card: m.ID, Zone: ZoneMainTheater})
+		r := s.Give(0, Unit("Reservist", 1, 1, ability.Keywords{}))
+		s.Do(Action{Kind: ActDeploy, Player: 0, Card: r.ID, Zone: ZoneReserves})
+		m := s.Give(0, Unit("Trooper", 1, 1, ability.Keywords{}))
+		s.Do(Action{Kind: ActDeploy, Player: 0, Card: m.ID, Zone: ZoneMainTheater})
 	}
-	if got := len(s.g.Players[0].Reserves); got != n {
+	if got := len(s.G.Players[0].Reserves); got != n {
 		t.Errorf("Reserves holds %d assets, want %d (no capacity limit)", got, n)
 	}
-	if got := len(s.g.TheaterOf(0)); got != n {
+	if got := len(s.G.TheaterOf(0)); got != n {
 		t.Errorf("Main Theater holds %d of player 0's assets, want %d (no capacity limit)", got, n)
 	}
 }
 
 func TestFR_ZON_001_ReservesGenerateRequisitionTheaterGeneratesTactics(t *testing.T) {
-	s := newScene(t)
-	r := s.put(0, ZoneReserves, unit("Reservist", 1, 1, ability.Keywords{}))
-	m := s.put(0, ZoneMainTheater, unit("Trooper", 1, 1, ability.Keywords{}))
-	s.reject(Action{Kind: ActGenerate, Player: 0, Asset: r.ID, Resource: Tactics})
-	s.reject(Action{Kind: ActGenerate, Player: 0, Asset: m.ID, Resource: Requisition})
-	s.do(Action{Kind: ActGenerate, Player: 0, Asset: r.ID, Resource: Requisition})
-	s.do(Action{Kind: ActGenerate, Player: 0, Asset: m.ID, Resource: Tactics})
-	if s.g.Players[0].Req != 1 || s.g.Players[0].Tac != 1 {
+	s := NewScene(t)
+	r := s.Put(0, ZoneReserves, Unit("Reservist", 1, 1, ability.Keywords{}))
+	m := s.Put(0, ZoneMainTheater, Unit("Trooper", 1, 1, ability.Keywords{}))
+	s.Reject(Action{Kind: ActGenerate, Player: 0, Asset: r.ID, Resource: Tactics})
+	s.Reject(Action{Kind: ActGenerate, Player: 0, Asset: m.ID, Resource: Requisition})
+	s.Do(Action{Kind: ActGenerate, Player: 0, Asset: r.ID, Resource: Requisition})
+	s.Do(Action{Kind: ActGenerate, Player: 0, Asset: m.ID, Resource: Tactics})
+	if s.G.Players[0].Req != 1 || s.G.Players[0].Tac != 1 {
 		t.Errorf("pools Req=%d Tac=%d, want 1 and 1 (Reserves yield Requisition, Main Theater yields Tactics)",
-			s.g.Players[0].Req, s.g.Players[0].Tac)
+			s.G.Players[0].Req, s.G.Players[0].Tac)
 	}
 }
 
 func TestFR_ZON_001_ReservesAssetsAreProtectedFromAttacks(t *testing.T) {
-	s := newScene(t)
-	att := s.put(0, ZoneMainTheater, unit("Raider", 2, 2, ability.Keywords{}))
-	safe := s.put(1, ZoneReserves, unit("Backliner", 1, 1, ability.Keywords{}))
-	if s.g.CanAttack(att, safe) {
+	s := NewScene(t)
+	att := s.Put(0, ZoneMainTheater, Unit("Raider", 2, 2, ability.Keywords{}))
+	safe := s.Put(1, ZoneReserves, Unit("Backliner", 1, 1, ability.Keywords{}))
+	if s.G.CanAttack(att, safe) {
 		t.Errorf("an asset in Reserves must be protected from combat attacks")
 	}
 }

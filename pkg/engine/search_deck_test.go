@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"reflect"
 	"testing"
 
@@ -14,7 +16,7 @@ import (
 
 func searchRecords(g *Game) []*DecisionRecord {
 	var out []*DecisionRecord
-	for _, e := range eventsOfKind(g.Log, EventDecision) {
+	for _, e := range EventsOfKind(g.Log, EventDecision) {
 		if e.Decision != nil && e.Decision.Kind == DecideSearch.String() {
 			out = append(out, e.Decision)
 		}
@@ -23,32 +25,32 @@ func searchRecords(g *Game) []*DecisionRecord {
 }
 
 func TestFR_DEK_001_SearchPutsTheChosenCardIntoHand(t *testing.T) {
-	s := newScene(t)
-	insts := s.namedDeck(0, 3)
-	oppDeck, oppHand := instIDs(s.g.Players[1].Deck), instIDs(s.g.Players[1].Hand)
-	a := s.searcher(0, searchStep())
-	s.script(0, Answer{Picks: []int{1}})
-	s.do(activate(a, 0))
-	p := s.g.Players[0]
-	if !inHand(p, insts[1]) {
+	s := NewScene(t)
+	insts := s.NamedDeck(0, 3)
+	oppDeck, oppHand := InstIDs(s.G.Players[1].Deck), InstIDs(s.G.Players[1].Hand)
+	a := s.Searcher(0, SearchStep())
+	s.Script(0, Answer{Picks: []int{1}})
+	s.Do(Activate(a, 0))
+	p := s.G.Players[0]
+	if !InHand(p, insts[1]) {
 		t.Errorf("the chosen (second) card goes into the searcher's hand (FR-DEK-001)")
 	}
-	if got := instIDs(p.Deck); len(got) != 2 || !reflect.DeepEqual(sortedCopy(got), sortedCopy([]int{insts[0].ID, insts[2].ID})) {
+	if got := InstIDs(p.Deck); len(got) != 2 || !reflect.DeepEqual(SortedCopy(got), SortedCopy([]int{insts[0].ID, insts[2].ID})) {
 		t.Errorf("deck = %v, want only the two cards not chosen (FR-DEK-001)", got)
 	}
-	if !reflect.DeepEqual(instIDs(s.g.Players[1].Deck), oppDeck) || !reflect.DeepEqual(instIDs(s.g.Players[1].Hand), oppHand) {
+	if !reflect.DeepEqual(InstIDs(s.G.Players[1].Deck), oppDeck) || !reflect.DeepEqual(InstIDs(s.G.Players[1].Hand), oppHand) {
 		t.Errorf("the opponent's deck and hand are unchanged by a search (FR-DEK-001)")
 	}
-	s.wantSettled("a deck search")
+	s.WantSettled("a deck search")
 }
 
 func TestFR_DEK_001_SearchListsTheWholeDeckTopFirst(t *testing.T) {
-	s := newScene(t)
-	insts := s.namedDeck(0, 4)
-	a := s.searcher(0, searchStep())
-	s.script(0, Answer{Picks: []int{0}})
-	s.do(activate(a, 0))
-	asked := s.asked(0)
+	s := NewScene(t)
+	insts := s.NamedDeck(0, 4)
+	a := s.Searcher(0, SearchStep())
+	s.Script(0, Answer{Picks: []int{0}})
+	s.Do(Activate(a, 0))
+	asked := s.Asked(0)
 	if len(asked) != 1 {
 		t.Fatalf("a search asks its controller once, asked %d times (FR-DEK-001)", len(asked))
 	}
@@ -68,57 +70,57 @@ func TestFR_DEK_001_SearchListsTheWholeDeckTopFirst(t *testing.T) {
 }
 
 func TestFR_DEK_001_UnrestrictedSearchMustChoose(t *testing.T) {
-	s := newScene(t)
-	insts := s.namedDeck(0, 3)
-	a := s.searcher(0, searchStep())
-	s.script(0, Answer{})
-	s.do(activate(a, 0))
-	if !inHand(s.g.Players[0], insts[0]) {
+	s := NewScene(t)
+	insts := s.NamedDeck(0, 3)
+	a := s.Searcher(0, SearchStep())
+	s.Script(0, Answer{})
+	s.Do(Activate(a, 0))
+	if !InHand(s.G.Players[0], insts[0]) {
 		t.Errorf("an answer with no picks is invalid, so the top card goes to hand (SVY-R37, FR-MOD-001 sec. 6)")
 	}
-	if len(eventsOfKind(s.g.Log, EventInvalidAnswer)) != 1 {
+	if len(EventsOfKind(s.G.Log, EventInvalidAnswer)) != 1 {
 		t.Errorf("an invalid-answer event is logged (SVY-R37, FR-MOD-001 sec. 6)")
 	}
 }
 
 func TestFR_MOD_001_SearchAsksEvenWithOneCard(t *testing.T) {
-	s := newScene(t)
-	insts := s.namedDeck(0, 1)
-	a := s.searcher(0, searchStep())
-	s.script(0, Answer{Picks: []int{0}})
-	s.do(activate(a, 0))
-	if n := len(s.asked(0)); n != 1 {
+	s := NewScene(t)
+	insts := s.NamedDeck(0, 1)
+	a := s.Searcher(0, SearchStep())
+	s.Script(0, Answer{Picks: []int{0}})
+	s.Do(Activate(a, 0))
+	if n := len(s.Asked(0)); n != 1 {
 		t.Errorf("a deck inspection has no fast path: asked %d times with one card in the deck, want 1 (FR-MOD-001 sec. 1)", n)
 	}
-	if !inHand(s.g.Players[0], insts[0]) {
+	if !InHand(s.G.Players[0], insts[0]) {
 		t.Errorf("the only card goes to hand (FR-DEK-001)")
 	}
 }
 
 func TestFR_DEK_001_EmptyDeckStillShuffles(t *testing.T) {
-	s := newScene(t)
-	s.g.Players[0].Deck = nil
-	a := s.searcher(0, searchStep())
-	s.script(0)
-	hand := instIDs(s.g.Players[0].Hand)
-	s.do(activate(a, 0))
-	if n := len(s.asked(0)); n != 0 {
+	s := NewScene(t)
+	s.G.Players[0].Deck = nil
+	a := s.Searcher(0, SearchStep())
+	s.Script(0)
+	hand := InstIDs(s.G.Players[0].Hand)
+	s.Do(Activate(a, 0))
+	if n := len(s.Asked(0)); n != 0 {
 		t.Errorf("an empty deck asks nothing, asked %d times (SVY-R37)", n)
 	}
-	if recs := eventsOfKind(s.g.Log, EventDecision); len(recs) != 0 {
+	if recs := EventsOfKind(s.G.Log, EventDecision); len(recs) != 0 {
 		t.Errorf("an empty deck logs no decision event, got %d (SVY-R37)", len(recs))
 	}
-	if !reflect.DeepEqual(instIDs(s.g.Players[0].Hand), hand) {
+	if !reflect.DeepEqual(InstIDs(s.G.Players[0].Hand), hand) {
 		t.Errorf("the hand is unchanged by a search of an empty deck (SVY-R37)")
 	}
-	sh := eventsOfKind(s.g.Log, EventShuffle)
+	sh := EventsOfKind(s.G.Log, EventShuffle)
 	if len(sh) != 1 || sh[0].Player != 0 {
 		t.Errorf("shuffle events = %v, want exactly one naming player 0: the deck is shuffled even when empty (FR-DEK-001, SVY-R37)", sh)
 	}
-	if s.g.Players[0].DrewFromEmpty || s.g.Outcome.Over {
+	if s.G.Players[0].DrewFromEmpty || s.G.Outcome.Over {
 		t.Errorf("a search is not a draw: an empty deck loses nothing (FR-WIN-001)")
 	}
-	s.wantSettled("a search of an empty deck")
+	s.WantSettled("a search of an empty deck")
 }
 
 func TestFR_MOD_001_SearchTimeoutTakesTopCard(t *testing.T) {
@@ -127,21 +129,21 @@ func TestFR_MOD_001_SearchTimeoutTakesTopCard(t *testing.T) {
 		chooser bool
 	}{{"timeout", true}, {"no chooser", false}} {
 		t.Run(tc.name, func(t *testing.T) {
-			s := newScene(t)
-			insts := s.namedDeck(0, 3)
-			s.put(0, ZoneMainTheater, structure("Bystander", 0, 3, ability.Keywords{}))
-			s.inDiscard(0, unit("Discarded", 1, 1, ability.Keywords{}))
-			a := s.searcher(0, searchStep())
+			s := NewScene(t)
+			insts := s.NamedDeck(0, 3)
+			s.Put(0, ZoneMainTheater, Structure("Bystander", 0, 3, ability.Keywords{}))
+			s.InDiscard(0, Unit("Discarded", 1, 1, ability.Keywords{}))
+			a := s.Searcher(0, SearchStep())
 			if tc.chooser {
-				s.script(0, Answer{Timeout: true})
+				s.Script(0, Answer{Timeout: true})
 			} else {
-				s.fx.SetChooser(0, nil)
+				s.Fx.SetChooser(0, nil)
 			}
-			s.do(activate(a, 0))
-			if !inHand(s.g.Players[0], insts[0]) {
+			s.Do(Activate(a, 0))
+			if !InHand(s.G.Players[0], insts[0]) {
 				t.Errorf("on a timeout the card that was on top goes to hand (SVY-R38)")
 			}
-			recs := searchRecords(s.g)
+			recs := searchRecords(s.G)
 			if len(recs) != 1 || recs[0].How != "timeout" {
 				t.Errorf("search decision records = %+v, want one with How %q (SVY-R38)", recs, "timeout")
 			}
@@ -150,23 +152,23 @@ func TestFR_MOD_001_SearchTimeoutTakesTopCard(t *testing.T) {
 }
 
 func TestFR_DEK_001_SearchShufflesTheRest(t *testing.T) {
-	s := newScene(t)
-	insts := s.namedDeck(0, 20)
-	before := instIDs(insts)
-	a := s.searcher(0, searchStep())
-	s.script(0, Answer{Picks: []int{5}})
-	s.do(activate(a, 0))
-	p := s.g.Players[0]
+	s := NewScene(t)
+	insts := s.NamedDeck(0, 20)
+	before := InstIDs(insts)
+	a := s.Searcher(0, SearchStep())
+	s.Script(0, Answer{Picks: []int{5}})
+	s.Do(Activate(a, 0))
+	p := s.G.Players[0]
 	rest := append(append([]int{}, before[:5]...), before[6:]...)
-	got := instIDs(p.Deck)
-	if !reflect.DeepEqual(sortedCopy(got), sortedCopy(rest)) {
+	got := InstIDs(p.Deck)
+	if !reflect.DeepEqual(SortedCopy(got), SortedCopy(rest)) {
 		t.Fatalf("deck = %v, want the other 19 cards (FR-DEK-002)", got)
 	}
 	if reflect.DeepEqual(got, rest) {
 		t.Errorf("the remaining 19 cards keep their old order, want them shuffled (FR-DEK-001, FR-DEK-002)")
 	}
 	dec, sh := -1, []int{}
-	for i, e := range s.g.Log {
+	for i, e := range s.G.Log {
 		switch e.Kind {
 		case EventDecision:
 			dec = i
@@ -183,7 +185,7 @@ func TestFR_DEK_001_SearchShufflesTheRest(t *testing.T) {
 }
 
 func TestFR_DEK_001_SearchCountsTheCardItFound(t *testing.T) {
-	follow := actHQDamage(1)
+	follow := ActHQDamage(1)
 	follow.IfDone = true
 	for _, tc := range []struct {
 		name   string
@@ -191,12 +193,12 @@ func TestFR_DEK_001_SearchCountsTheCardItFound(t *testing.T) {
 		wantHQ int
 	}{{"found a card", 2, 1}, {"empty deck", 0, 0}} {
 		t.Run(tc.name, func(t *testing.T) {
-			s := newScene(t)
-			s.namedDeck(0, tc.cards)
-			a := s.searcher(0, searchStep(), follow)
-			s.script(0, Answer{Picks: []int{0}})
-			s.do(activate(a, 0))
-			if got := s.g.Players[1].HQ.Damage; got != tc.wantHQ {
+			s := NewScene(t)
+			s.NamedDeck(0, tc.cards)
+			a := s.Searcher(0, SearchStep(), follow)
+			s.Script(0, Answer{Picks: []int{0}})
+			s.Do(Activate(a, 0))
+			if got := s.G.Players[1].HQ.Damage; got != tc.wantHQ {
 				t.Errorf("IfDone step after a search with %d cards in the deck: HQ damage %d, want %d: a search counts as done only if it found a card (SVY-R14)",
 					tc.cards, got, tc.wantHQ)
 			}
@@ -205,21 +207,21 @@ func TestFR_DEK_001_SearchCountsTheCardItFound(t *testing.T) {
 }
 
 func TestFR_ACT_001_SearchAbilityActivatesWithAnEmptyDeck(t *testing.T) {
-	s := newScene(t)
-	s.g.Players[0].Deck = nil
-	a := s.searcher(0, searchStep())
-	s.script(0)
-	if !offersActivate(s.g, a, 0) {
+	s := NewScene(t)
+	s.G.Players[0].Deck = nil
+	a := s.Searcher(0, SearchStep())
+	s.Script(0)
+	if !OffersActivate(s.G, a, 0) {
 		t.Fatalf("an ability with no target slot needs only its costs, so it is offered with an empty deck (SVY-R36)")
 	}
-	s.do(activate(a, 0))
+	s.Do(Activate(a, 0))
 	if !a.Exhausted {
 		t.Errorf("the cost is paid (SVY-R36)")
 	}
-	if n := len(s.asked(0)); n != 0 {
+	if n := len(s.Asked(0)); n != 0 {
 		t.Errorf("nothing is asked of an empty deck, asked %d (SVY-R36)", n)
 	}
-	if len(eventsOfKind(s.g.Log, EventShuffle)) != 1 {
+	if len(EventsOfKind(s.G.Log, EventShuffle)) != 1 {
 		t.Errorf("the shuffle event appears (SVY-R36, FR-DEK-001)")
 	}
 }

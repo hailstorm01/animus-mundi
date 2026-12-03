@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -22,25 +24,25 @@ var healthDamageStep = ability.Step{
 
 // healthScene is a scene with the cathedral and the victim unit (power 1, the given Health).
 // The cathedral's ability runs the given steps, or just the damage step when there are none.
-func healthScene(t *testing.T, victimHealth int, steps ...ability.Step) (s *scene, cathedral, victim *Asset) {
+func healthScene(t *testing.T, victimHealth int, steps ...ability.Step) (s *Scene, cathedral, victim *Asset) {
 	t.Helper()
 	if len(steps) == 0 {
 		steps = []ability.Step{healthDamageStep}
 	}
-	s = newScene(t)
-	c := structure("Test Cathedral", 0, 7, ability.Keywords{})
-	c.Ability = &ability.Def{Activated: []ability.Activated{actAbility([]ability.Cost{actExhaust}, steps...)}}
+	s = NewScene(t)
+	c := Structure("Test Cathedral", 0, 7, ability.Keywords{})
+	c.Ability = &ability.Def{Activated: []ability.Activated{ActAbility([]ability.Cost{ActExhaust}, steps...)}}
 	c.Ability.Activated[0].Effect.Targets = []ability.Target{{Filter: ability.Filter{Kinds: ability.KindUnit}}}
-	cathedral = s.put(0, ZoneMainTheater, c)
-	victim = s.put(1, ZoneMainTheater, unit("Victim", 1, victimHealth, ability.Keywords{}))
+	cathedral = s.Put(0, ZoneMainTheater, c)
+	victim = s.Put(1, ZoneMainTheater, Unit("Victim", 1, victimHealth, ability.Keywords{}))
 	return s, cathedral, victim
 }
 
 // wantHealthDamage checks the damage on the victim and the one damage event.
-func wantHealthDamage(t *testing.T, s *scene, victim *Asset, sourceID, want int) {
+func wantHealthDamage(t *testing.T, s *Scene, victim *Asset, sourceID, want int) {
 	t.Helper()
-	s.wantDamage(victim, want)
-	evs := effectEvents(s.g, 0, EventDamage)
+	s.WantDamage(victim, want)
+	evs := EffectEvents(s.G, 0, EventDamage)
 	if len(evs) != 1 {
 		t.Fatalf("%d damage events, want 1: %+v", len(evs), evs)
 	}
@@ -65,7 +67,7 @@ func TestFR_LAY_002_HealthValueReadsCurrentHealth(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			s, cat, victim := healthScene(t, 20)
 			cat.Damage = c.damage
-			s.do(activate(cat, 0))
+			s.Do(Activate(cat, 0))
 			wantHealthDamage(t, s, victim, cat.ID, c.want)
 		})
 	}
@@ -86,7 +88,7 @@ func TestFR_LAY_001_HealthValueCountsMaxHealthModifiers(t *testing.T) {
 			s, cat, victim := healthScene(t, 20)
 			cat.Damage = 3
 			cat.Modifiers = append(cat.Modifiers, Modifier{Layer: 5, MaxHealth: c.mod})
-			s.do(activate(cat, 0))
+			s.Do(Activate(cat, 0))
 			wantHealthDamage(t, s, victim, cat.ID, c.want)
 		})
 	}
@@ -96,15 +98,15 @@ func TestFR_ZON_004_HealthValueIsReadWhenTheStepResolves(t *testing.T) {
 	// Covers: SVY-R10, FR-ZON-004
 	s, cat, victim := healthScene(t, 20)
 	done := false
-	s.atPlace(nil, func() {
+	s.AtPlace(nil, func() {
 		done = true
 		cat.Damage += 2
 	})
-	s.do(activate(cat, 0))
+	s.Do(Activate(cat, 0))
 	if !done {
 		t.Fatalf("setup: the ability was never placed on the stack")
 	}
-	if !s.alive(cat) {
+	if !s.Alive(cat) {
 		t.Fatalf("setup: the structure should still be on the battlefield")
 	}
 	wantHealthDamage(t, s, victim, cat.ID, 5)
@@ -127,8 +129,8 @@ func TestFR_ZON_004_HealthValueUsesLastKnownCurrentHealth(t *testing.T) {
 				ability.Step{Op: ability.OpKill, Subject: ability.SubjectSelf}, healthDamageStep)
 			cat.Damage = 2
 			cat.Modifiers = append(cat.Modifiers, c.mods...)
-			s.do(activate(cat, 0))
-			if s.alive(cat) {
+			s.Do(Activate(cat, 0))
+			if s.Alive(cat) {
 				t.Errorf("the structure is not on the battlefield after resolution")
 			}
 			wantHealthDamage(t, s, victim, cat.ID, c.want)
@@ -141,8 +143,8 @@ func TestFR_ZON_004_HealthValueIsTheSourcesNotTheTargets(t *testing.T) {
 	s, cat, victim := healthScene(t, 9)
 	cat.Damage = 1
 	victim.Damage = 4
-	s.do(activate(cat, 0))
-	evs := effectEvents(s.g, 0, EventDamage)
+	s.Do(Activate(cat, 0))
+	evs := EffectEvents(s.G, 0, EventDamage)
 	if len(evs) != 1 || evs[0].Raw != 6 {
 		t.Errorf("damage events %+v; want one of raw 6, the structure's Current Health, not the unit's 5 (SVY-R10)", evs)
 	}
@@ -168,21 +170,21 @@ func TestFR_REP_004_DamageAmountBelowZeroCountsAsZero(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			s := newScene(t)
-			cc := structure("Test Cathedral", 0, 7, ability.Keywords{})
-			cc.Ability = &ability.Def{Activated: []ability.Activated{actAbility([]ability.Cost{actExhaust}, c.steps...)}}
+			s := NewScene(t)
+			cc := Structure("Test Cathedral", 0, 7, ability.Keywords{})
+			cc.Ability = &ability.Def{Activated: []ability.Activated{ActAbility([]ability.Cost{ActExhaust}, c.steps...)}}
 			cc.Ability.Activated[0].Effect.Targets = []ability.Target{{Filter: ability.Filter{Kinds: ability.KindUnit}}}
-			cat := s.put(0, ZoneMainTheater, cc)
-			victim := s.put(1, ZoneMainTheater, unit("Victim", 1, 20, ability.Keywords{Resistant: c.resistant}))
+			cat := s.Put(0, ZoneMainTheater, cc)
+			victim := s.Put(1, ZoneMainTheater, Unit("Victim", 1, 20, ability.Keywords{Resistant: c.resistant}))
 			victim.Damage = c.before
-			from := len(s.g.Log)
-			s.do(activate(cat, 0))
-			if s.alive(cat) {
+			from := len(s.G.Log)
+			s.Do(Activate(cat, 0))
+			if s.Alive(cat) {
 				t.Errorf("the structure is not on the battlefield after resolution (9 damage on 7 Health)")
 			}
-			s.wantDamage(victim, c.before+c.want)
+			s.WantDamage(victim, c.before+c.want)
 			found := false
-			for _, e := range effectEvents(s.g, from, EventDamage) {
+			for _, e := range EffectEvents(s.G, from, EventDamage) {
 				if e.Target == victim.ID {
 					found = true
 					if e.Raw != 0 {

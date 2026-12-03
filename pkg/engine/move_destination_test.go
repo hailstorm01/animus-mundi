@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"strings"
 	"testing"
 
@@ -24,19 +26,19 @@ func mdChosenMove() ability.Step {
 // mdEffect is "choose an allied unit; move it to the Main Theater or Reserves".
 func mdEffect() ability.Effect {
 	return ability.Effect{
-		Targets: []ability.Target{{Filter: mzAlliedUnits}},
+		Targets: []ability.Target{{Filter: MzAlliedUnits}},
 		Steps:   []ability.Step{mdChosenMove()},
 	}
 }
 
 // mdPair puts allied unit A in Reserves and allied unit B in the Main Theater.
-func mdPair(s *scene, mk func(string) *Card) (a, b *Asset) {
-	a = s.put(0, ZoneReserves, mk("A"))
-	b = s.put(0, ZoneMainTheater, mk("B"))
+func mdPair(s *Scene, mk func(string) *Card) (a, b *Asset) {
+	a = s.Put(0, ZoneReserves, mk("A"))
+	b = s.Put(0, ZoneMainTheater, mk("B"))
 	return a, b
 }
 
-func mdPlain(name string) *Card { return unit(name, 1, 5, ability.Keywords{}) }
+func mdPlain(name string) *Card { return Unit(name, 1, 5, ability.Keywords{}) }
 
 func TestFR_TGT_001_MoveDestinationIsAskedOnPlacementAfterTheTarget(t *testing.T) {
 	// Covers: SVY-R62, FR-TGT-001
@@ -44,17 +46,17 @@ func TestFR_TGT_001_MoveDestinationIsAskedOnPlacementAfterTheTarget(t *testing.T
 		name   string
 		pickA  bool
 		answer Answer
-	}{{"A in Reserves", true, mdMain}, {"B in the Main Theater", false, mdReserves}} {
+	}{{"A in Reserves", true, MdMain}, {"B in the Main Theater", false, MdReserves}} {
 		t.Run(c.name, func(t *testing.T) {
-			s := newScene(t)
+			s := NewScene(t)
 			a, b := mdPair(s, mdPlain)
 			pick := b.ID
 			if c.pickA {
 				pick = a.ID
 			}
-			asked := s.mdChooser(0, []int{pick}, []Answer{c.answer})
-			s.enactFree(mdEffect())
-			kinds := kindsOf(*asked)
+			asked := s.MdChooser(0, []int{pick}, []Answer{c.answer})
+			s.EnactFree(mdEffect())
+			kinds := KindsOf(*asked)
 			if len(kinds) != 2 || kinds[0] != DecideTarget || kinds[1] != DecideZone {
 				t.Fatalf("on placement player 0 is asked the target, then the zone: %v (SVY-R62, FR-TGT-001)", kinds)
 			}
@@ -70,26 +72,26 @@ func TestFR_TGT_001_MoveDestinationIsAskedOnPlacementAfterTheTarget(t *testing.T
 func TestFR_ZON_002_ChosenDestinationMovesTheUnit(t *testing.T) {
 	// Covers: SVY-R62, FR-ZON-002
 	t.Run("Reserves to the Main Theater", func(t *testing.T) {
-		s := newScene(t)
+		s := NewScene(t)
 		a, _ := mdPair(s, mdPlain)
-		s.mdChooser(0, []int{a.ID}, []Answer{mdMain})
-		s.enactFree(mdEffect())
-		if got := s.g.Asset(a.ID); got == nil || got.Zone != ZoneMainTheater || got.Controller != 0 {
+		s.MdChooser(0, []int{a.ID}, []Answer{MdMain})
+		s.EnactFree(mdEffect())
+		if got := s.G.Asset(a.ID); got == nil || got.Zone != ZoneMainTheater || got.Controller != 0 {
 			t.Errorf("A moves to player 0's Main Theater (SVY-R62, FR-ZON-002): %v", got)
 		}
-		if n := len(eventsOfKind(s.g.Log, "move")); n != 1 {
+		if n := len(EventsOfKind(s.G.Log, "move")); n != 1 {
 			t.Errorf("one move event is logged: %d (FR-ZON-002)", n)
 		}
 	})
 	t.Run("Main Theater to Reserves", func(t *testing.T) {
-		s := newScene(t)
+		s := NewScene(t)
 		_, b := mdPair(s, mdPlain)
-		s.mdChooser(0, []int{b.ID}, []Answer{mdReserves})
-		s.enactFree(mdEffect())
-		if got := s.g.Asset(b.ID); got == nil || got.Zone != ZoneReserves || got.Controller != 0 {
+		s.MdChooser(0, []int{b.ID}, []Answer{MdReserves})
+		s.EnactFree(mdEffect())
+		if got := s.G.Asset(b.ID); got == nil || got.Zone != ZoneReserves || got.Controller != 0 {
 			t.Errorf("B moves to player 0's Reserves (SVY-R62, FR-ZON-002): %v", got)
 		}
-		if n := len(eventsOfKind(s.g.Log, "move")); n != 1 {
+		if n := len(EventsOfKind(s.G.Log, "move")); n != 1 {
 			t.Errorf("one move event is logged: %d (FR-ZON-002)", n)
 		}
 	})
@@ -98,30 +100,30 @@ func TestFR_ZON_002_ChosenDestinationMovesTheUnit(t *testing.T) {
 func TestFR_ZON_002_ChoosingTheUnitsOwnZoneMovesNothing(t *testing.T) {
 	// Covers: SVY-R62
 	t.Run("Reserves chosen for a unit in Reserves", func(t *testing.T) {
-		s := newScene(t)
-		a, _ := mdPair(s, moveWatcher)
-		s.mdChooser(0, []int{a.ID}, []Answer{mdReserves})
-		s.enactFree(mdEffect())
-		if got := s.g.Asset(a.ID); got == nil || got.Zone != ZoneReserves {
+		s := NewScene(t)
+		a, _ := mdPair(s, MoveWatcher)
+		s.MdChooser(0, []int{a.ID}, []Answer{MdReserves})
+		s.EnactFree(mdEffect())
+		if got := s.G.Asset(a.ID); got == nil || got.Zone != ZoneReserves {
 			t.Errorf("A stays in Reserves (SVY-R62): %v", got)
 		}
-		if n := len(eventsOfKind(s.g.Log, "move")); n != 0 {
+		if n := len(EventsOfKind(s.G.Log, "move")); n != 0 {
 			t.Errorf("no move event is logged for a unit already there: %d (SVY-R62)", n)
 		}
-		s.wantScratches(0, 0, "a unit already in the chosen zone does not move, so its move trigger does not fire (SVY-R62)")
+		s.WantScratches(0, 0, "a unit already in the chosen zone does not move, so its move trigger does not fire (SVY-R62)")
 	})
 	t.Run("Main Theater chosen for a unit in the Main Theater", func(t *testing.T) {
-		s := newScene(t)
-		_, b := mdPair(s, moveWatcher)
-		s.mdChooser(0, []int{b.ID}, []Answer{mdMain})
-		s.enactFree(mdEffect())
-		if got := s.g.Asset(b.ID); got == nil || got.Zone != ZoneMainTheater {
+		s := NewScene(t)
+		_, b := mdPair(s, MoveWatcher)
+		s.MdChooser(0, []int{b.ID}, []Answer{MdMain})
+		s.EnactFree(mdEffect())
+		if got := s.G.Asset(b.ID); got == nil || got.Zone != ZoneMainTheater {
 			t.Errorf("B stays in the Main Theater (SVY-R62): %v", got)
 		}
-		if n := len(eventsOfKind(s.g.Log, "move")); n != 0 {
+		if n := len(EventsOfKind(s.G.Log, "move")); n != 0 {
 			t.Errorf("no move event is logged for a unit already there: %d (SVY-R62)", n)
 		}
-		s.wantScratches(0, 0, "a unit already in the chosen zone does not move, so its move trigger does not fire (SVY-R62)")
+		s.WantScratches(0, 0, "a unit already in the chosen zone does not move, so its move trigger does not fire (SVY-R62)")
 	})
 }
 
@@ -132,11 +134,11 @@ func TestFR_MOD_001_MoveDestinationTimeoutTakesReserves(t *testing.T) {
 		ans  Answer
 	}{{"timeout", Answer{Timeout: true}}, {"invalid answer", Answer{Picks: []int{5}}}} {
 		t.Run(c.name, func(t *testing.T) {
-			s := newScene(t)
+			s := NewScene(t)
 			_, b := mdPair(s, mdPlain)
-			s.mdChooser(0, []int{b.ID}, []Answer{c.ans})
-			s.enactFree(mdEffect())
-			if got := s.g.Asset(b.ID); got == nil || got.Zone != ZoneReserves || got.Controller != 0 {
+			s.MdChooser(0, []int{b.ID}, []Answer{c.ans})
+			s.EnactFree(mdEffect())
+			if got := s.G.Asset(b.ID); got == nil || got.Zone != ZoneReserves || got.Controller != 0 {
 				t.Errorf("an unanswered zone question takes Reserves (FR-MOD-001 sec. 6, SVY-R62): %v", got)
 			}
 		})
@@ -145,57 +147,57 @@ func TestFR_MOD_001_MoveDestinationTimeoutTakesReserves(t *testing.T) {
 
 func TestFR_TGT_001_MoveDestinationIsNotAskedAgainOnResolution(t *testing.T) {
 	// Covers: SVY-R62, FR-TGT-001
-	s := newScene(t)
+	s := NewScene(t)
 	a, _ := mdPair(s, mdPlain)
-	asked := s.mdChooser(0, []int{a.ID}, []Answer{mdMain})
-	s.enactFree(mdEffect())
+	asked := s.MdChooser(0, []int{a.ID}, []Answer{MdMain})
+	s.EnactFree(mdEffect())
 	if n := len(*asked); n != 2 {
-		t.Errorf("player 0 is asked only the target and the zone, both on placement, and nothing on resolution: %d decisions %v (SVY-R62)", n, kindsOf(*asked))
+		t.Errorf("player 0 is asked only the target and the zone, both on placement, and nothing on resolution: %d decisions %v (SVY-R62)", n, KindsOf(*asked))
 	}
-	if got := s.g.Asset(a.ID); got == nil || got.Zone != ZoneMainTheater {
+	if got := s.G.Asset(a.ID); got == nil || got.Zone != ZoneMainTheater {
 		t.Errorf("A ends in the Main Theater, the zone chosen on placement: %v (SVY-R62)", got)
 	}
-	s.wantSettled("a chosen-destination move")
+	s.WantSettled("a chosen-destination move")
 }
 
 func TestFR_TGT_001_EachPlacementChoosesItsOwnDestination(t *testing.T) {
 	// Covers: SVY-R62
-	s := newScene(t)
-	card := startStructure("Waystation", startTrigger(ability.TurnYours, mdEffect()))
-	s.put(0, ZoneMainTheater, card)
-	s.put(0, ZoneMainTheater, card)
+	s := NewScene(t)
+	card := StartStructure("Waystation", StartTrigger(ability.TurnYours, mdEffect()))
+	s.Put(0, ZoneMainTheater, card)
+	s.Put(0, ZoneMainTheater, card)
 	a, b := mdPair(s, mdPlain)
-	s.endTurn()
-	s.mdChooser(0, []int{a.ID, b.ID}, []Answer{mdMain, mdReserves})
-	s.endTurn()
-	if got := s.g.Asset(a.ID); got == nil || got.Zone != ZoneMainTheater {
+	s.EndTurn()
+	s.MdChooser(0, []int{a.ID, b.ID}, []Answer{MdMain, MdReserves})
+	s.EndTurn()
+	if got := s.G.Asset(a.ID); got == nil || got.Zone != ZoneMainTheater {
 		t.Errorf("A, chosen by the first trigger with the Main Theater, ends there (SVY-R62): %v", got)
 	}
-	if got := s.g.Asset(b.ID); got == nil || got.Zone != ZoneReserves {
+	if got := s.G.Asset(b.ID); got == nil || got.Zone != ZoneReserves {
 		t.Errorf("B, chosen by the second trigger with Reserves, ends there; each placement asks its own zone (SVY-R62): %v", got)
 	}
 	if got := card.Ability.Triggers[0].Effect.Steps[0].To; got != ability.ZoneAny {
 		t.Errorf("the card's definition is never written to: To = %v, want ZoneAny (SVY-R62)", got)
 	}
-	s.wantSettled("two chosen-destination triggers")
+	s.WantSettled("two chosen-destination triggers")
 }
 
 func TestLoadCards_ChooseToIsReadOnlyOnAMove(t *testing.T) {
 	// Covers: SVY-R62
 	t.Run("on another op", func(t *testing.T) {
-		wantLoadError(t, shapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{
+		wantLoadError(t, ShapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{
 			{Op: ability.OpDealDamage, Amount: ability.Value{N: 1}, ChooseTo: true},
 		}}}), "Test Unit", "Step.ChooseTo")
 	})
 	t.Run("with To set", func(t *testing.T) {
-		wantLoadError(t, shapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{
+		wantLoadError(t, ShapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{
 			{Op: ability.OpMoveZone, Subject: ability.SubjectTarget, To: ability.ZoneReserves, ChooseTo: true},
 		}}}), "Test Unit", "Step.ChooseTo")
 	})
 	t.Run("on a move with To unset loads", func(t *testing.T) {
-		mustLoad(t, shapeDef(ability.Def{
+		mustLoad(t, ShapeDef(ability.Def{
 			Effect: ability.Effect{
-				Targets: []ability.Target{{Filter: mzAlliedUnits}},
+				Targets: []ability.Target{{Filter: MzAlliedUnits}},
 				Steps:   []ability.Step{mdChosenMove()},
 			},
 		}))

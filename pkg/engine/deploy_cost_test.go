@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -24,40 +26,40 @@ func dcOffersDeploy(g *Game, inst *Instance) bool {
 
 func TestFR_TRN_003a_DeployPaysItsKillCostAfterThePush(t *testing.T) {
 	// Covers: FR-TRN-003
-	s := newScene(t)
-	martyr := s.put(0, ZoneMainTheater, mortal("Martyr", 1, 1, killedTrigger(drawN(1))))
-	bystander := s.put(0, ZoneMainTheater, unit("Bystander", 1, 5, ability.Keywords{}))
-	inst := s.give(0, killCostUnit("Sacrificer", 2, 1))
-	p := s.g.Players[0]
+	s := NewScene(t)
+	martyr := s.Put(0, ZoneMainTheater, Mortal("Martyr", 1, 1, KilledTrigger(DrawN(1))))
+	bystander := s.Put(0, ZoneMainTheater, Unit("Bystander", 1, 5, ability.Keywords{}))
+	inst := s.Give(0, KillCostUnit("Sacrificer", 2, 1))
+	p := s.G.Players[0]
 	p.Req, p.Tac = 2, 1
-	kcScript(s, nil, martyr)
+	KcScript(s, nil, martyr)
 	hand := len(p.Hand) // includes the card being deployed
-	s.do(dcDeployToReserves(inst))
-	if s.alive(martyr) || !inDiscard(p, martyr.Inst) {
+	s.Do(DcDeployToReserves(inst))
+	if s.Alive(martyr) || !InDiscard(p, martyr.Inst) {
 		t.Errorf("the allied unit chosen for the cost is killed into its owner's discard pile (FR-TRN-003a)")
 	}
-	if !s.alive(bystander) {
+	if !s.Alive(bystander) {
 		t.Errorf("only the chosen allied unit is killed; the other is untouched (FR-TRN-003a)")
 	}
-	a := dcAssetOf(s.g, inst)
+	a := DcAssetOf(s.G, inst)
 	if a == nil || a.Zone != ZoneReserves {
 		t.Errorf("the deployed card is an asset in player 0's Reserves once the Deploy resolves (FR-TRN-003a)")
 	}
 	if p.Req != 0 || p.Tac != 0 {
 		t.Errorf("the Deploy paid the card's Requisition and Tactics: pool R%d T%d, want R0 T0 (FR-TRN-003)", p.Req, p.Tac)
 	}
-	asks := s.asked(0)
+	asks := s.Asked(0)
 	if len(asks) != 1 || asks[0].Kind != DecidePick {
-		t.Fatalf("the kill cost is asked as one DecidePick, got %d decisions %v (FR-TRN-003a)", len(asks), kindsOf(asks))
+		t.Fatalf("the kill cost is asked as one DecidePick, got %d decisions %v (FR-TRN-003a)", len(asks), KindsOf(asks))
 	}
-	got, want := ppRefs(asks[0]), []int{martyr.ID, bystander.ID}
+	got, want := PpRefs(asks[0]), []int{martyr.ID, bystander.ID}
 	if len(got) != 2 || !((got[0] == want[0] && got[1] == want[1]) || (got[0] == want[1] && got[1] == want[0])) {
 		t.Errorf("the pick lists both allied units: got %v, want %v (FR-TRN-003a)", got, want)
 	}
 	// A successful draw logs no event, so the trigger's resolution is pinned by its own
 	// place event (it went on top of the deploy) and by player 0's hand growing by one.
 	var place, destroy, trig, deploy int
-	for _, e := range s.g.Log {
+	for _, e := range s.G.Log {
 		switch {
 		case e.Kind == "place" && e.Card == "Sacrificer" && place == 0:
 			place = e.Seq
@@ -85,63 +87,63 @@ func TestFR_TRN_003a_DeployPaysItsKillCostAfterThePush(t *testing.T) {
 
 func TestFR_TRN_003a_DeployKillCostNeedsAnAlliedUnit(t *testing.T) {
 	// Covers: SVY-R29, FR-TRN-003
-	s := newScene(t)
-	inst := s.give(0, killCostUnit("Sacrificer", 1, 1))
-	p := s.g.Players[0]
+	s := NewScene(t)
+	inst := s.Give(0, KillCostUnit("Sacrificer", 1, 1))
+	p := s.G.Players[0]
 	p.Req, p.Tac = 1, 1
-	if dcOffersDeploy(s.g, inst) {
+	if dcOffersDeploy(s.G, inst) {
 		t.Errorf("a Deploy whose kill cost has no allied unit to pay it is not offered (SVY-R29, FR-TRN-003a)")
 	}
-	s.reject(dcDeployToReserves(inst))
-	if !inHand(p, inst) || p.Req != 1 || p.Tac != 1 {
-		t.Errorf("a rejected Deploy changes nothing: in hand %v, Req %d, Tac %d, want true, 1, 1 (SVY-R29)", inHand(p, inst), p.Req, p.Tac)
+	s.Reject(DcDeployToReserves(inst))
+	if !InHand(p, inst) || p.Req != 1 || p.Tac != 1 {
+		t.Errorf("a rejected Deploy changes nothing: in hand %v, Req %d, Tac %d, want true, 1, 1 (SVY-R29)", InHand(p, inst), p.Req, p.Tac)
 	}
-	ally := s.put(0, ZoneMainTheater, unit("Ally", 1, 5, ability.Keywords{}))
-	if !dcOffersDeploy(s.g, inst) {
+	ally := s.Put(0, ZoneMainTheater, Unit("Ally", 1, 5, ability.Keywords{}))
+	if !dcOffersDeploy(s.G, inst) {
 		t.Fatalf("with an allied unit to kill, the Deploy is offered (FR-TRN-003a)")
 	}
-	s.script(0) // any decision asked is an error
-	s.do(dcDeployToReserves(inst))
-	if n := len(s.asked(0)); n != 0 {
+	s.Script(0) // any decision asked is an error
+	s.Do(DcDeployToReserves(inst))
+	if n := len(s.Asked(0)); n != 0 {
 		t.Errorf("a single legal option for the cost is taken without a decision, got %d (FR-MOD-001 sec. 1)", n)
 	}
-	if s.alive(ally) || !inDiscard(p, ally.Inst) {
+	if s.Alive(ally) || !InDiscard(p, ally.Inst) {
 		t.Errorf("the only allied unit is killed as the cost (FR-TRN-003a)")
 	}
 }
 
 func TestFR_TRN_003a_DeployReplacedKillCostStaysPaid(t *testing.T) {
 	// Covers: SVY-R15, FR-REP-001
-	s := newScene(t)
-	si := s.put(0, ZoneReserves, s.card("Shifting Impossibility"))
-	sc := s.putScratch(0)
-	inst := s.give(0, killCostUnit("Sacrificer", 0, 0))
-	p := s.g.Players[0]
-	s.scriptRefs(0, nil, sc)
-	s.do(dcDeployToReserves(inst))
-	if s.alive(sc) || !inHand(p, sc.Inst) || inDiscard(p, sc.Inst) {
+	s := NewScene(t)
+	si := s.Put(0, ZoneReserves, s.Card("Shifting Impossibility"))
+	sc := s.PutScratch(0)
+	inst := s.Give(0, KillCostUnit("Sacrificer", 0, 0))
+	p := s.G.Players[0]
+	s.ScriptRefs(0, nil, sc)
+	s.Do(DcDeployToReserves(inst))
+	if s.Alive(sc) || !InHand(p, sc.Inst) || InDiscard(p, sc.Inst) {
 		t.Errorf("the Scratch Company killed to pay the cost is returned to its owner's hand instead (FR-REP-001)")
 	}
-	s.wantDamage(si, 1)
-	if a := dcAssetOf(s.g, inst); a == nil || a.Zone != ZoneReserves {
+	s.WantDamage(si, 1)
+	if a := DcAssetOf(s.G, inst); a == nil || a.Zone != ZoneReserves {
 		t.Errorf("the replaced kill still pays the cost, so the deploy resolves: the card is an asset in Reserves (SVY-R15)")
 	}
 }
 
 func TestFR_TRN_003_DeployWithoutAdditionalCostsAsksNothing(t *testing.T) {
 	// Covers: FR-TRN-003a
-	s := newScene(t)
-	inst := s.give(0, unit("Plain", 1, 1, ability.Keywords{}))
-	s.script(0) // any decision asked is an error
-	placed := recordPlaced(s)
-	s.do(Action{Kind: ActDeploy, Player: 0, Card: inst.ID, Zone: ZoneMainTheater})
-	if n := len(s.asked(0)); n != 0 {
+	s := NewScene(t)
+	inst := s.Give(0, Unit("Plain", 1, 1, ability.Keywords{}))
+	s.Script(0) // any decision asked is an error
+	placed := RecordPlaced(s)
+	s.Do(Action{Kind: ActDeploy, Player: 0, Card: inst.ID, Zone: ZoneMainTheater})
+	if n := len(s.Asked(0)); n != 0 {
 		t.Errorf("a Deploy with no additional costs asks no decision, got %d (FR-TRN-003)", n)
 	}
 	if len(*placed) == 0 || (*placed)[0].Kind != StackDeploy || (*placed)[0].Zone != ZoneMainTheater {
 		t.Errorf("the placed deploy item carries the declared zone, the Main Theater: got %+v (FR-TRN-003)", *placed)
 	}
-	if a := dcAssetOf(s.g, inst); a == nil || a.Zone != ZoneMainTheater {
+	if a := DcAssetOf(s.G, inst); a == nil || a.Zone != ZoneMainTheater {
 		t.Errorf("the asset enters the declared zone, the Main Theater (FR-TRN-003)")
 	}
 }

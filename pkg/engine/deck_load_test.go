@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"errors"
 	"os"
 	"path/filepath"
@@ -21,9 +23,9 @@ func writeDeckFile(t *testing.T, dir, filename, content string) string {
 
 func TestLoadDeck_Case1_ValidFile(t *testing.T) {
 	cards := map[string]*Card{
-		"Commander": deckHQ("ANIMUS"),
-		"Trooper":   deckCard("Trooper", "ANIMUS", "COMMON"),
-		"Scout":     deckCard("Scout", "ANIMUS", "COMMON"),
+		"Commander": DeckHQ("ANIMUS"),
+		"Trooper":   DeckCard("Trooper", "ANIMUS", "COMMON"),
+		"Scout":     DeckCard("Scout", "ANIMUS", "COMMON"),
 	}
 	content := "HQ: Commander\n2 Trooper\n1 Scout\n"
 	p := writeDeckFile(t, t.TempDir(), "deck.txt", content)
@@ -43,11 +45,11 @@ func TestLoadDeck_Case1_ValidFile(t *testing.T) {
 }
 
 func TestLoadDeck_Case2_CommentsBlankLinesWhitespace(t *testing.T) {
-	cmd := deckHQ("ANIMUS")
+	cmd := DeckHQ("ANIMUS")
 	cmd.Name = "Commander"
 	cards := map[string]*Card{
 		"Commander": cmd,
-		"Trooper":   deckCard("Trooper", "ANIMUS", "COMMON"),
+		"Trooper":   DeckCard("Trooper", "ANIMUS", "COMMON"),
 	}
 	content := "\n  # this is a comment\n\n  HQ: Commander  \n\n# another comment\n  2 Trooper  \n\n"
 	p := writeDeckFile(t, t.TempDir(), "deck.txt", content)
@@ -65,7 +67,7 @@ func TestLoadDeck_Case2_CommentsBlankLinesWhitespace(t *testing.T) {
 
 func TestLoadDeck_Case3_UnknownCardName(t *testing.T) {
 	cards := map[string]*Card{
-		"Commander": deckHQ("ANIMUS"),
+		"Commander": DeckHQ("ANIMUS"),
 	}
 	content := "HQ: Commander\n\n1 Ghost Fighter\n"
 	p := writeDeckFile(t, t.TempDir(), "deck.txt", content)
@@ -84,9 +86,9 @@ func TestLoadDeck_Case3_UnknownCardName(t *testing.T) {
 
 func TestLoadDeck_Case4_HQLineCount(t *testing.T) {
 	cards := map[string]*Card{
-		"Commander":  deckHQ("ANIMUS"),
-		"Commander2": deckHQ("ANIMUS"),
-		"Trooper":    deckCard("Trooper", "ANIMUS", "COMMON"),
+		"Commander":  DeckHQ("ANIMUS"),
+		"Commander2": DeckHQ("ANIMUS"),
+		"Trooper":    DeckCard("Trooper", "ANIMUS", "COMMON"),
 	}
 	t.Run("no HQ line", func(t *testing.T) {
 		p := writeDeckFile(t, t.TempDir(), "deck.txt", "2 Trooper\n")
@@ -106,8 +108,8 @@ func TestLoadDeck_Case4_HQLineCount(t *testing.T) {
 
 func TestLoadDeck_Case5_InvalidCount(t *testing.T) {
 	cards := map[string]*Card{
-		"Commander": deckHQ("ANIMUS"),
-		"Trooper":   deckCard("Trooper", "ANIMUS", "COMMON"),
+		"Commander": DeckHQ("ANIMUS"),
+		"Trooper":   DeckCard("Trooper", "ANIMUS", "COMMON"),
 	}
 	tests := []struct {
 		name    string
@@ -136,8 +138,8 @@ func TestLoadDeck_Case5_InvalidCount(t *testing.T) {
 
 func TestLoadDeck_Case6_DuplicateCard(t *testing.T) {
 	cards := map[string]*Card{
-		"Commander": deckHQ("ANIMUS"),
-		"Trooper":   deckCard("Trooper", "ANIMUS", "COMMON"),
+		"Commander": DeckHQ("ANIMUS"),
+		"Trooper":   DeckCard("Trooper", "ANIMUS", "COMMON"),
 	}
 	content := "HQ: Commander\n2 Trooper\n1 Trooper\n"
 	p := writeDeckFile(t, t.TempDir(), "deck.txt", content)
@@ -152,8 +154,8 @@ func TestLoadDeck_Case6_DuplicateCard(t *testing.T) {
 
 func TestLoadDeck_Case7_ResolvableIllegalDeck(t *testing.T) {
 	cards := map[string]*Card{
-		"Deck HQ ANIMUS": deckHQ("ANIMUS"),
-		"Trooper":        deckCard("Trooper", "ANIMUS", "COMMON"),
+		"Deck HQ ANIMUS": DeckHQ("ANIMUS"),
+		"Trooper":        DeckCard("Trooper", "ANIMUS", "COMMON"),
 	}
 	content := "HQ: Deck HQ ANIMUS\n49 Trooper\n"
 	p := writeDeckFile(t, t.TempDir(), "deck.txt", content)
@@ -186,8 +188,8 @@ func TestLoadDeck_Case8_MissingFile(t *testing.T) {
 
 func TestLoadDeck_Case9_ExactNames(t *testing.T) {
 	cards := map[string]*Card{
-		"Despoiler Larva": deckCard("Despoiler Larva", "ANIMUS", "COMMON"),
-		"HQ":              deckHQ("ANIMUS"),
+		"Despoiler Larva": DeckCard("Despoiler Larva", "ANIMUS", "COMMON"),
+		"HQ":              DeckHQ("ANIMUS"),
 	}
 	content := "HQ: HQ\n1 despoiler larva\n"
 	p := writeDeckFile(t, t.TempDir(), "deck.txt", content)
@@ -342,8 +344,8 @@ func TestLoadDeck_Case12_DesignNoteCountsMatch(t *testing.T) {
 // whole prefix is compared, because a temp path can hold the line's digits.
 func TestLoadDeck_Case13_ParseErrorsNameTheFile(t *testing.T) {
 	cards := map[string]*Card{
-		"Commander": deckHQ("ANIMUS"),
-		"Trooper":   deckCard("Trooper", "ANIMUS", "COMMON"),
+		"Commander": DeckHQ("ANIMUS"),
+		"Trooper":   DeckCard("Trooper", "ANIMUS", "COMMON"),
 	}
 	tests := []struct {
 		name    string

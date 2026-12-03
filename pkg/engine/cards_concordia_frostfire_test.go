@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -15,26 +17,26 @@ const fbName = "Frostfire Breath"
 
 // fbScene is a scene with the real Maneuver in player 0's hand, the pool at R0
 // T2 and a known card on top of player 0's deck.
-func fbScene(t *testing.T) (s *scene, m, top *Instance) {
+func fbScene(t *testing.T) (s *Scene, m, top *Instance) {
 	t.Helper()
-	s = newScene(t)
-	top = s.onTop(0, unit("Top Card", 1, 1, ability.Keywords{}))[0]
-	m = s.givePaid(0, s.card(fbName), 0, 2)
+	s = NewScene(t)
+	top = s.OnTop(0, Unit("Top Card", 1, 1, ability.Keywords{}))[0]
+	m = s.GivePaid(0, s.Card(fbName), 0, 2)
 	return s, m, top
 }
 
 // fbEnact enacts m as player 0 and returns the hand and deck sizes of
 // player 0 before the enactment (the Maneuver in hand included) and the log
 // length before it.
-func fbEnact(s *scene, m *Instance) (hand, deck, logFrom int) {
-	p := s.g.Players[0]
-	hand, deck, logFrom = len(p.Hand), len(p.Deck), len(s.g.Log)
-	s.do(enactAction(m))
+func fbEnact(s *Scene, m *Instance) (hand, deck, logFrom int) {
+	p := s.G.Players[0]
+	hand, deck, logFrom = len(p.Hand), len(p.Deck), len(s.G.Log)
+	s.Do(EnactAction(m))
 	return hand, deck, logFrom
 }
 
-func fbDestroyEvent(s *scene, from int, a *Asset) (Event, bool) {
-	for _, e := range s.g.Log[from:] {
+func fbDestroyEvent(s *Scene, from int, a *Asset) (Event, bool) {
+	for _, e := range s.G.Log[from:] {
 		if e.Kind == EventDestroy && (e.Source == a.ID || e.Target == a.ID || e.Card == a.Inst.Card.Name) {
 			return e, true
 		}
@@ -45,31 +47,31 @@ func fbDestroyEvent(s *scene, from int, a *Asset) (Event, bool) {
 func TestCard_FrostfireBreath_KillsAnExhaustedEnemyUnitAndDraws(t *testing.T) {
 	// Covers: FR-LAY-002, FR-MNV-001
 	s, m, top := fbScene(t)
-	victim := exhausted(s.put(1, ZoneMainTheater, unit("Victim", 1, 2, ability.Keywords{})))
-	other := exhausted(s.put(1, ZoneReserves, unit("Bystander", 1, 5, ability.Keywords{})))
-	chooseAsset(s, victim)
+	victim := Exhausted(s.Put(1, ZoneMainTheater, Unit("Victim", 1, 2, ability.Keywords{})))
+	other := Exhausted(s.Put(1, ZoneReserves, Unit("Bystander", 1, 5, ability.Keywords{})))
+	ChooseAsset(s, victim)
 	var seen, topInHandAtDestroy bool
-	r := &recorder{}
-	r.onEvent = func(e Event) {
+	r := &Recorder{}
+	r.OnEvent = func(e Event) {
 		if e.Kind == EventDestroy && (e.Source == victim.ID || e.Target == victim.ID || e.Card == victim.Inst.Card.Name) {
 			seen = true
-			topInHandAtDestroy = inHand(s.g.Players[0], top)
+			topInHandAtDestroy = InHand(s.G.Players[0], top)
 		}
 	}
-	s.fx.SetObserver(r)
+	s.Fx.SetObserver(r)
 	hand, deck, from := fbEnact(s, m)
-	if len(targetAsks(s.asked(0))) != 1 {
+	if len(TargetAsks(s.Asked(0))) != 1 {
 		t.Errorf("two legal units, so the target is asked once (FR-MOD-001)")
 	}
-	wantDrew(t, s, top, hand, deck, true)
-	if s.alive(victim) || !inDiscardPile(s.g.Players[1], victim.Inst) {
+	WantDrew(t, s, top, hand, deck, true)
+	if s.Alive(victim) || !InDiscardPile(s.G.Players[1], victim.Inst) {
 		t.Errorf("the unit took 2 damage with Maximum Health 2: destroyed after resolution, into its owner's discard pile (FR-LAY-002)")
 	}
-	s.wantDamage(other, 0)
-	if p := s.g.Players[0]; p.Req != 0 || p.Tac != 0 {
+	s.WantDamage(other, 0)
+	if p := s.G.Players[0]; p.Req != 0 || p.Tac != 0 {
 		t.Errorf("the Maneuver costs R0 T2, leaving an empty pool: R%d T%d (FR-MNV-001)", p.Req, p.Tac)
 	}
-	if !inDiscardPile(s.g.Players[0], m) {
+	if !InDiscardPile(s.G.Players[0], m) {
 		t.Errorf("Frostfire Breath goes to its owner's discard pile after resolving (FR-MNV-001)")
 	}
 	if _, ok := fbDestroyEvent(s, from, victim); !ok || !seen {
@@ -83,10 +85,10 @@ func TestCard_FrostfireBreath_KillsAnExhaustedEnemyUnitAndDraws(t *testing.T) {
 func TestCard_FrostfireBreath_KillsAnExhaustedAlliedUnitAndDraws(t *testing.T) {
 	// Covers: SVY-R57, FR-TGT-001
 	s, m, top := fbScene(t)
-	mine := exhausted(s.put(0, ZoneMainTheater, unit("Mine", 1, 2, ability.Keywords{})))
+	mine := Exhausted(s.Put(0, ZoneMainTheater, Unit("Mine", 1, 2, ability.Keywords{})))
 	hand, deck, _ := fbEnact(s, m)
-	wantDrew(t, s, top, hand, deck, true)
-	if s.alive(mine) || !inDiscardPile(s.g.Players[0], mine.Inst) {
+	WantDrew(t, s, top, hand, deck, true)
+	if s.Alive(mine) || !InDiscardPile(s.G.Players[0], mine.Inst) {
 		t.Errorf("no allegiance is printed, so the caster's own Exhausted unit may be chosen and is destroyed into its owner's discard pile (SVY-R57)")
 	}
 }
@@ -97,20 +99,20 @@ func TestCard_FrostfireBreath_OffersOnlyExhaustedNonScratchUnits(t *testing.T) {
 	var want []*Asset
 	for p := PlayerID(0); p <= 1; p++ {
 		want = append(want,
-			exhausted(s.put(p, ZoneMainTheater, unit("Main", 1, 5, ability.Keywords{}))),
-			exhausted(s.put(p, ZoneReserves, unit("Reserve", 1, 5, ability.Keywords{}))))
-		s.put(p, ZoneMainTheater, unit("Fresh", 1, 5, ability.Keywords{}))
-		exhausted(s.putScratch(p))
-		exhausted(s.put(p, ZoneMainTheater, structure("Wall", 0, 5, ability.Keywords{})))
-		exhausted(s.g.Players[p].HQ)
+			Exhausted(s.Put(p, ZoneMainTheater, Unit("Main", 1, 5, ability.Keywords{}))),
+			Exhausted(s.Put(p, ZoneReserves, Unit("Reserve", 1, 5, ability.Keywords{}))))
+		s.Put(p, ZoneMainTheater, Unit("Fresh", 1, 5, ability.Keywords{}))
+		Exhausted(s.PutScratch(p))
+		Exhausted(s.Put(p, ZoneMainTheater, Structure("Wall", 0, 5, ability.Keywords{})))
+		Exhausted(s.G.Players[p].HQ)
 	}
-	s.script(0, Answer{Picks: []int{0}})
-	s.do(enactAction(m))
-	d := targetAsk(t, s)
+	s.Script(0, Answer{Picks: []int{0}})
+	s.Do(EnactAction(m))
+	d := TargetAsk(t, s)
 	if d.Min != 1 || d.Max != 1 {
 		t.Errorf("an exactly-one slot is a mandatory single pick: Min %d Max %d (FR-TGT-001)", d.Min, d.Max)
 	}
-	wantOptions(t, d, "exactly the Exhausted non-Scratch units of both players; not Readied units, Scratch Companies, structures or Headquarters (SVY-R57, FR-TGT-001)", want...)
+	WantOptions(t, d, "exactly the Exhausted non-Scratch units of both players; not Readied units, Scratch Companies, structures or Headquarters (SVY-R57, FR-TGT-001)", want...)
 }
 
 func TestCard_FrostfireBreath_NotEnactableWithoutAnExhaustedNonScratchUnit(t *testing.T) {
@@ -118,19 +120,19 @@ func TestCard_FrostfireBreath_NotEnactableWithoutAnExhaustedNonScratchUnit(t *te
 	s, m, _ := fbScene(t)
 	var foe *Asset
 	for p := PlayerID(0); p <= 1; p++ {
-		u := s.put(p, ZoneMainTheater, unit("Fresh", 1, 5, ability.Keywords{}))
+		u := s.Put(p, ZoneMainTheater, Unit("Fresh", 1, 5, ability.Keywords{}))
 		if p == 1 {
 			foe = u
 		}
-		exhausted(s.putScratch(p))
-		exhausted(s.put(p, ZoneMainTheater, structure("Wall", 0, 5, ability.Keywords{})))
-		exhausted(s.g.Players[p].HQ)
+		Exhausted(s.PutScratch(p))
+		Exhausted(s.Put(p, ZoneMainTheater, Structure("Wall", 0, 5, ability.Keywords{})))
+		Exhausted(s.G.Players[p].HQ)
 	}
-	if offersEnact(s.g, m) {
+	if OffersEnact(s.G, m) {
 		t.Errorf("an exactly-one slot needs a legal entity: with no Exhausted non-Scratch unit the Enact is not offered (SVY-R29)")
 	}
 	foe.Exhausted = true
-	if !offersEnact(s.g, m) {
+	if !OffersEnact(s.G, m) {
 		t.Errorf("with an Exhausted enemy unit the slot has a legal entity, so the Enact is offered (SVY-R29)")
 	}
 }
@@ -138,14 +140,14 @@ func TestCard_FrostfireBreath_NotEnactableWithoutAnExhaustedNonScratchUnit(t *te
 func TestCard_FrostfireBreath_SurvivorDrawsNothing(t *testing.T) {
 	// Covers: FR-LAY-002
 	s, m, top := fbScene(t)
-	u := exhausted(s.put(1, ZoneMainTheater, unit("Sturdy", 1, 3, ability.Keywords{})))
+	u := Exhausted(s.Put(1, ZoneMainTheater, Unit("Sturdy", 1, 3, ability.Keywords{})))
 	hand, deck, _ := fbEnact(s, m)
-	if !s.alive(u) {
+	if !s.Alive(u) {
 		t.Errorf("a unit with Health 3 survives 2 damage (FR-ZON-002)")
 	}
-	s.wantDamage(u, 2)
-	wantDrew(t, s, top, hand, deck, false)
-	if !inDiscardPile(s.g.Players[0], m) {
+	s.WantDamage(u, 2)
+	WantDrew(t, s, top, hand, deck, false)
+	if !InDiscardPile(s.G.Players[0], m) {
 		t.Errorf("Frostfire Breath goes to its owner's discard pile after resolving (FR-MNV-001)")
 	}
 }
@@ -153,68 +155,68 @@ func TestCard_FrostfireBreath_SurvivorDrawsNothing(t *testing.T) {
 func TestCard_FrostfireBreath_EarlierDamageCountsTowardTheKill(t *testing.T) {
 	// Covers: FR-LAY-002
 	s, m, top := fbScene(t)
-	u := exhausted(s.put(1, ZoneMainTheater, unit("Wounded", 1, 3, ability.Keywords{})))
+	u := Exhausted(s.Put(1, ZoneMainTheater, Unit("Wounded", 1, 3, ability.Keywords{})))
 	u.Damage = 1
 	hand, deck, _ := fbEnact(s, m)
-	if s.alive(u) || !inDiscardPile(s.g.Players[1], u.Inst) {
+	if s.Alive(u) || !InDiscardPile(s.G.Players[1], u.Inst) {
 		t.Errorf("1 earlier damage plus 2 meets Health 3: the unit is destroyed after resolution (FR-LAY-002)")
 	}
-	wantDrew(t, s, top, hand, deck, true)
+	WantDrew(t, s, top, hand, deck, true)
 }
 
 func TestCard_FrostfireBreath_ArmorAbsorbsSoNothingIsDrawn(t *testing.T) {
 	// Covers: FR-REP-004, FR-LAY-002
 	s, m, top := fbScene(t)
-	u := exhausted(s.put(1, ZoneMainTheater, unit("Armored", 1, 2, ability.Keywords{})))
+	u := Exhausted(s.Put(1, ZoneMainTheater, Unit("Armored", 1, 2, ability.Keywords{})))
 	u.Armor = 1
 	hand, deck, _ := fbEnact(s, m)
-	if !s.alive(u) {
+	if !s.Alive(u) {
 		t.Errorf("Armor absorbs one of the 2 damage, so a Health 2 unit survives (FR-REP-004 Stage 4)")
 	}
-	s.wantDamage(u, 1)
+	s.WantDamage(u, 1)
 	if u.Armor != 0 {
 		t.Errorf("the Armor is used up absorbing the damage: %d left (FR-REP-004 Stage 4)", u.Armor)
 	}
-	wantDrew(t, s, top, hand, deck, false)
+	WantDrew(t, s, top, hand, deck, false)
 }
 
 func TestCard_FrostfireBreath_RedirectedDamageDrawsNothing(t *testing.T) {
 	// Covers: FR-REP-004, FR-LAY-002
 	s, m, top := fbScene(t)
-	u := exhausted(s.put(1, ZoneMainTheater, unit("Chosen", 1, 1, ability.Keywords{})))
-	red := s.put(1, ZoneMainTheater, redirector("Cloud", 2, ability.Keywords{}))
+	u := Exhausted(s.Put(1, ZoneMainTheater, Unit("Chosen", 1, 1, ability.Keywords{})))
+	red := s.Put(1, ZoneMainTheater, Redirector("Cloud", 2, ability.Keywords{}))
 	hand, deck, _ := fbEnact(s, m)
-	s.wantDamage(u, 0)
-	if !s.alive(u) {
+	s.WantDamage(u, 0)
+	if !s.Alive(u) {
 		t.Errorf("the chosen unit takes no damage, so it survives (FR-REP-004 Stage 1)")
 	}
-	if s.alive(red) {
+	if s.Alive(red) {
 		t.Errorf("the redirector took the lethal 2 damage and is destroyed after resolution (FR-REP-004 Stage 1)")
 	}
-	wantDrew(t, s, top, hand, deck, false)
+	WantDrew(t, s, top, hand, deck, false)
 }
 
 func TestCard_FrostfireBreath_TargetReadiedBeforeResolutionIsSkipped(t *testing.T) {
 	// Covers: FR-TGT-003, SVY-R57
 	s, m, top := fbScene(t)
-	u := exhausted(s.put(1, ZoneMainTheater, unit("Chosen", 1, 2, ability.Keywords{})))
-	r := &recorder{}
-	r.onEvent = func(e Event) {
+	u := Exhausted(s.Put(1, ZoneMainTheater, Unit("Chosen", 1, 2, ability.Keywords{})))
+	r := &Recorder{}
+	r.OnEvent = func(e Event) {
 		if e.Kind == EventPlace && e.Card == fbName {
 			u.Exhausted = false
 		}
 	}
-	s.fx.SetObserver(r)
+	s.Fx.SetObserver(r)
 	hand, deck, from := fbEnact(s, m)
 	if u.Exhausted {
 		t.Fatalf("setup: the chosen unit should have been readied at the Maneuver's placement")
 	}
-	s.wantDamage(u, 0)
-	if n := len(effectEvents(s.g, from, EventDamage)); n != 0 {
+	s.WantDamage(u, 0)
+	if n := len(EffectEvents(s.G, from, EventDamage)); n != 0 {
 		t.Errorf("a target that no longer meets the criterion is skipped: %d damage events, want 0 (FR-TGT-003)", n)
 	}
-	wantDrew(t, s, top, hand, deck, false)
-	if !inDiscardPile(s.g.Players[0], m) {
+	WantDrew(t, s, top, hand, deck, false)
+	if !InDiscardPile(s.G.Players[0], m) {
 		t.Errorf("Frostfire Breath goes to its owner's discard pile after resolving (FR-MNV-001)")
 	}
 }
@@ -222,17 +224,17 @@ func TestCard_FrostfireBreath_TargetReadiedBeforeResolutionIsSkipped(t *testing.
 func TestCard_FrostfireBreath_TargetGoneDoesNothing(t *testing.T) {
 	// Covers: FR-TGT-003
 	s, m, top := fbScene(t)
-	u := exhausted(s.put(1, ZoneMainTheater, unit("Chosen", 1, 2, ability.Keywords{})))
-	s.atPlace(func(e Event) bool { return e.Card == fbName }, func() { stormKill(s, u) })
+	u := Exhausted(s.Put(1, ZoneMainTheater, Unit("Chosen", 1, 2, ability.Keywords{})))
+	s.AtPlace(func(e Event) bool { return e.Card == fbName }, func() { StormKill(s, u) })
 	hand, deck, from := fbEnact(s, m)
-	if s.alive(u) {
+	if s.Alive(u) {
 		t.Fatalf("setup: the chosen unit should have left the battlefield at the Maneuver's placement")
 	}
-	if n := len(effectEvents(s.g, from, EventDamage)); n != 0 {
+	if n := len(EffectEvents(s.G, from, EventDamage)); n != 0 {
 		t.Errorf("a target that is gone is skipped: %d damage events, want 0 (FR-TGT-003)", n)
 	}
-	wantDrew(t, s, top, hand, deck, false)
-	if !inDiscardPile(s.g.Players[0], m) {
+	WantDrew(t, s, top, hand, deck, false)
+	if !InDiscardPile(s.G.Players[0], m) {
 		t.Errorf("Frostfire Breath goes to its owner's discard pile after resolving (FR-MNV-001)")
 	}
 }
@@ -240,17 +242,17 @@ func TestCard_FrostfireBreath_TargetGoneDoesNothing(t *testing.T) {
 func TestCard_FrostfireBreath_PaysZeroRequisitionAndTwoTactics(t *testing.T) {
 	// Covers: FR-MNV-001
 	s, m, _ := fbScene(t)
-	exhausted(s.put(1, ZoneMainTheater, unit("Victim", 1, 5, ability.Keywords{})))
-	s.setPool(0, 5, 1)
-	if offersEnact(s.g, m) {
+	Exhausted(s.Put(1, ZoneMainTheater, Unit("Victim", 1, 5, ability.Keywords{})))
+	s.SetPool(0, 5, 1)
+	if OffersEnact(s.G, m) {
 		t.Errorf("the Maneuver costs 2 Tactics: with R5 T1 the Enact is not offered (FR-MNV-001)")
 	}
-	s.setPool(0, 0, 2)
-	if !offersEnact(s.g, m) {
+	s.SetPool(0, 0, 2)
+	if !OffersEnact(s.G, m) {
 		t.Fatalf("with R0 T2 the Enact is offered (FR-MNV-001)")
 	}
-	s.do(enactAction(m))
-	if p := s.g.Players[0]; p.Req != 0 || p.Tac != 0 {
+	s.Do(EnactAction(m))
+	if p := s.G.Players[0]; p.Req != 0 || p.Tac != 0 {
 		t.Errorf("the pool is empty after paying R0 T2: R%d T%d (FR-MNV-001)", p.Req, p.Tac)
 	}
 }

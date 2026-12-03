@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -18,38 +20,38 @@ import (
 // sides is the board of the side-change scenes: player 0's attacker (power 3)
 // attacks Defender (power 2).
 type sides struct {
-	s        *scene
+	s        *Scene
 	att, def *Asset
 }
 
 func newSides(t *testing.T) *sides {
 	t.Helper()
-	s := newScene(t)
+	s := NewScene(t)
 	b := &sides{s: s}
-	b.att = s.put(0, ZoneMainTheater, striker("Attacker", 3, 9, ability.Keywords{}, mayDraw()))
-	b.def = s.put(1, ZoneMainTheater, unit("Defender", 2, 9, ability.Keywords{}))
+	b.att = s.Put(0, ZoneMainTheater, Striker("Attacker", 3, 9, ability.Keywords{}, MayDraw()))
+	b.def = s.Put(1, ZoneMainTheater, Unit("Defender", 2, 9, ability.Keywords{}))
 	return b
 }
 
-func (b *sides) attack() { b.s.do(b.s.attack(b.att, b.def)) }
+func (b *sides) attack() { b.s.Do(b.s.Attack(b.att, b.def)) }
 
 func (b *sides) wantFizzle() {
-	b.s.t.Helper()
-	if !b.s.alive(b.att) || !b.s.alive(b.def) {
-		b.s.t.Fatalf("no combatant should have been destroyed")
+	b.s.T.Helper()
+	if !b.s.Alive(b.att) || !b.s.Alive(b.def) {
+		b.s.T.Fatalf("no combatant should have been destroyed")
 	}
 	if b.att.Damage != 0 {
-		b.s.t.Errorf("the attack fizzles, so there is no retaliation damage to the attacker (FR-CBT-002 SVY-R8): attacker damage %d", b.att.Damage)
+		b.s.T.Errorf("the attack fizzles, so there is no retaliation damage to the attacker (FR-CBT-002 SVY-R8): attacker damage %d", b.att.Damage)
 	}
 	if b.def.Damage != 0 {
-		b.s.t.Errorf("the attack fizzles, so there is no combat damage to the defender (FR-CBT-002 SVY-R8): defender damage %d", b.def.Damage)
+		b.s.T.Errorf("the attack fizzles, so there is no combat damage to the defender (FR-CBT-002 SVY-R8): defender damage %d", b.def.Damage)
 	}
 }
 
 // Covers: FR-TGT-003
 func TestFR_CBT_002_DefenderChangesSidesFizzles(t *testing.T) {
 	b := newSides(t)
-	b.s.midStack(func() { b.def.Controller = 0 }, nil)
+	b.s.MidStack(func() { b.def.Controller = 0 }, nil)
 	b.attack()
 	b.wantFizzle()
 }
@@ -57,7 +59,7 @@ func TestFR_CBT_002_DefenderChangesSidesFizzles(t *testing.T) {
 // Covers: FR-TGT-003
 func TestFR_CBT_002_AttackerChangesSidesFizzles(t *testing.T) {
 	b := newSides(t)
-	b.s.midStack(func() { b.att.Controller = 1 }, nil)
+	b.s.MidStack(func() { b.att.Controller = 1 }, nil)
 	b.attack()
 	b.wantFizzle()
 }
@@ -68,11 +70,11 @@ func TestFR_TGT_003_TargetThatGainsWardBeforeResolutionIsIllegal(t *testing.T) {
 	// Hero has two Step 2 triggers: "deal 3 damage to chosen opposing unit"
 	// (target chosen as it is placed) and a "you may" whose answer grants Ward.
 	// Covers: FR-KWD-002h
-	s := newScene(t)
-	hit := attackTrig(false, []ability.Target{tgt(ability.AllegianceOpposing, ability.KindUnit, false)}, dmgTo(3, 0))
-	hero := s.put(0, ZoneMainTheater, striker("Hero", 0, 9, ability.Keywords{}, hit, mayDraw()))
-	dummy := s.put(1, ZoneMainTheater, unit("Dummy", 0, 9, ability.Keywords{}))
-	victim := s.put(1, ZoneMainTheater, unit("Victim", 0, 9, ability.Keywords{}))
+	s := NewScene(t)
+	hit := AttackTrig(false, []ability.Target{Tgt(ability.AllegianceOpposing, ability.KindUnit, false)}, DmgTo(3, 0))
+	hero := s.Put(0, ZoneMainTheater, Striker("Hero", 0, 9, ability.Keywords{}, hit, MayDraw()))
+	dummy := s.Put(1, ZoneMainTheater, Unit("Dummy", 0, 9, ability.Keywords{}))
+	victim := s.Put(1, ZoneMainTheater, Unit("Victim", 0, 9, ability.Keywords{}))
 	picked := false
 	grantAfterPick := func() {
 		if !picked {
@@ -80,27 +82,27 @@ func TestFR_TGT_003_TargetThatGainsWardBeforeResolutionIsIllegal(t *testing.T) {
 		}
 		victim.Inst.Card.Keywords.Ward = true
 	}
-	s.midStack(grantAfterPick, victim)
-	inner := s.fx.Chooser(0)
-	s.fx.SetChooser(0, func(g *Game, d Decision) Answer {
+	s.MidStack(grantAfterPick, victim)
+	inner := s.Fx.Chooser(0)
+	s.Fx.SetChooser(0, func(g *Game, d Decision) Answer {
 		if d.Kind == DecideTarget {
 			picked = true
 		}
 		return inner(g, d)
 	})
-	s.do(s.attack(hero, dummy))
-	s.wantDamage(victim, 0)
+	s.Do(s.Attack(hero, dummy))
+	s.WantDamage(victim, 0)
 }
 
 // Both combatants change sides: they are still opposing assets, so the defender
 // check passes and the attack resolves for the attacker's current controller.
 // Covers: FR-TGT-003
 func TestFR_CBT_002_CombatantsSwapSidesStillResolves(t *testing.T) {
-	s := newScene(t)
-	att := s.put(0, ZoneMainTheater, striker("Hero", 3, 9, ability.Keywords{}, mayDraw()))
-	def := s.put(1, ZoneMainTheater, unit("Defender", 2, 9, ability.Keywords{}))
-	s.midStack(func() { att.Controller, def.Controller = 1, 0 }, nil)
-	s.do(s.attack(att, def))
-	s.wantDamage(def, 3) // the defender is still an opposing asset of the attacker's current controller
-	s.wantDamage(att, 2)
+	s := NewScene(t)
+	att := s.Put(0, ZoneMainTheater, Striker("Hero", 3, 9, ability.Keywords{}, MayDraw()))
+	def := s.Put(1, ZoneMainTheater, Unit("Defender", 2, 9, ability.Keywords{}))
+	s.MidStack(func() { att.Controller, def.Controller = 1, 0 }, nil)
+	s.Do(s.Attack(att, def))
+	s.WantDamage(def, 3) // the defender is still an opposing asset of the attacker's current controller
+	s.WantDamage(att, 2)
 }

@@ -1,7 +1,9 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
 	"animus-mundi/pkg/engine/ability"
+	. "animus-mundi/pkg/engine/enginetest"
 	"testing"
 )
 
@@ -15,69 +17,69 @@ import (
 
 // Covers: FR-KWD-002e, FR-LAY-001, SVY-R18
 func TestCard_AncestralMonument_OtherAlliedAssetsInItsZoneWhileCornered(t *testing.T) {
-	s := newScene(t)
-	mon := s.put(0, ZoneMainTheater, s.card("Ancestral Monument"))
-	u := s.put(0, ZoneMainTheater, unit("U", 2, 5, ability.Keywords{}))
-	st := s.put(0, ZoneMainTheater, structure("St", 0, 5, ability.Keywords{}))
-	r := s.put(0, ZoneReserves, unit("R", 2, 5, ability.Keywords{}))
-	foes := s.foes(3)
+	s := NewScene(t)
+	mon := s.Put(0, ZoneMainTheater, s.Card("Ancestral Monument"))
+	u := s.Put(0, ZoneMainTheater, Unit("U", 2, 5, ability.Keywords{}))
+	st := s.Put(0, ZoneMainTheater, Structure("St", 0, 5, ability.Keywords{}))
+	r := s.Put(0, ZoneReserves, Unit("R", 2, 5, ability.Keywords{}))
+	foes := s.Foes(3)
 
-	s.wantResistant(u, 0, "3 against 3 is not Cornered, so the grant is not active")
-	s.wantResistant(st, 0, "3 against 3 is not Cornered, so the grant is not active")
+	s.WantResistant(u, 0, "3 against 3 is not Cornered, so the grant is not active")
+	s.WantResistant(st, 0, "3 against 3 is not Cornered, so the grant is not active")
 
-	extra := s.put(1, ZoneMainTheater, unit("Extra Foe", 0, 5, ability.Keywords{}))
-	s.wantResistant(u, 1, "3 against 4: Cornered, an other allied unit in the zone has Resistant 1")
-	s.wantResistant(st, 1, "3 against 4: Cornered, an other allied structure in the zone has Resistant 1")
-	s.wantResistant(r, 0, "an allied unit in another zone is not matched")
-	s.wantResistant(mon, 0, "Other: the Monument does not grant itself")
+	extra := s.Put(1, ZoneMainTheater, Unit("Extra Foe", 0, 5, ability.Keywords{}))
+	s.WantResistant(u, 1, "3 against 4: Cornered, an other allied unit in the zone has Resistant 1")
+	s.WantResistant(st, 1, "3 against 4: Cornered, an other allied structure in the zone has Resistant 1")
+	s.WantResistant(r, 0, "an allied unit in another zone is not matched")
+	s.WantResistant(mon, 0, "Other: the Monument does not grant itself")
 	for _, f := range append(foes, extra) {
-		s.wantResistant(f, 0, "a foe is not allied")
+		s.WantResistant(f, 0, "a foe is not allied")
 	}
-	s.wantPower(mon, 0, "the grant adds no power to the Monument")
-	s.wantPower(u, 2, "the grant adds no power")
+	s.WantPower(mon, 0, "the grant adds no power to the Monument")
+	s.WantPower(u, 2, "the grant adds no power")
 
-	s.moveTo(extra, ZoneReserves)
-	s.wantResistant(u, 0, "3 against 3: no longer Cornered, so the grant ends")
-	s.wantResistant(st, 0, "3 against 3: no longer Cornered, so the grant ends")
-	s.wantPower(mon, 0, "the grant adds no power")
-	s.wantPower(u, 2, "the grant adds no power")
+	s.MoveTo(extra, ZoneReserves)
+	s.WantResistant(u, 0, "3 against 3: no longer Cornered, so the grant ends")
+	s.WantResistant(st, 0, "3 against 3: no longer Cornered, so the grant ends")
+	s.WantPower(mon, 0, "the grant adds no power")
+	s.WantPower(u, 2, "the grant adds no power")
 }
 
 // Covers: FR-REP-004, FR-KWD-002b, FR-KWD-002e
 func TestCard_AncestralMonument_AddsToPrintedResistant(t *testing.T) {
-	s := newScene(t)
-	s.put(0, ZoneMainTheater, s.card("Ancestral Monument"))
-	a := s.put(0, ZoneMainTheater, unit("Armored", 2, 5, ability.Keywords{Resistant: 2}))
-	s.foes(3)
-	s.wantResistant(a, 3, "Cornered (2 against 3): printed Resistant 2 plus the granted 1")
+	s := NewScene(t)
+	s.Put(0, ZoneMainTheater, s.Card("Ancestral Monument"))
+	a := s.Put(0, ZoneMainTheater, Unit("Armored", 2, 5, ability.Keywords{Resistant: 2}))
+	s.Foes(3)
+	s.WantResistant(a, 3, "Cornered (2 against 3): printed Resistant 2 plus the granted 1")
 }
 
 // Covers: SVY-R44
 func TestCard_AncestralMonument_FollowsItsZone(t *testing.T) {
-	s := newScene(t)
-	mon := s.put(0, ZoneMainTheater, s.card("Ancestral Monument"))
-	u := s.put(0, ZoneMainTheater, unit("U", 2, 5, ability.Keywords{}))
-	r := s.put(0, ZoneReserves, unit("R", 2, 5, ability.Keywords{}))
-	s.foes(3)
-	s.wantResistant(u, 1, "Cornered (2 against 3), same zone as the Monument")
-	s.wantResistant(r, 0, "Reserves is not the Monument's zone")
-	s.moveTo(mon, ZoneReserves)
-	s.wantResistant(r, 1, "still Cornered (1 against 3); the Monument is now in Reserves, so R matches")
-	s.wantResistant(u, 0, "the Monument left the Main Theater, so U no longer matches")
+	s := NewScene(t)
+	mon := s.Put(0, ZoneMainTheater, s.Card("Ancestral Monument"))
+	u := s.Put(0, ZoneMainTheater, Unit("U", 2, 5, ability.Keywords{}))
+	r := s.Put(0, ZoneReserves, Unit("R", 2, 5, ability.Keywords{}))
+	s.Foes(3)
+	s.WantResistant(u, 1, "Cornered (2 against 3), same zone as the Monument")
+	s.WantResistant(r, 0, "Reserves is not the Monument's zone")
+	s.MoveTo(mon, ZoneReserves)
+	s.WantResistant(r, 1, "still Cornered (1 against 3); the Monument is now in Reserves, so R matches")
+	s.WantResistant(u, 0, "the Monument left the Main Theater, so U no longer matches")
 }
 
 // Covers: FR-KWD-002b, FR-REP-004, FR-LAY-003, FR-KWD-002e
 func TestCard_AncestralMonument_CorneredUnitTakesOneLess(t *testing.T) {
 	run := func(t *testing.T, extraAttackers int, want int) {
-		s := newScene(t)
-		s.put(1, ZoneMainTheater, s.card("Ancestral Monument"))
-		d := s.put(1, ZoneMainTheater, unit("D", 0, 5, ability.Keywords{}))
-		att := s.put(0, ZoneMainTheater, unit("Attacker", 3, 5, ability.Keywords{}))
+		s := NewScene(t)
+		s.Put(1, ZoneMainTheater, s.Card("Ancestral Monument"))
+		d := s.Put(1, ZoneMainTheater, Unit("D", 0, 5, ability.Keywords{}))
+		att := s.Put(0, ZoneMainTheater, Unit("Attacker", 3, 5, ability.Keywords{}))
 		for i := 0; i < extraAttackers; i++ {
-			s.put(0, ZoneMainTheater, unit("Ally", 0, 5, ability.Keywords{}))
+			s.Put(0, ZoneMainTheater, Unit("Ally", 0, 5, ability.Keywords{}))
 		}
-		s.do(s.attack(att, d))
-		s.wantDamage(d, want)
+		s.Do(s.Attack(att, d))
+		s.WantDamage(d, want)
 	}
 	t.Run("cornered", func(t *testing.T) {
 		run(t, 2, 2) // 3 against 2: player 1 Cornered, Resistant 1 reduces 3 to 2

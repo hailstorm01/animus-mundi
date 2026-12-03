@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -16,34 +18,34 @@ import (
 
 func TestFR_TGT_001_MoveLocksMainTheater(t *testing.T) {
 	// Covers: SVY-R45
-	s := newScene(t)
-	w := s.put(0, ZoneReserves, moveWatcher("Watcher"))
-	s.fx.Move(w, ZoneMainTheater)
+	s := NewScene(t)
+	w := s.Put(0, ZoneReserves, MoveWatcher("Watcher"))
+	s.Fx.Move(w, ZoneMainTheater)
 	items := flushedItems(s)
 	if len(items) != 1 {
 		t.Fatalf("expected the move trigger placed once, got %d items", len(items))
 	}
-	wantLocked(t, items[0], ZoneMainTheater, 0, "a move to the Main Theater locks the Main Theater (SVY-R45)")
+	WantLocked(t, items[0], ZoneMainTheater, 0, "a move to the Main Theater locks the Main Theater (SVY-R45)")
 }
 
 func TestFR_TGT_001_MoveLocksOwnReserves(t *testing.T) {
 	// Covers: SVY-R45, FR-ZON-001
-	s := newScene(t)
-	w := s.put(1, ZoneMainTheater, moveWatcher("Watcher"))
-	s.fx.Move(w, ZoneReserves)
+	s := NewScene(t)
+	w := s.Put(1, ZoneMainTheater, MoveWatcher("Watcher"))
+	s.Fx.Move(w, ZoneReserves)
 	items := flushedItems(s)
 	if len(items) != 1 {
 		t.Fatalf("expected the move trigger placed once, got %d items", len(items))
 	}
-	wantLocked(t, items[0], ZoneReserves, 1, "a move to Reserves locks that player's own Reserves (SVY-R45, FR-ZON-001)")
+	WantLocked(t, items[0], ZoneReserves, 1, "a move to Reserves locks that player's own Reserves (SVY-R45, FR-ZON-001)")
 }
 
 func TestFR_TGT_001_EachMoveLocksItsDestination(t *testing.T) {
 	// Covers: SVY-R45
-	s := newScene(t)
-	w := s.put(0, ZoneReserves, moveWatcher("Watcher"))
-	s.fx.Move(w, ZoneMainTheater)
-	s.fx.Move(w, ZoneReserves)
+	s := NewScene(t)
+	w := s.Put(0, ZoneReserves, MoveWatcher("Watcher"))
+	s.Fx.Move(w, ZoneMainTheater)
+	s.Fx.Move(w, ZoneReserves)
 	items := flushedItems(s)
 	if len(items) != 2 {
 		t.Fatalf("expected one trigger per move, got %d items", len(items))
@@ -71,34 +73,34 @@ func TestFR_TGT_001_EachMoveLocksItsDestination(t *testing.T) {
 func TestFR_TGT_001_LockedZoneOutlivesSource(t *testing.T) {
 	// Covers: SVY-R45, FR-ZON-004
 	t.Run("source leaves before the flush", func(t *testing.T) {
-		s := newScene(t)
-		w := s.put(0, ZoneReserves, moveWatcher("Watcher"))
-		s.fx.Move(w, ZoneMainTheater)
-		s.g.leaveBattlefield(w, s.g.effectiveState(w))
+		s := NewScene(t)
+		w := s.Put(0, ZoneReserves, MoveWatcher("Watcher"))
+		s.Fx.Move(w, ZoneMainTheater)
+		s.G.LeaveBattlefield(w, s.G.EffectiveState(w))
 		items := flushedItems(s)
 		if len(items) != 1 {
 			t.Fatalf("a trigger whose source left before the flush is still placed, got %d items", len(items))
 		}
-		wantLocked(t, items[0], ZoneMainTheater, 0, "the zone is fixed by the move, not read from the departed source (SVY-R45, FR-ZON-004)")
+		WantLocked(t, items[0], ZoneMainTheater, 0, "the zone is fixed by the move, not read from the departed source (SVY-R45, FR-ZON-004)")
 	})
 	t.Run("source moves again after the flush", func(t *testing.T) {
-		s := newScene(t)
-		w := s.put(0, ZoneReserves, moveWatcher("Watcher"))
-		s.fx.Move(w, ZoneMainTheater)
+		s := NewScene(t)
+		w := s.Put(0, ZoneReserves, MoveWatcher("Watcher"))
+		s.Fx.Move(w, ZoneMainTheater)
 		items := flushedItems(s)
 		if len(items) != 1 {
 			t.Fatalf("expected the move trigger placed once, got %d items", len(items))
 		}
-		s.moveTo(w, ZoneReserves)
-		wantLocked(t, items[0], ZoneMainTheater, 0, "a later move of the source never changes a locked zone (SVY-R45)")
+		s.MoveTo(w, ZoneReserves)
+		WantLocked(t, items[0], ZoneMainTheater, 0, "a later move of the source never changes a locked zone (SVY-R45)")
 	})
 }
 
 func TestFR_TGT_001_NoLockWithoutMove(t *testing.T) {
-	s := newScene(t)
-	c := striker("Deployer", 1, 5, ability.Keywords{}, ability.Trigger{Hook: ability.HookDeploy, Effect: ability.Effect{Steps: []ability.Step{scratchN(1)}}})
-	inst := &Instance{ID: s.fx.NewID(), Card: c, Owner: 0}
-	s.g.deployCard(inst, 0, ZoneMainTheater)
+	s := NewScene(t)
+	c := Striker("Deployer", 1, 5, ability.Keywords{}, ability.Trigger{Hook: ability.HookDeploy, Effect: ability.Effect{Steps: []ability.Step{ScratchN(1)}}})
+	inst := &Instance{ID: s.Fx.NewID(), Card: c, Owner: 0}
+	s.G.DeployCard(inst, 0, ZoneMainTheater)
 	items := flushedItems(s)
 	if len(items) != 1 {
 		t.Fatalf("expected the deploy trigger placed once, got %d items", len(items))

@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"fmt"
 	"strings"
 	"testing"
@@ -12,26 +14,26 @@ import (
 // it acts on. Cards are synthetic. Player 0 is the active player.
 
 func TestEffectEvents_HealLogsTheDamageRemoved(t *testing.T) {
-	s := newScene(t)
-	src := s.effectSource(onAlliedKinds(ability.OpHeal, 2, ability.KindStructure))
-	hurt, scratched, whole := s.wall(), s.wall(), s.wall()
+	s := NewScene(t)
+	src := s.EffectSource(OnAlliedKinds(ability.OpHeal, 2, ability.KindStructure))
+	hurt, scratched, whole := s.Wall(), s.Wall(), s.Wall()
 	hurt.Damage, scratched.Damage = 3, 1
-	from := len(s.g.Log)
-	s.do(activate(src, 0))
-	wantAssetEvents(t, effectEvents(s.g, from, EventHeal), []*Asset{hurt, scratched, whole}, []int{2, 1, 0}, "%s heals %d")
+	from := len(s.G.Log)
+	s.Do(Activate(src, 0))
+	WantAssetEvents(t, EffectEvents(s.G, from, EventHeal), []*Asset{hurt, scratched, whole}, []int{2, 1, 0}, "%s heals %d")
 	if hurt.Damage != 1 || scratched.Damage != 0 || whole.Damage != 0 {
 		t.Errorf("damage %d, %d, %d after Heal 2, want 1, 0, 0", hurt.Damage, scratched.Damage, whole.Damage)
 	}
 }
 
 func TestEffectEvents_ArmorLogsTheArmorAdded(t *testing.T) {
-	s := newScene(t)
-	src := s.effectSource(onAlliedKinds(ability.OpAddArmor, 2, ability.KindStructure))
-	bare, plated := s.wall(), s.wall()
+	s := NewScene(t)
+	src := s.EffectSource(OnAlliedKinds(ability.OpAddArmor, 2, ability.KindStructure))
+	bare, plated := s.Wall(), s.Wall()
 	plated.Armor = 3
-	from := len(s.g.Log)
-	s.do(activate(src, 0))
-	wantAssetEvents(t, effectEvents(s.g, from, EventArmor), []*Asset{bare, plated}, []int{2, 2}, "%s gains %d Armor")
+	from := len(s.G.Log)
+	s.Do(Activate(src, 0))
+	WantAssetEvents(t, EffectEvents(s.G, from, EventArmor), []*Asset{bare, plated}, []int{2, 2}, "%s gains %d Armor")
 	if bare.Armor != 2 || plated.Armor != 5 {
 		t.Errorf("Armor %d, %d, want 2, 5", bare.Armor, plated.Armor)
 	}
@@ -40,12 +42,12 @@ func TestEffectEvents_ArmorLogsTheArmorAdded(t *testing.T) {
 func TestEffectEvents_PowerLogsThePowerChange(t *testing.T) {
 	for _, n := range []int{2, -1} {
 		t.Run(fmt.Sprintf("%+d", n), func(t *testing.T) {
-			s := newScene(t)
-			src := s.effectSource(onAlliedKinds(ability.OpModifyStat, n, ability.KindStructure))
-			a, b := s.wall(), s.wall()
-			from := len(s.g.Log)
-			s.do(activate(src, 0))
-			wantAssetEvents(t, effectEvents(s.g, from, EventPower), []*Asset{a, b}, []int{n, n}, "%s gets %+d power until end of turn")
+			s := NewScene(t)
+			src := s.EffectSource(OnAlliedKinds(ability.OpModifyStat, n, ability.KindStructure))
+			a, b := s.Wall(), s.Wall()
+			from := len(s.G.Log)
+			s.Do(Activate(src, 0))
+			WantAssetEvents(t, EffectEvents(s.G, from, EventPower), []*Asset{a, b}, []int{n, n}, "%s gets %+d power until end of turn")
 			if a.TempPower() != n || b.TempPower() != n {
 				t.Errorf("TempPower %d, %d, want %d", a.TempPower(), b.TempPower(), n)
 			}
@@ -63,13 +65,13 @@ func TestEffectEvents_FaceDownAssetStaysHidden(t *testing.T) {
 		{ability.OpModifyStat, EventPower},
 	} {
 		t.Run(c.kind, func(t *testing.T) {
-			s := newScene(t)
-			src := s.effectSource(onAlliedKinds(c.op, 1, ability.KindUnit))
-			fd := s.putScratch(0)
-			from := len(s.g.Log)
-			s.do(activate(src, 0))
+			s := NewScene(t)
+			src := s.EffectSource(OnAlliedKinds(c.op, 1, ability.KindUnit))
+			fd := s.PutScratch(0)
+			from := len(s.G.Log)
+			s.Do(Activate(src, 0))
 			found := false
-			for _, e := range effectEvents(s.g, from, c.kind) {
+			for _, e := range EffectEvents(s.G, from, c.kind) {
 				if e.Target != fd.ID {
 					continue
 				}
@@ -96,21 +98,21 @@ func TestEffectEvents_CardMoveNamesTheCardWhileItIsPublic(t *testing.T) {
 		{ability.OpPutOnDeck, ZoneDeck, "Relic is put into its owner's deck"},
 	} {
 		t.Run(c.zone.String(), func(t *testing.T) {
-			s := newScene(t)
-			inst := s.inDiscard(0, unit("Relic", 1, 1, ability.Keywords{}))[0]
-			a := s.put(0, ZoneMainTheater, actUnit("Recaller", nil, ability.Activated{
-				Effect: ability.Effect{Targets: []ability.Target{pile}, Steps: []ability.Step{ptStep(c.op, 0)}},
+			s := NewScene(t)
+			inst := s.InDiscard(0, Unit("Relic", 1, 1, ability.Keywords{}))[0]
+			a := s.Put(0, ZoneMainTheater, ActUnit("Recaller", nil, ability.Activated{
+				Effect: ability.Effect{Targets: []ability.Target{pile}, Steps: []ability.Step{PtStep(c.op, 0)}},
 			}))
-			s.script(0, Answer{Picks: []int{0}})
+			s.Script(0, Answer{Picks: []int{0}})
 			inPileAtEvent := false
-			s.fx.SetObserver(&recorder{onEvent: func(e Event) {
+			s.Fx.SetObserver(&Recorder{OnEvent: func(e Event) {
 				if e.Kind == EventCardMove {
-					inPileAtEvent = inDiscardPile(s.g.Players[0], inst)
+					inPileAtEvent = InDiscardPile(s.G.Players[0], inst)
 				}
 			}})
-			from := len(s.g.Log)
-			s.do(activate(a, 0))
-			got := effectEvents(s.g, from, EventCardMove)
+			from := len(s.G.Log)
+			s.Do(Activate(a, 0))
+			got := EffectEvents(s.G, from, EventCardMove)
 			if len(got) != 1 {
 				t.Fatalf("%d card-move events, want 1: %+v", len(got), got)
 			}
@@ -121,7 +123,7 @@ func TestEffectEvents_CardMoveNamesTheCardWhileItIsPublic(t *testing.T) {
 			if !inPileAtEvent {
 				t.Errorf("the event was logged after the card left the discard pile")
 			}
-			if inDiscardPile(s.g.Players[0], inst) {
+			if InDiscardPile(s.G.Players[0], inst) {
 				t.Errorf("the card is still in the discard pile")
 			}
 		})
@@ -132,17 +134,17 @@ func TestEffectEvents_CardMoveNamesTheCardWhileItIsPublic(t *testing.T) {
 // step doesn't move it again, doesn't count it and logs nothing, so a later move
 // never names a card that went into a hand.
 func TestEffectEvents_CardNoLongerInTheDiscardPileLogsNothing(t *testing.T) {
-	s := newScene(t)
-	inst := s.give(0, unit("Relic", 1, 1, ability.Keywords{}))
-	r := &resolution{it: &StackItem{Controller: 0}, cards: [][]*Instance{{inst}}}
-	from := len(s.g.Log)
-	if n := s.g.runStep(r, ptStep(ability.OpPutOnDeck, 0)); n != 0 {
+	s := NewScene(t)
+	inst := s.Give(0, Unit("Relic", 1, 1, ability.Keywords{}))
+	r := NewResolution(&StackItem{Controller: 0}, [][]*Instance{{inst}})
+	from := len(s.G.Log)
+	if n := s.G.RunStep(r, PtStep(ability.OpPutOnDeck, 0)); n != 0 {
 		t.Errorf("the step did %d things, want 0", n)
 	}
-	if !inHand(s.g.Players[0], inst) {
+	if !InHand(s.G.Players[0], inst) {
 		t.Errorf("the card left the hand")
 	}
-	if got := effectEvents(s.g, from, EventCardMove); len(got) != 0 {
+	if got := EffectEvents(s.G, from, EventCardMove); len(got) != 0 {
 		t.Errorf("card-move events %+v, want none", got)
 	}
 }

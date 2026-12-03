@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -47,74 +49,74 @@ func dvScratchCompanies(p *Player) int {
 }
 
 // dvEnact gives player 0 a free Maneuver with e and enacts it.
-func dvEnact(s *scene, e ability.Effect) *Instance {
-	m := s.give(0, maneuver("Total War", 0, 0, e))
-	s.do(enactAction(m))
+func dvEnact(s *Scene, e ability.Effect) *Instance {
+	m := s.Give(0, Maneuver("Total War", 0, 0, e))
+	s.Do(EnactAction(m))
 	return m
 }
 
 func TestFR_MOD_001_DiscardHandSizeDiscardsTheWholeHandUnasked(t *testing.T) {
 	// Covers: FR-MOD-001
-	s := newScene(t)
-	hand := s.handOf(0, 3)
-	foeHand := len(s.g.Players[1].Hand)
-	s.script(0)
-	s.script(1)
-	dvEnact(s, steps(dvDiscardHand()))
-	p := s.g.Players[0]
+	s := NewScene(t)
+	hand := s.HandOf(0, 3)
+	foeHand := len(s.G.Players[1].Hand)
+	s.Script(0)
+	s.Script(1)
+	dvEnact(s, Steps(dvDiscardHand()))
+	p := s.G.Players[0]
 	if len(p.Hand) != 0 {
 		t.Errorf("discarding the hand empties it: %d cards left (FR-MOD-001)", len(p.Hand))
 	}
 	for i, c := range hand {
-		if !inDiscardPile(p, c) {
+		if !InDiscardPile(p, c) {
 			t.Errorf("hand card %d is in its owner's discard pile (FR-MOD-001)", i)
 		}
 	}
-	if n := len(askedKind(s, 0, DecideHand)); n != 0 {
+	if n := len(AskedKind(s, 0, DecideHand)); n != 0 {
 		t.Errorf("a hand of exactly the number asked is discarded without asking: %d hand decisions (FR-MOD-001)", n)
 	}
-	if len(s.g.Players[1].Hand) != foeHand {
-		t.Errorf("the opponent's hand is unchanged: %d -> %d (FR-MOD-001)", foeHand, len(s.g.Players[1].Hand))
+	if len(s.G.Players[1].Hand) != foeHand {
+		t.Errorf("the opponent's hand is unchanged: %d -> %d (FR-MOD-001)", foeHand, len(s.G.Players[1].Hand))
 	}
 }
 
 func TestFR_MOD_001_DiscardHandSizeWithAnEmptyHandDiscardsNothing(t *testing.T) {
 	// Covers: FR-MOD-001, FR-MNV-001
-	s := newScene(t)
-	s.handOf(0, 0)
-	p := s.g.Players[0]
+	s := NewScene(t)
+	s.HandOf(0, 0)
+	p := s.G.Players[0]
 	deck := len(p.Deck)
-	m := dvEnact(s, steps(dvDiscardHand(), ability.Step{Op: ability.OpDraw, Amount: dvBack(1)}))
+	m := dvEnact(s, Steps(dvDiscardHand(), ability.Step{Op: ability.OpDraw, Amount: dvBack(1)}))
 	if len(p.Hand) != 0 || len(p.Deck) != deck {
 		t.Errorf("an empty hand discards nothing, so nothing is drawn: hand %d (want 0), deck %d -> %d (FR-MOD-001)", len(p.Hand), deck, len(p.Deck))
 	}
-	if len(p.Discard) != 1 || !inDiscardPile(p, m) {
-		t.Errorf("only the resolved Maneuver is in the discard pile: %v (FR-MNV-001)", discardNames(p))
+	if len(p.Discard) != 1 || !InDiscardPile(p, m) {
+		t.Errorf("only the resolved Maneuver is in the discard pile: %v (FR-MNV-001)", DiscardNames(p))
 	}
 }
 
 func TestFR_LAY_001_DoneValueAddsThatMuchPower(t *testing.T) {
 	// Covers: FR-LAY-001, FR-LAY-003, SVY-R58
-	s := newScene(t)
-	u := s.put(0, ZoneMainTheater, unit("Warrior", 2, 9, ability.Keywords{}))
-	s.handOf(0, 3)
-	chooseAsset(s, u)
+	s := NewScene(t)
+	u := s.Put(0, ZoneMainTheater, Unit("Warrior", 2, 9, ability.Keywords{}))
+	s.HandOf(0, 3)
+	ChooseAsset(s, u)
 	dvEnact(s, ability.Effect{Targets: dvAlliedSlot(), Steps: []ability.Step{dvDiscardHand(), dvPlusDone(1)}})
-	s.wantPower(u, 5, "the three cards discarded are added to its power 2, not set")
-	s.endTurn()
-	s.wantPower(u, 2, "until end of turn expires in Sub-Phase 4c (FR-LAY-003)")
+	s.WantPower(u, 5, "the three cards discarded are added to its power 2, not set")
+	s.EndTurn()
+	s.WantPower(u, 2, "until end of turn expires in Sub-Phase 4c (FR-LAY-003)")
 }
 
 func TestFR_KWD_002m_DoneValueReadsTheStepItNamesBack(t *testing.T) {
 	// Covers: FR-KWD-002m, FR-ZON-005
 	for _, c := range []struct{ back, want int }{{2, 2}, {1, 1}} {
-		s := newScene(t)
-		u := s.put(0, ZoneMainTheater, unit("Warrior", 2, 9, ability.Keywords{}))
-		s.handOf(0, 2)
-		tops := s.onTop(0, vanilla("Top 1", "Top 2", "Top 3")...)
-		p := s.g.Players[0]
+		s := NewScene(t)
+		u := s.Put(0, ZoneMainTheater, Unit("Warrior", 2, 9, ability.Keywords{}))
+		s.HandOf(0, 2)
+		tops := s.OnTop(0, Vanilla("Top 1", "Top 2", "Top 3")...)
+		p := s.G.Players[0]
 		deck, before := len(p.Deck), dvScratchCompanies(p)
-		chooseAsset(s, u)
+		ChooseAsset(s, u)
 		dvEnact(s, ability.Effect{Targets: dvAlliedSlot(), Steps: []ability.Step{dvDiscardHand(), dvPlusDone(1), dvScratchDone(c.back)}})
 		if got := dvScratchCompanies(p) - before; got != c.want {
 			t.Errorf("Back %d: %d new face-down Exhausted Scratch Companies, want %d (the step Back names did that many) (FR-KWD-002m, FR-ZON-005)", c.back, got, c.want)
@@ -123,7 +125,7 @@ func TestFR_KWD_002m_DoneValueReadsTheStepItNamesBack(t *testing.T) {
 			t.Errorf("Back %d: the deck lost %d cards, want %d (FR-KWD-002m)", c.back, got, c.want)
 		}
 		for i := 0; i < c.want; i++ {
-			if !scratched(p, tops[i]) {
+			if !Scratched(p, tops[i]) {
 				t.Errorf("Back %d: top card %d became a Scratch Company (FR-KWD-002m)", c.back, i)
 			}
 		}
@@ -133,20 +135,20 @@ func TestFR_KWD_002m_DoneValueReadsTheStepItNamesBack(t *testing.T) {
 func TestFR_MNV_001_DoneValueOfASkippedStepIsZero(t *testing.T) {
 	// Covers: FR-MNV-001
 	draw := ability.Step{Op: ability.OpDraw, Amount: ability.Value{N: 2}, IfHandEmpty: true}
-	e := steps(draw, dvScratchDone(1))
+	e := Steps(draw, dvScratchDone(1))
 
-	s := newScene(t)
-	s.handOf(0, 1)
-	p := s.g.Players[0]
+	s := NewScene(t)
+	s.HandOf(0, 1)
+	p := s.G.Players[0]
 	before := dvScratchCompanies(p)
 	dvEnact(s, e)
 	if len(p.Hand) != 1 || dvScratchCompanies(p) != before {
 		t.Errorf("the draw is skipped with a card in hand, so it did nothing and nothing is scratched: hand %d (want 1), new Scratch Companies %d (want 0) (FR-MNV-001)", len(p.Hand), dvScratchCompanies(p)-before)
 	}
 
-	s = newScene(t)
-	s.handOf(0, 0)
-	p = s.g.Players[0]
+	s = NewScene(t)
+	s.HandOf(0, 0)
+	p = s.G.Players[0]
 	before = dvScratchCompanies(p)
 	dvEnact(s, e)
 	if len(p.Hand) != 2 || dvScratchCompanies(p)-before != 2 {
@@ -156,27 +158,27 @@ func TestFR_MNV_001_DoneValueOfASkippedStepIsZero(t *testing.T) {
 
 func TestFR_TGT_003_DoneValueStillCountsWhenTheTargetIsGone(t *testing.T) {
 	// Covers: FR-TGT-003
-	s := newScene(t)
-	u := s.put(0, ZoneMainTheater, unit("Warrior", 2, 9, ability.Keywords{}))
-	hand := s.handOf(0, 2)
-	s.atPlace(func(e Event) bool { return e.Card == "Total War" }, func() { s.fx.Remove(u) })
-	p := s.g.Players[0]
+	s := NewScene(t)
+	u := s.Put(0, ZoneMainTheater, Unit("Warrior", 2, 9, ability.Keywords{}))
+	hand := s.HandOf(0, 2)
+	s.AtPlace(func(e Event) bool { return e.Card == "Total War" }, func() { s.Fx.Remove(u) })
+	p := s.G.Players[0]
 	before := dvScratchCompanies(p)
-	chooseAsset(s, u)
+	ChooseAsset(s, u)
 	m := dvEnact(s, ability.Effect{Targets: dvAlliedSlot(), Steps: []ability.Step{dvDiscardHand(), dvPlusDone(1), dvScratchDone(2)}})
-	if s.alive(u) {
+	if s.Alive(u) {
 		t.Fatalf("setup: the target should have left the battlefield at the Maneuver's placement")
 	}
-	if len(p.Hand) != 0 || !inDiscardPile(p, hand[0]) || !inDiscardPile(p, hand[1]) {
+	if len(p.Hand) != 0 || !InDiscardPile(p, hand[0]) || !InDiscardPile(p, hand[1]) {
 		t.Errorf("the other clauses still resolve: the hand is discarded (FR-TGT-003)")
 	}
 	if got := dvScratchCompanies(p) - before; got != 2 {
 		t.Errorf("%d new Scratch Companies, want 2: the discard count still stands (FR-TGT-003)", got)
 	}
-	if n := len(effectEvents(s.g, 0, EventPower)); n != 0 {
+	if n := len(EffectEvents(s.G, 0, EventPower)); n != 0 {
 		t.Errorf("a target that is gone is skipped: %d power events, want 0 (FR-TGT-003)", n)
 	}
-	if !inDiscardPile(p, m) {
+	if !InDiscardPile(p, m) {
 		t.Errorf("the Maneuver still goes to its owner's discard pile (FR-TGT-003)")
 	}
 }

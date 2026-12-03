@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -29,12 +31,12 @@ var moveSelfToReserves = ability.Step{Op: ability.OpMoveZone, Subject: ability.S
 
 func TestFR_CBT_002_AfterAttackTriggerResolvesAfterCombatDamage(t *testing.T) {
 	// Covers: FR-CBT-002
-	s := newScene(t)
-	att := s.put(0, ZoneMainTheater, striker("Piston", 3, 9, ability.Keywords{}, afterAttackTrigger(moveSelfToReserves)))
-	def := s.put(1, ZoneMainTheater, unit("Wall", 1, 5, ability.Keywords{}))
-	s.do(s.attack(att, def))
-	s.wantDamage(def, 3)
-	s.wantDamage(att, 1)
+	s := NewScene(t)
+	att := s.Put(0, ZoneMainTheater, Striker("Piston", 3, 9, ability.Keywords{}, afterAttackTrigger(moveSelfToReserves)))
+	def := s.Put(1, ZoneMainTheater, Unit("Wall", 1, 5, ability.Keywords{}))
+	s.Do(s.Attack(att, def))
+	s.WantDamage(def, 3)
+	s.WantDamage(att, 1)
 	if att.Zone != ZoneReserves || att.Controller != 0 {
 		t.Errorf("the attacker is in zone %v under player %d, want player 0's Reserves: its after-attack trigger resolves after combat damage (FR-CBT-002 Step 3)", att.Zone, att.Controller)
 	}
@@ -51,61 +53,61 @@ func TestFR_CBT_002_AfterAttackTriggerFiresWhetherOrNotTheDefenderDies(t *testin
 		{"defender survives", 5, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			s := newScene(t)
-			att := s.put(0, ZoneMainTheater, striker("Piston", 3, 9, ability.Keywords{}, afterAttackTrigger(scratchN(1))))
-			def := s.put(1, ZoneMainTheater, unit("Target", 0, tc.health, ability.Keywords{}))
-			s.do(s.attack(att, def))
-			if s.alive(def) == tc.dies {
-				t.Fatalf("precondition: defender destroyed = %v, want %v", !s.alive(def), tc.dies)
+			s := NewScene(t)
+			att := s.Put(0, ZoneMainTheater, Striker("Piston", 3, 9, ability.Keywords{}, afterAttackTrigger(ScratchN(1))))
+			def := s.Put(1, ZoneMainTheater, Unit("Target", 0, tc.health, ability.Keywords{}))
+			s.Do(s.Attack(att, def))
+			if s.Alive(def) == tc.dies {
+				t.Fatalf("precondition: defender destroyed = %v, want %v", !s.Alive(def), tc.dies)
 			}
-			s.wantScratches(0, 1, "an Attack that exchanged combat damage fires the attacker's after-attack trigger, kill or not (FR-CBT-002 Step 3)")
-			s.wantScratches(1, 0, "the trigger belongs to the attacker's controller (FR-TRG-001)")
+			s.WantScratches(0, 1, "an Attack that exchanged combat damage fires the attacker's after-attack trigger, kill or not (FR-CBT-002 Step 3)")
+			s.WantScratches(1, 0, "the trigger belongs to the attacker's controller (FR-TRG-001)")
 		})
 	}
 }
 
 func TestFR_CBT_002_AfterAttackTriggerDoesNotFireWhenTheAttackFizzles(t *testing.T) {
 	// Covers: FR-CBT-002
-	s := newScene(t)
-	opposing := allDamage(99, ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindUnit})
-	att := s.put(0, ZoneMainTheater, striker("Sniper", 3, 9, ability.Keywords{}, attackTrigger(opposing), afterAttackTrigger(scratchN(1))))
-	def := s.put(1, ZoneMainTheater, unit("Victim", 0, 3, ability.Keywords{}))
-	s.do(s.attack(att, def))
-	if s.alive(def) {
+	s := NewScene(t)
+	opposing := AllDamage(99, ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindUnit})
+	att := s.Put(0, ZoneMainTheater, Striker("Sniper", 3, 9, ability.Keywords{}, AttackTrigger(opposing), afterAttackTrigger(ScratchN(1))))
+	def := s.Put(1, ZoneMainTheater, Unit("Victim", 0, 3, ability.Keywords{}))
+	s.Do(s.Attack(att, def))
+	if s.Alive(def) {
 		t.Fatalf("precondition: the defender is destroyed by the attack trigger before the Attack resolves")
 	}
-	if !s.alive(att) {
+	if !s.Alive(att) {
 		t.Fatalf("precondition: the attacker is still on the battlefield")
 	}
-	s.wantScratches(0, 0, "a fizzled Attack deals no combat damage, so it fires no after-attack trigger (FR-CBT-002 Step 3, Combatant Target Check)")
+	s.WantScratches(0, 0, "a fizzled Attack deals no combat damage, so it fires no after-attack trigger (FR-CBT-002 Step 3, Combatant Target Check)")
 }
 
 func TestFR_CBT_002_AfterAttackTriggerDoesNotFireForTheDefender(t *testing.T) {
 	// Covers: FR-CBT-002
-	s := newScene(t)
-	att := s.put(0, ZoneMainTheater, unit("Attacker", 1, 9, ability.Keywords{}))
-	def := s.put(1, ZoneMainTheater, striker("Defender", 0, 9, ability.Keywords{}, afterAttackTrigger(scratchN(1))))
-	s.do(s.attack(att, def))
-	if !s.alive(att) || !s.alive(def) {
-		t.Fatalf("precondition: both survive the exchange (attacker alive=%v, defender alive=%v)", s.alive(att), s.alive(def))
+	s := NewScene(t)
+	att := s.Put(0, ZoneMainTheater, Unit("Attacker", 1, 9, ability.Keywords{}))
+	def := s.Put(1, ZoneMainTheater, Striker("Defender", 0, 9, ability.Keywords{}, afterAttackTrigger(ScratchN(1))))
+	s.Do(s.Attack(att, def))
+	if !s.Alive(att) || !s.Alive(def) {
+		t.Fatalf("precondition: both survive the exchange (attacker alive=%v, defender alive=%v)", s.Alive(att), s.Alive(def))
 	}
-	s.wantScratches(1, 0, "the defender was attacked, it did not attack, so its after-attack trigger does not fire (FR-CBT-002 Step 3)")
-	s.wantScratches(0, 0, "the attacker has no after-attack trigger")
+	s.WantScratches(1, 0, "the defender was attacked, it did not attack, so its after-attack trigger does not fire (FR-CBT-002 Step 3)")
+	s.WantScratches(0, 0, "the attacker has no after-attack trigger")
 }
 
 func TestFR_CBT_002_AfterAttackTriggerFiresWhenTheAttackerDiesInTheExchange(t *testing.T) {
 	// Covers: FR-CBT-002, FR-ZON-004
-	s := newScene(t)
-	att := s.put(0, ZoneMainTheater, striker("Fragile", 1, 1, ability.Keywords{}, afterAttackTrigger(moveSelfToReserves, scratchN(1))))
-	def := s.put(1, ZoneMainTheater, unit("Brute", 3, 9, ability.Keywords{}))
-	s.do(s.attack(att, def))
-	if s.alive(att) {
+	s := NewScene(t)
+	att := s.Put(0, ZoneMainTheater, Striker("Fragile", 1, 1, ability.Keywords{}, afterAttackTrigger(moveSelfToReserves, ScratchN(1))))
+	def := s.Put(1, ZoneMainTheater, Unit("Brute", 3, 9, ability.Keywords{}))
+	s.Do(s.Attack(att, def))
+	if s.Alive(att) {
 		t.Fatalf("the attacker should be destroyed by the defender's retaliation")
 	}
-	if !inDiscardPile(s.g.Players[0], att.Inst) {
+	if !InDiscardPile(s.G.Players[0], att.Inst) {
 		t.Errorf("the attacker's card should be in player 0's discard pile: the clause that moves it does nothing once it has left (FR-ZON-004)")
 	}
-	s.wantScratches(0, 1, "the trigger fired before the sweep, and its other clause resolves though the attacker is gone (FR-CBT-002 Step 3, FR-ZON-004)")
+	s.WantScratches(0, 1, "the trigger fired before the sweep, and its other clause resolves though the attacker is gone (FR-CBT-002 Step 3, FR-ZON-004)")
 }
 
 func TestFR_TRG_003_AfterAttackTriggerAndTheDefendersDeathTriggerAreAPNAP(t *testing.T) {
@@ -114,18 +116,18 @@ func TestFR_TRG_003_AfterAttackTriggerAndTheDefendersDeathTriggerAreAPNAP(t *tes
 	// first loses at its own sweep. The active player's after-attack trigger is
 	// placed first, the non-active player's death trigger above it, so player 1
 	// resolves first and loses.
-	s := newScene(t)
-	s.g.Players[0].Deck = nil
-	s.g.Players[1].Deck = nil
-	att := s.put(0, ZoneMainTheater, striker("Piston", 3, 9, ability.Keywords{}, afterAttackTrigger(drawN(1))))
-	def := s.put(1, ZoneMainTheater, mortal("Victim", 0, 3, killedTrigger(drawN(1))))
-	s.do(s.attack(att, def))
-	if s.alive(def) {
+	s := NewScene(t)
+	s.G.Players[0].Deck = nil
+	s.G.Players[1].Deck = nil
+	att := s.Put(0, ZoneMainTheater, Striker("Piston", 3, 9, ability.Keywords{}, afterAttackTrigger(DrawN(1))))
+	def := s.Put(1, ZoneMainTheater, Mortal("Victim", 0, 3, KilledTrigger(DrawN(1))))
+	s.Do(s.Attack(att, def))
+	if s.Alive(def) {
 		t.Fatalf("precondition: the defender is destroyed by the combat damage")
 	}
-	wantPlaced(t, s, "the active player's after-attack trigger is placed before the non-active player's death trigger (APNAP)",
+	WantPlaced(t, s, "the active player's after-attack trigger is placed before the non-active player's death trigger (APNAP)",
 		[]*Asset{att, def}, att, def)
-	if o := s.g.Outcome; !o.Over || o.Draw || o.Winner != 0 {
+	if o := s.G.Outcome; !o.Over || o.Draw || o.Winner != 0 {
 		t.Errorf("the non-active player's death trigger resolves first (FR-TRG-003): player 1 draws from an empty deck and loses, outcome %+v", o)
 	}
 }

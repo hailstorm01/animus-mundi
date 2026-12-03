@@ -1,7 +1,9 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
 	"animus-mundi/pkg/engine/ability"
+	. "animus-mundi/pkg/engine/enginetest"
 	"fmt"
 	"math/rand/v2"
 	"path/filepath"
@@ -160,7 +162,7 @@ func TestEvents_Case2_MatchRecords(t *testing.T) {
 	if last.Kind != "match-end" || last.End == nil {
 		t.Fatalf("last event = %q with End %v, want match-end with End set", last.Kind, last.End)
 	}
-	if len(eventsOfKind(g.Log, "match-end")) != 1 {
+	if len(EventsOfKind(g.Log, "match-end")) != 1 {
 		t.Errorf("match-end must be emitted exactly once")
 	}
 	end := last.End
@@ -178,7 +180,7 @@ func TestEvents_Case2_MatchRecords(t *testing.T) {
 	}
 
 	perTurn := map[int]int{}
-	for _, e := range eventsOfKind(g.Log, "turn-start") {
+	for _, e := range EventsOfKind(g.Log, "turn-start") {
 		if e.Snapshot == nil || e.Snapshot.Turn != e.Turn {
 			t.Fatalf("turn-start at turn %d has snapshot %+v", e.Turn, e.Snapshot)
 		}
@@ -247,8 +249,8 @@ func TestEvents_Case3_SnapshotIsComplete(t *testing.T) {
 		}
 		checked++
 	}
-	obs := &recorder{}
-	obs.onEvent = func(e Event) {
+	obs := &Recorder{}
+	obs.OnEvent = func(e Event) {
 		if e.Kind == "turn-start" && g != nil {
 			check(*e.Snapshot)
 		}
@@ -256,7 +258,7 @@ func TestEvents_Case3_SnapshotIsComplete(t *testing.T) {
 	g = starterGame(t, seed, obs)
 	// Turn 1 was emitted inside NewGame, before g existed; the first player does
 	// not draw, so the live state still equals that snapshot.
-	for _, e := range obs.events {
+	for _, e := range obs.Events {
 		if e.Kind == "turn-start" {
 			check(*e.Snapshot)
 			break
@@ -277,7 +279,7 @@ func TestEvents_Case4_EveryActionKind(t *testing.T) {
 	for seed := uint64(1); seed <= 10; seed++ {
 		g := starterGame(t, seed, nil)
 		playStarter(t, g, seed)
-		for _, e := range eventsOfKind(g.Log, "action") {
+		for _, e := range EventsOfKind(g.Log, "action") {
 			seen[strings.Fields(e.Detail)[0]] = true
 		}
 	}
@@ -297,10 +299,10 @@ func TestEvents_Case4_EveryActionKind(t *testing.T) {
 }
 
 func TestEvents_Case4_EnactActionEventNamesItsCard(t *testing.T) {
-	s := newScene(t)
-	inst := s.give(0, maneuver("Study", 0, 0, steps(drawN(1))))
-	s.do(enactAction(inst))
-	acts := eventsOfKind(s.g.Log, "action")
+	s := NewScene(t)
+	inst := s.Give(0, Maneuver("Study", 0, 0, Steps(DrawN(1))))
+	s.Do(EnactAction(inst))
+	acts := EventsOfKind(s.G.Log, "action")
 	if len(acts) != 1 || acts[0].Detail != "Enact" {
 		t.Fatalf("want one Enact action event, got %+v", acts)
 	}
@@ -309,7 +311,7 @@ func TestEvents_Case4_EnactActionEventNamesItsCard(t *testing.T) {
 		t.Errorf("Enact action event fields: %+v, want player 0, card Study, inst %d", a, inst.ID)
 	}
 	actIdx, placeIdx := -1, -1
-	for i, e := range s.g.Log {
+	for i, e := range s.G.Log {
 		if e.Kind == "action" && actIdx < 0 {
 			actIdx = i
 		}
@@ -327,10 +329,10 @@ func TestEvents_Case4_EnactActionEventNamesItsCard(t *testing.T) {
 
 func TestEvents_Case4_ActivateActionEventNamesItsAsset(t *testing.T) {
 	for _, idx := range []int{1, 0} {
-		s := newScene(t)
-		a := s.put(0, ZoneMainTheater, actUnit("Engine", nil, actAbility(nil, drawN(1)), actAbility(nil, drawN(1))))
-		s.do(activate(a, idx))
-		acts := eventsOfKind(s.g.Log, "action")
+		s := NewScene(t)
+		a := s.Put(0, ZoneMainTheater, ActUnit("Engine", nil, ActAbility(nil, DrawN(1)), ActAbility(nil, DrawN(1))))
+		s.Do(Activate(a, idx))
+		acts := EventsOfKind(s.G.Log, "action")
 		if len(acts) != 1 || acts[0].Detail != "Activate" {
 			t.Fatalf("index %d: want one Activate action event, got %+v", idx, acts)
 		}
@@ -341,8 +343,8 @@ func TestEvents_Case4_ActivateActionEventNamesItsAsset(t *testing.T) {
 		if e.Card != "" || e.Inst != 0 || e.Target != 0 || e.Zone != "" {
 			t.Errorf("index %d: Card, Inst, Target and Zone must be empty: %+v", idx, e)
 		}
-		actAt := slices.IndexFunc(s.g.Log, func(e Event) bool { return e.Kind == "action" })
-		placeAt := slices.IndexFunc(s.g.Log, func(e Event) bool { return e.Kind == "place" })
+		actAt := slices.IndexFunc(s.G.Log, func(e Event) bool { return e.Kind == "action" })
+		placeAt := slices.IndexFunc(s.G.Log, func(e Event) bool { return e.Kind == "place" })
 		if placeAt < 0 || actAt > placeAt {
 			t.Errorf("index %d: action at %d must precede place at %d", idx, actAt, placeAt)
 		}
@@ -350,11 +352,11 @@ func TestEvents_Case4_ActivateActionEventNamesItsAsset(t *testing.T) {
 }
 
 func TestEvents_Case4_ActionEventCarriesItsFields(t *testing.T) {
-	s := newScene(t)
-	enemy := s.put(1, ZoneMainTheater, unit("Enemy", 1, 5, ability.Keywords{}))
-	att := s.put(0, ZoneMainTheater, unit("Att", 2, 5, ability.Keywords{}))
-	s.do(s.attack(att, enemy))
-	acts := eventsOfKind(s.g.Log, "action")
+	s := NewScene(t)
+	enemy := s.Put(1, ZoneMainTheater, Unit("Enemy", 1, 5, ability.Keywords{}))
+	att := s.Put(0, ZoneMainTheater, Unit("Att", 2, 5, ability.Keywords{}))
+	s.Do(s.Attack(att, enemy))
+	acts := EventsOfKind(s.G.Log, "action")
 	if len(acts) != 1 || acts[0].Detail != "Attack" {
 		t.Fatalf("want one Attack action event, got %+v", acts)
 	}
@@ -363,21 +365,21 @@ func TestEvents_Case4_ActionEventCarriesItsFields(t *testing.T) {
 		t.Errorf("action event fields: %+v", a)
 	}
 	// The action event comes before the effects.
-	if i, j := slices.IndexFunc(s.g.Log, func(e Event) bool { return e.Kind == "action" }),
-		slices.IndexFunc(s.g.Log, func(e Event) bool { return e.Kind == "attack" }); i < 0 || j < 0 || i > j {
+	if i, j := slices.IndexFunc(s.G.Log, func(e Event) bool { return e.Kind == "action" }),
+		slices.IndexFunc(s.G.Log, func(e Event) bool { return e.Kind == "attack" }); i < 0 || j < 0 || i > j {
 		t.Errorf("action at %d must precede attack at %d", i, j)
 	}
 }
 
 // Case 5: one decision event per choose that returns picks.
 func TestEvents_Case5_DecisionAnswer(t *testing.T) {
-	s := newScene(t)
-	e1 := s.put(1, ZoneMainTheater, unit("Enemy A", 1, 5, ability.Keywords{}))
-	e2 := s.put(1, ZoneMainTheater, unit("Enemy B", 1, 5, ability.Keywords{}))
-	a1 := s.put(0, ZoneMainTheater, unit("Ally A", 1, 5, ability.Keywords{}))
-	s.scriptRefs(0, nil, e2, a1)
+	s := NewScene(t)
+	e1 := s.Put(1, ZoneMainTheater, Unit("Enemy A", 1, 5, ability.Keywords{}))
+	e2 := s.Put(1, ZoneMainTheater, Unit("Enemy B", 1, 5, ability.Keywords{}))
+	a1 := s.Put(0, ZoneMainTheater, Unit("Ally A", 1, 5, ability.Keywords{}))
+	s.ScriptRefs(0, nil, e2, a1)
 	deploySaboteur(s)
-	decs := eventsOfKind(s.g.Log, "decision")
+	decs := EventsOfKind(s.G.Log, "decision")
 	if len(decs) != 2 {
 		t.Fatalf("want 2 decision events (one per clause), got %d", len(decs))
 	}
@@ -398,11 +400,11 @@ func TestEvents_Case5_DecisionAnswer(t *testing.T) {
 }
 
 func TestEvents_Case5_DecisionAuto(t *testing.T) {
-	s := newScene(t)
-	e1 := s.put(1, ZoneMainTheater, unit("Enemy A", 1, 5, ability.Keywords{}))
-	s.script(0)
+	s := NewScene(t)
+	e1 := s.Put(1, ZoneMainTheater, Unit("Enemy A", 1, 5, ability.Keywords{}))
+	s.Script(0)
 	deploySaboteur(s)
-	decs := eventsOfKind(s.g.Log, "decision")
+	decs := EventsOfKind(s.G.Log, "decision")
 	if len(decs) != 2 {
 		t.Fatalf("want 2 decision events, got %d", len(decs))
 	}
@@ -416,55 +418,55 @@ func TestEvents_Case5_DecisionAuto(t *testing.T) {
 }
 
 func TestEvents_Case5_DecisionTimeoutAndInvalid(t *testing.T) {
-	setup := func() *scene {
-		s := newScene(t)
-		s.put(1, ZoneMainTheater, unit("Enemy A", 1, 5, ability.Keywords{}))
-		s.put(1, ZoneMainTheater, unit("Enemy B", 1, 5, ability.Keywords{}))
-		s.put(0, ZoneMainTheater, unit("Ally A", 1, 5, ability.Keywords{}))
+	setup := func() *Scene {
+		s := NewScene(t)
+		s.Put(1, ZoneMainTheater, Unit("Enemy A", 1, 5, ability.Keywords{}))
+		s.Put(1, ZoneMainTheater, Unit("Enemy B", 1, 5, ability.Keywords{}))
+		s.Put(0, ZoneMainTheater, Unit("Ally A", 1, 5, ability.Keywords{}))
 		return s
 	}
 	s := setup()
-	s.script(0, Answer{Timeout: true}, Answer{Timeout: true})
+	s.Script(0, Answer{Timeout: true}, Answer{Timeout: true})
 	deploySaboteur(s)
-	for i, e := range eventsOfKind(s.g.Log, "decision") {
+	for i, e := range EventsOfKind(s.G.Log, "decision") {
 		if e.Decision.How != "timeout" || len(e.Decision.Picks) != 1 {
 			t.Errorf("decision %d after a timeout: %+v", i, *e.Decision)
 		}
 	}
 
 	s = setup()
-	s.script(0, Answer{Picks: []int{9}}, Answer{Timeout: true})
+	s.Script(0, Answer{Picks: []int{9}}, Answer{Timeout: true})
 	deploySaboteur(s)
-	decs := eventsOfKind(s.g.Log, "decision")
+	decs := EventsOfKind(s.G.Log, "decision")
 	if len(decs) == 0 || decs[0].Decision.How != "invalid" {
 		t.Fatalf("an invalid answer is recorded as How invalid: %+v", decs)
 	}
-	if len(eventsOfKind(s.g.Log, "invalid-answer")) != 1 {
+	if len(EventsOfKind(s.G.Log, "invalid-answer")) != 1 {
 		t.Errorf("the invalid-answer event stays")
 	}
 }
 
 func TestEvents_Case5_NoSatisfiableOptionsEmitsNothing(t *testing.T) {
-	s := newScene(t)
-	before := len(s.g.Log)
-	s.g.choose(Decision{Player: 0, Kind: DecideTarget, Prompt: "impossible", Options: opts(1), Min: 2, Max: 2})
-	if n := len(eventsOfKind(s.g.Log[before:], "decision")); n != 0 {
+	s := NewScene(t)
+	before := len(s.G.Log)
+	s.G.Choose(Decision{Player: 0, Kind: DecideTarget, Prompt: "impossible", Options: Opts(1), Min: 2, Max: 2})
+	if n := len(EventsOfKind(s.G.Log[before:], "decision")); n != 0 {
 		t.Errorf("an unsatisfiable decision emitted %d decision events", n)
 	}
 }
 
 // Case 6: existing call sites fill their structured fields.
 func TestEvents_Case6_StructuredFields(t *testing.T) {
-	s := newScene(t)
-	e1 := s.put(1, ZoneMainTheater, unit("Enemy A", 1, 5, ability.Keywords{}))
-	e2 := s.put(1, ZoneMainTheater, unit("Enemy B", 1, 5, ability.Keywords{}))
-	a1 := s.put(0, ZoneMainTheater, unit("Ally A", 1, 5, ability.Keywords{}))
+	s := NewScene(t)
+	e1 := s.Put(1, ZoneMainTheater, Unit("Enemy A", 1, 5, ability.Keywords{}))
+	e2 := s.Put(1, ZoneMainTheater, Unit("Enemy B", 1, 5, ability.Keywords{}))
+	a1 := s.Put(0, ZoneMainTheater, Unit("Ally A", 1, 5, ability.Keywords{}))
 	_ = e1
-	s.scriptRefs(0, nil, e2, a1)
+	s.ScriptRefs(0, nil, e2, a1)
 	c := deploySaboteur(s)
-	sab := assetOf(s.g, c)
+	sab := AssetOf(s.G, c)
 
-	deps := eventsOfKind(s.g.Log, "deploy")
+	deps := EventsOfKind(s.G.Log, "deploy")
 	if len(deps) != 1 {
 		t.Fatalf("want 1 deploy event, got %d", len(deps))
 	}
@@ -474,7 +476,7 @@ func TestEvents_Case6_StructuredFields(t *testing.T) {
 	}
 
 	var dmg *Event
-	for _, e := range eventsOfKind(s.g.Log, "damage") {
+	for _, e := range EventsOfKind(s.G.Log, "damage") {
 		if e.Target == e2.ID {
 			dmg = &e
 		}
@@ -490,8 +492,8 @@ func TestEvents_Case6_StructuredFields(t *testing.T) {
 // Case 7: Settled is only called when the state is settled.
 func TestEvents_Case7_SettledStateHasNoLethalAsset(t *testing.T) {
 	for seed := uint64(1); seed <= 5; seed++ {
-		obs := &recorder{}
-		obs.onSettled = func(s Snapshot) {
+		obs := &Recorder{}
+		obs.OnSettled = func(s Snapshot) {
 			var all []AssetSnap
 			for _, p := range s.Players {
 				if p.HQ != nil {
@@ -508,8 +510,8 @@ func TestEvents_Case7_SettledStateHasNoLethalAsset(t *testing.T) {
 		}
 		g := starterGame(t, seed, obs)
 		res := playStarter(t, g, seed)
-		if len(obs.settled) < res.Actions {
-			t.Errorf("seed %d: %d settled calls for %d actions", seed, len(obs.settled), res.Actions)
+		if len(obs.SettledSnaps) < res.Actions {
+			t.Errorf("seed %d: %d settled calls for %d actions", seed, len(obs.SettledSnaps), res.Actions)
 		}
 	}
 }
@@ -520,8 +522,8 @@ func TestEvents_Case8_ObserverIsReadOnlyAndDeterministic(t *testing.T) {
 		plain := starterGame(t, seed, nil)
 		pr := playStarter(t, plain, seed)
 
-		obs := &recorder{}
-		obs.onEvent = func(e Event) {
+		obs := &Recorder{}
+		obs.OnEvent = func(e Event) {
 			if e.Snapshot != nil {
 				for i := range e.Snapshot.Players {
 					e.Snapshot.Players[i].Hand = nil
@@ -535,7 +537,7 @@ func TestEvents_Case8_ObserverIsReadOnlyAndDeterministic(t *testing.T) {
 				e.Start.Mulligans[0] = nil
 			}
 		}
-		obs.onSettled = func(s Snapshot) {
+		obs.OnSettled = func(s Snapshot) {
 			for i := range s.Players {
 				for j := range s.Players[i].Hand {
 					s.Players[i].Hand[j] = CardSnap{Card: "tampered"}
@@ -554,24 +556,24 @@ func TestEvents_Case8_ObserverIsReadOnlyAndDeterministic(t *testing.T) {
 		if !reflect.DeepEqual(plain.Log, watched.Log) {
 			t.Errorf("seed %d: Log differs with an observer set", seed)
 		}
-		if len(obs.events) != len(watched.Log) {
-			t.Errorf("seed %d: observer saw %d events, Log has %d", seed, len(obs.events), len(watched.Log))
+		if len(obs.Events) != len(watched.Log) {
+			t.Errorf("seed %d: observer saw %d events, Log has %d", seed, len(obs.Events), len(watched.Log))
 		}
 	}
 }
 
 // Case 9: existing event kinds keep their Turn and Detail.
 func TestEvents_Case9_ExistingEventsUnchanged(t *testing.T) {
-	s := newScene(t)
-	enemy := s.put(1, ZoneMainTheater, unit("Enemy", 1, 5, ability.Keywords{}))
-	att := s.put(0, ZoneMainTheater, unit("Att", 2, 5, ability.Keywords{}))
-	hqAsset := s.g.Players[0].HQ
-	s.do(Action{Kind: ActGenerate, Player: 0, Asset: hqAsset.ID, Resource: Requisition})
-	s.do(s.attack(att, enemy))
+	s := NewScene(t)
+	enemy := s.Put(1, ZoneMainTheater, Unit("Enemy", 1, 5, ability.Keywords{}))
+	att := s.Put(0, ZoneMainTheater, Unit("Att", 2, 5, ability.Keywords{}))
+	hqAsset := s.G.Players[0].HQ
+	s.Do(Action{Kind: ActGenerate, Player: 0, Asset: hqAsset.ID, Resource: Requisition})
+	s.Do(s.Attack(att, enemy))
 
 	old := map[string]bool{"generate": true, "attack": true, "combat": true, "damage": true}
 	var got []string
-	for _, e := range s.g.Log {
+	for _, e := range s.G.Log {
 		if old[e.Kind] {
 			if e.Turn != 1 {
 				t.Errorf("%s event Turn = %d, want 1", e.Kind, e.Turn)
@@ -595,9 +597,9 @@ func TestEvents_Case9_ExistingEventsUnchanged(t *testing.T) {
 // nothing else.
 func TestEvent_ActionKind(t *testing.T) {
 	for k := ActGenerate; k <= ActEndTurn; k++ {
-		s := newScene(t)
-		s.g.emitAction(Action{Kind: k})
-		e := s.g.Log[len(s.g.Log)-1]
+		s := NewScene(t)
+		s.G.EmitAction(Action{Kind: k})
+		e := s.G.Log[len(s.G.Log)-1]
 		if got, ok := e.ActionKind(); !ok || got != k {
 			t.Errorf("ActionKind of %q = %v, %v, want %v, true", e.Detail, got, ok, k)
 		}

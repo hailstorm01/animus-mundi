@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"reflect"
 	"strings"
 	"testing"
@@ -30,9 +32,9 @@ func aggressiveItems(items []StackItem) int {
 }
 
 // snapKeywords returns the Snapshot's Keywords for the asset.
-func snapKeywords(t *testing.T, s *scene, a *Asset) ability.Keywords {
+func snapKeywords(t *testing.T, s *Scene, a *Asset) ability.Keywords {
 	t.Helper()
-	for _, as := range s.g.Snapshot().Theater {
+	for _, as := range s.G.Snapshot().Theater {
 		if as.ID == a.ID {
 			return as.Keywords
 		}
@@ -44,8 +46,8 @@ func snapKeywords(t *testing.T, s *scene, a *Asset) ability.Keywords {
 // pickTarget installs a chooser for seat p that answers a DecideTarget with the
 // option referring to victim, and a DecideOrder with the Aggressive keyword
 // item first (placed first, so it resolves last), then the rest.
-func pickTarget(s *scene, p PlayerID, victim *Asset) {
-	s.fx.SetChooser(p, func(_ *Game, d Decision) Answer {
+func pickTarget(s *Scene, p PlayerID, victim *Asset) {
+	s.Fx.SetChooser(p, func(_ *Game, d Decision) Answer {
 		switch d.Kind {
 		case DecideTarget:
 			for i, o := range d.Options {
@@ -67,7 +69,7 @@ func pickTarget(s *scene, p PlayerID, victim *Asset) {
 			}
 			return Answer{Picks: picks}
 		}
-		s.t.Errorf("unexpected decision %q", d.Prompt)
+		s.T.Errorf("unexpected decision %q", d.Prompt)
 		return Answer{Timeout: true}
 	})
 }
@@ -76,38 +78,38 @@ func pickTarget(s *scene, p PlayerID, victim *Asset) {
 
 func TestCard_Allshan_HasAggressiveOnlyWhileCornered(t *testing.T) {
 	// Covers: FR-KWD-002e, FR-LAY-001
-	s := newScene(t)
-	al := s.put(0, ZoneMainTheater, s.card("Allshan, Chainbreaker Revenant"))
-	s.put(1, ZoneMainTheater, unit("Enemy", 0, 5, ability.Keywords{}))
-	if got := s.g.Keywords(al).Aggressive; got != 0 {
+	s := NewScene(t)
+	al := s.Put(0, ZoneMainTheater, s.Card("Allshan, Chainbreaker Revenant"))
+	s.Put(1, ZoneMainTheater, Unit("Enemy", 0, 5, ability.Keywords{}))
+	if got := s.G.Keywords(al).Aggressive; got != 0 {
 		t.Errorf("1 against 1 is not Cornered, so Allshan has no Aggressive: got %d (SVY-R18)", got)
 	}
 	if got := snapKeywords(t, s, al).Aggressive; got != 0 {
 		t.Errorf("Snapshot keywords agree: not Cornered, Aggressive 0, got %d", got)
 	}
-	extra := s.put(1, ZoneMainTheater, unit("Second Enemy", 0, 5, ability.Keywords{}))
-	if got := s.g.Keywords(al).Aggressive; got != 3 {
+	extra := s.Put(1, ZoneMainTheater, Unit("Second Enemy", 0, 5, ability.Keywords{}))
+	if got := s.G.Keywords(al).Aggressive; got != 3 {
 		t.Errorf("Cornered (1 against 2): Allshan has Aggressive 3, got %d (SVY-R18)", got)
 	}
 	if got := snapKeywords(t, s, al).Aggressive; got != 3 {
 		t.Errorf("Snapshot keywords agree: Cornered, Aggressive 3, got %d", got)
 	}
-	s.moveTo(extra, ZoneReserves)
-	if got := s.g.Keywords(al).Aggressive; got != 0 {
+	s.MoveTo(extra, ZoneReserves)
+	if got := s.G.Keywords(al).Aggressive; got != 0 {
 		t.Errorf("no longer Cornered once the extra enemy leaves the Main Theater: Aggressive 0, got %d (SVY-R18)", got)
 	}
 }
 
 func TestCard_Allshan_InReservesHasAggressiveWhileItsControllerIsCornered(t *testing.T) {
 	// Covers: FR-KWD-002e
-	s := newScene(t)
-	al := s.put(0, ZoneReserves, s.card("Allshan, Chainbreaker Revenant"))
-	s.put(1, ZoneMainTheater, unit("Enemy", 0, 5, ability.Keywords{}))
-	if got := s.g.Keywords(al).Aggressive; got != 3 {
+	s := NewScene(t)
+	al := s.Put(0, ZoneReserves, s.Card("Allshan, Chainbreaker Revenant"))
+	s.Put(1, ZoneMainTheater, Unit("Enemy", 0, 5, ability.Keywords{}))
+	if got := s.G.Keywords(al).Aggressive; got != 3 {
 		t.Errorf("Cornered belongs to the controller and counts the Main Theater only (0 against 1): Aggressive 3 in Reserves, got %d", got)
 	}
-	s.put(0, ZoneMainTheater, unit("Ally", 0, 5, ability.Keywords{}))
-	if got := s.g.Keywords(al).Aggressive; got != 0 {
+	s.Put(0, ZoneMainTheater, Unit("Ally", 0, 5, ability.Keywords{}))
+	if got := s.G.Keywords(al).Aggressive; got != 0 {
 		t.Errorf("1 against 1 is not Cornered: Aggressive 0, got %d", got)
 	}
 }
@@ -115,12 +117,12 @@ func TestCard_Allshan_InReservesHasAggressiveWhileItsControllerIsCornered(t *tes
 func TestCard_Allshan_AggressiveComesFromTheKeyword(t *testing.T) {
 	// Covers: FR-KWD-002e, SVY-R18
 	t.Run("cornered", func(t *testing.T) {
-		s := newScene(t)
-		al := s.put(0, ZoneMainTheater, s.card("Allshan, Chainbreaker Revenant"))
-		def := s.put(1, ZoneMainTheater, unit("Wall", 0, 20, ability.Keywords{}))
-		s.put(1, ZoneMainTheater, unit("Second Wall", 0, 20, ability.Keywords{}))
-		items := recordPlaced(s)
-		s.do(s.attack(al, def))
+		s := NewScene(t)
+		al := s.Put(0, ZoneMainTheater, s.Card("Allshan, Chainbreaker Revenant"))
+		def := s.Put(1, ZoneMainTheater, Unit("Wall", 0, 20, ability.Keywords{}))
+		s.Put(1, ZoneMainTheater, Unit("Second Wall", 0, 20, ability.Keywords{}))
+		items := RecordPlaced(s)
+		s.Do(s.Attack(al, def))
 		if n := aggressiveItems(*items); n != 1 {
 			t.Fatalf("Cornered attack places one Aggressive keyword item: got %d in %+v (FR-KWD-002f)", n, *items)
 		}
@@ -129,31 +131,31 @@ func TestCard_Allshan_AggressiveComesFromTheKeyword(t *testing.T) {
 				t.Errorf("the Aggressive item's source is Allshan: %+v", it)
 			}
 		}
-		s.wantDamage(def, 8)
+		s.WantDamage(def, 8)
 	})
 	t.Run("not cornered", func(t *testing.T) {
-		s := newScene(t)
-		al := s.put(0, ZoneMainTheater, s.card("Allshan, Chainbreaker Revenant"))
-		def := s.put(1, ZoneMainTheater, unit("Wall", 0, 20, ability.Keywords{}))
-		items := recordPlaced(s)
-		s.do(s.attack(al, def))
+		s := NewScene(t)
+		al := s.Put(0, ZoneMainTheater, s.Card("Allshan, Chainbreaker Revenant"))
+		def := s.Put(1, ZoneMainTheater, Unit("Wall", 0, 20, ability.Keywords{}))
+		items := RecordPlaced(s)
+		s.Do(s.Attack(al, def))
 		if n := aggressiveItems(*items); n != 0 {
 			t.Errorf("not Cornered, no Aggressive item: got %d in %+v", n, *items)
 		}
-		s.wantDamage(def, 5)
+		s.WantDamage(def, 5)
 	})
 }
 
 // --- FR-KWD-002f: the label ---
 
 func TestFR_KWD_002f_CorneredAggressiveIsLabelledTheKeyword(t *testing.T) {
-	s := newScene(t)
-	s.script(0, Answer{Timeout: true})
-	att := s.put(0, ZoneMainTheater, corneredCard("Raider", 1, 9, ability.WhileCornered{Keywords: ability.Keywords{Aggressive: 3}}, attackTrigger(scratchN(1))))
-	def := s.put(1, ZoneMainTheater, unit("Dummy", 0, 20, ability.Keywords{}))
-	s.put(1, ZoneMainTheater, unit("Second Dummy", 0, 20, ability.Keywords{}))
-	s.do(s.attack(att, def))
-	d := s.asked(0)
+	s := NewScene(t)
+	s.Script(0, Answer{Timeout: true})
+	att := s.Put(0, ZoneMainTheater, CorneredCard("Raider", 1, 9, ability.WhileCornered{Keywords: ability.Keywords{Aggressive: 3}}, AttackTrigger(ScratchN(1))))
+	def := s.Put(1, ZoneMainTheater, Unit("Dummy", 0, 20, ability.Keywords{}))
+	s.Put(1, ZoneMainTheater, Unit("Second Dummy", 0, 20, ability.Keywords{}))
+	s.Do(s.Attack(att, def))
+	d := s.Asked(0)
 	if len(d) != 1 || d[0].Kind != DecideOrder || len(d[0].Options) != 2 {
 		t.Fatalf("want one DecideOrder with two options (printed trigger and Aggressive): %+v", d)
 	}
@@ -177,42 +179,42 @@ func TestFR_LAY_003_CorneredAggressiveIsCheckedWhenTheAttackHappens(t *testing.T
 		if opposing {
 			a = ability.AllegianceOpposing
 		}
-		return targetedAttack([]ability.Target{tgt(a, ability.KindUnit, true)}, dmgTo(99, 0))
+		return TargetedAttack([]ability.Target{Tgt(a, ability.KindUnit, true)}, DmgTo(99, 0))
 	}
 	t.Run("cornered at declaration then evened by the printed trigger", func(t *testing.T) {
-		s := newScene(t)
-		att := s.put(0, ZoneMainTheater, corneredCard("Raider", 2, 9, ability.WhileCornered{Keywords: ability.Keywords{Aggressive: 3}}, kill(true)))
-		def := s.put(1, ZoneMainTheater, unit("Wall", 0, 20, ability.Keywords{}))
-		victim := s.put(1, ZoneMainTheater, unit("Victim", 0, 1, ability.Keywords{}))
+		s := NewScene(t)
+		att := s.Put(0, ZoneMainTheater, CorneredCard("Raider", 2, 9, ability.WhileCornered{Keywords: ability.Keywords{Aggressive: 3}}, kill(true)))
+		def := s.Put(1, ZoneMainTheater, Unit("Wall", 0, 20, ability.Keywords{}))
+		victim := s.Put(1, ZoneMainTheater, Unit("Victim", 0, 1, ability.Keywords{}))
 		pickTarget(s, 0, victim)
-		items := recordPlaced(s)
-		s.do(s.attack(att, def))
-		if s.alive(victim) {
+		items := RecordPlaced(s)
+		s.Do(s.Attack(att, def))
+		if s.Alive(victim) {
 			t.Fatalf("precondition: the printed trigger resolves first and kills the victim")
 		}
 		if n := aggressiveItems(*items); n != 1 {
 			t.Errorf("Cornered when the attack happened: one Aggressive item placed, got %d", n)
 		}
-		s.wantDamage(def, 5) // power 2 + Aggressive 3; the item was already placed (FR-LAY-003)
+		s.WantDamage(def, 5) // power 2 + Aggressive 3; the item was already placed (FR-LAY-003)
 	})
 	t.Run("not cornered at declaration then cornered by Step 3", func(t *testing.T) {
-		s := newScene(t)
-		att := s.put(0, ZoneMainTheater, corneredCard("Raider", 2, 9, ability.WhileCornered{Keywords: ability.Keywords{Aggressive: 3}}, kill(false)))
-		ally := s.put(0, ZoneMainTheater, unit("Ally", 0, 1, ability.Keywords{}))
-		s.put(0, ZoneMainTheater, unit("Second Ally", 0, 5, ability.Keywords{}))
-		def := s.put(1, ZoneMainTheater, unit("Wall", 0, 20, ability.Keywords{}))
-		s.put(1, ZoneMainTheater, unit("Second Wall", 0, 20, ability.Keywords{}))
-		s.put(1, ZoneMainTheater, unit("Third Wall", 0, 20, ability.Keywords{}))
+		s := NewScene(t)
+		att := s.Put(0, ZoneMainTheater, CorneredCard("Raider", 2, 9, ability.WhileCornered{Keywords: ability.Keywords{Aggressive: 3}}, kill(false)))
+		ally := s.Put(0, ZoneMainTheater, Unit("Ally", 0, 1, ability.Keywords{}))
+		s.Put(0, ZoneMainTheater, Unit("Second Ally", 0, 5, ability.Keywords{}))
+		def := s.Put(1, ZoneMainTheater, Unit("Wall", 0, 20, ability.Keywords{}))
+		s.Put(1, ZoneMainTheater, Unit("Second Wall", 0, 20, ability.Keywords{}))
+		s.Put(1, ZoneMainTheater, Unit("Third Wall", 0, 20, ability.Keywords{}))
 		pickTarget(s, 0, ally)
-		items := recordPlaced(s)
-		s.do(s.attack(att, def))
-		if s.alive(ally) {
+		items := RecordPlaced(s)
+		s.Do(s.Attack(att, def))
+		if s.Alive(ally) {
 			t.Fatalf("precondition: the printed trigger kills the allied asset")
 		}
 		if n := aggressiveItems(*items); n != 0 {
 			t.Errorf("not Cornered when the attack happened: no Aggressive item, got %d", n)
 		}
-		s.wantDamage(def, 2) // printed power only
+		s.WantDamage(def, 2) // printed power only
 	})
 }
 
@@ -220,14 +222,14 @@ func TestFR_LAY_003_CorneredAggressiveIsCheckedWhenTheAttackHappens(t *testing.T
 
 func TestFR_KWD_002e_CorneredResistantReducesDamageOnlyWhileCornered(t *testing.T) {
 	// Covers: FR-REP-004, FR-LAY-001
-	setup := func(t *testing.T, cornered bool, attacker *Card) (s *scene, u, wall, a *Asset) {
-		s = newScene(t)
-		u = s.put(1, ZoneMainTheater, corneredCard("Tough", 0, 20, ability.WhileCornered{Keywords: ability.Keywords{Resistant: 1}}))
-		wall = s.put(1, ZoneMainTheater, unit("Wall", 0, 20, ability.Keywords{}))
-		a = s.put(0, ZoneMainTheater, attacker)
+	setup := func(t *testing.T, cornered bool, attacker *Card) (s *Scene, u, wall, a *Asset) {
+		s = NewScene(t)
+		u = s.Put(1, ZoneMainTheater, CorneredCard("Tough", 0, 20, ability.WhileCornered{Keywords: ability.Keywords{Resistant: 1}}))
+		wall = s.Put(1, ZoneMainTheater, Unit("Wall", 0, 20, ability.Keywords{}))
+		a = s.Put(0, ZoneMainTheater, attacker)
 		if cornered {
-			s.put(0, ZoneMainTheater, unit("Ally", 0, 5, ability.Keywords{}))
-			s.put(0, ZoneMainTheater, unit("Second Ally", 0, 5, ability.Keywords{}))
+			s.Put(0, ZoneMainTheater, Unit("Ally", 0, 5, ability.Keywords{}))
+			s.Put(0, ZoneMainTheater, Unit("Second Ally", 0, 5, ability.Keywords{}))
 		}
 		return s, u, wall, a
 	}
@@ -238,20 +240,20 @@ func TestFR_KWD_002e_CorneredResistantReducesDamageOnlyWhileCornered(t *testing.
 		wantResis int
 	}{{"cornered", true, 2, 1}, {"not cornered", false, 3, 0}} {
 		t.Run("combat hit "+tc.name, func(t *testing.T) {
-			s, u, _, a := setup(t, tc.cornered, unit("Hitter", 3, 9, ability.Keywords{}))
-			s.do(s.attack(a, u))
-			s.wantDamage(u, tc.wantDmg)
-			if e := damageEvent(t, s, u); e.Resistant != tc.wantResis {
+			s, u, _, a := setup(t, tc.cornered, Unit("Hitter", 3, 9, ability.Keywords{}))
+			s.Do(s.Attack(a, u))
+			s.WantDamage(u, tc.wantDmg)
+			if e := DamageEvent(t, s, u); e.Resistant != tc.wantResis {
 				t.Errorf("the damage event reports Resistant %d, got %d", tc.wantResis, e.Resistant)
 			}
 		})
 		t.Run("effect damage "+tc.name, func(t *testing.T) {
-			zap := striker("Zapper", 0, 9, ability.Keywords{}, targetedAttack([]ability.Target{tgt(ability.AllegianceOpposing, ability.KindUnit, true)}, dmgTo(3, 0)))
+			zap := Striker("Zapper", 0, 9, ability.Keywords{}, TargetedAttack([]ability.Target{Tgt(ability.AllegianceOpposing, ability.KindUnit, true)}, DmgTo(3, 0)))
 			s, u, wall, a := setup(t, tc.cornered, zap)
 			pickTarget(s, 0, u)
-			s.do(s.attack(a, wall))
-			s.wantDamage(u, tc.wantDmg)
-			if e := damageEvent(t, s, u); e.Resistant != tc.wantResis {
+			s.Do(s.Attack(a, wall))
+			s.WantDamage(u, tc.wantDmg)
+			if e := DamageEvent(t, s, u); e.Resistant != tc.wantResis {
 				t.Errorf("the damage event reports Resistant %d, got %d", tc.wantResis, e.Resistant)
 			}
 		})
@@ -263,33 +265,33 @@ func TestFR_KWD_002e_CorneredResistantReducesDamageOnlyWhileCornered(t *testing.
 func TestFR_LAY_003_SimultaneousDamageLocksCorneredKeywords(t *testing.T) {
 	// Covers: FR-REP-004, FR-KWD-002e, FR-CBT-002
 	t.Run("combat", func(t *testing.T) {
-		s := newScene(t)
-		u := s.put(0, ZoneMainTheater, corneredCard("Tough", 5, 20, ability.WhileCornered{Keywords: ability.Keywords{Resistant: 1}}))
-		def := s.put(1, ZoneMainTheater, unit("Brittle", 4, 1, ability.Keywords{}))
-		s.put(1, ZoneMainTheater, unit("Wall", 0, 20, ability.Keywords{}))
-		s.do(s.attack(u, def))
-		if s.alive(def) {
+		s := NewScene(t)
+		u := s.Put(0, ZoneMainTheater, CorneredCard("Tough", 5, 20, ability.WhileCornered{Keywords: ability.Keywords{Resistant: 1}}))
+		def := s.Put(1, ZoneMainTheater, Unit("Brittle", 4, 1, ability.Keywords{}))
+		s.Put(1, ZoneMainTheater, Unit("Wall", 0, 20, ability.Keywords{}))
+		s.Do(s.Attack(u, def))
+		if s.Alive(def) {
 			t.Fatalf("precondition: the defender is destroyed, which evens the counts")
 		}
-		s.wantDamage(u, 3) // retaliation 4 less Resistant 1 (FR-LAY-003 lock)
-		if got := s.g.Keywords(u).Resistant; got != 0 {
+		s.WantDamage(u, 3) // retaliation 4 less Resistant 1 (FR-LAY-003 lock)
+		if got := s.G.Keywords(u).Resistant; got != 0 {
 			t.Errorf("after the sweep the counts are 1 against 1: Resistant 0, got %d", got)
 		}
 	})
 	t.Run("area damage", func(t *testing.T) {
-		s := newScene(t)
-		weak := s.put(1, ZoneMainTheater, unit("Weak", 0, 3, ability.Keywords{}))
-		u := s.put(0, ZoneMainTheater, corneredCard("Tough", 0, 20, ability.WhileCornered{Keywords: ability.Keywords{Resistant: 1}}))
-		src := s.put(0, ZoneMainTheater, striker("Sweeper", 0, 20, ability.Keywords{},
-			attackTrigger(allDamage(3, ability.Filter{Kinds: ability.KindUnit}))))
-		def := s.put(1, ZoneMainTheater, unit("Wall", 0, 20, ability.Keywords{}))
-		s.put(1, ZoneMainTheater, unit("Second Wall", 0, 20, ability.Keywords{}))
-		s.do(s.attack(src, def))
-		if s.alive(weak) {
+		s := NewScene(t)
+		weak := s.Put(1, ZoneMainTheater, Unit("Weak", 0, 3, ability.Keywords{}))
+		u := s.Put(0, ZoneMainTheater, CorneredCard("Tough", 0, 20, ability.WhileCornered{Keywords: ability.Keywords{Resistant: 1}}))
+		src := s.Put(0, ZoneMainTheater, Striker("Sweeper", 0, 20, ability.Keywords{},
+			AttackTrigger(AllDamage(3, ability.Filter{Kinds: ability.KindUnit}))))
+		def := s.Put(1, ZoneMainTheater, Unit("Wall", 0, 20, ability.Keywords{}))
+		s.Put(1, ZoneMainTheater, Unit("Second Wall", 0, 20, ability.Keywords{}))
+		s.Do(s.Attack(src, def))
+		if s.Alive(weak) {
 			t.Fatalf("precondition: the lethal area damage destroys the enemy listed before the unit")
 		}
-		s.wantDamage(u, 2) // 3 less Resistant 1, though the enemy's death comes first in fixed order
-		if got := s.g.Keywords(u).Resistant; got != 0 {
+		s.WantDamage(u, 2) // 3 less Resistant 1, though the enemy's death comes first in fixed order
+		if got := s.G.Keywords(u).Resistant; got != 0 {
 			t.Errorf("after the sweep the counts are 2 against 2: Resistant 0, got %d", got)
 		}
 	})
@@ -300,30 +302,30 @@ func TestFR_LAY_003_SimultaneousDamageLocksCorneredKeywords(t *testing.T) {
 func TestFR_ZON_005_FaceDownAssetHasNoCorneredKeyword(t *testing.T) {
 	// Covers: FR-KWD-002e, FR-REP-004, FR-KWD-002f
 	t.Run("attack", func(t *testing.T) {
-		s := newScene(t)
-		c := corneredCard("Hidden", 1, 1, ability.WhileCornered{Keywords: ability.Keywords{Aggressive: 3, Resistant: 1}}, attackTrigger(scratchN(1)))
-		f := &Asset{ID: s.fx.NewID(), Inst: &Instance{ID: s.fx.NewID(), Card: c, Owner: 0}, Controller: 0, FaceDown: true}
-		s.fx.Place(f, ZoneMainTheater)
-		def := s.put(1, ZoneMainTheater, unit("Wall", 0, 20, ability.Keywords{}))
-		s.put(1, ZoneMainTheater, unit("Second Wall", 0, 20, ability.Keywords{}))
-		if got, want := s.g.Keywords(f), f.Printed().Keywords; !reflect.DeepEqual(got, want) {
+		s := NewScene(t)
+		c := CorneredCard("Hidden", 1, 1, ability.WhileCornered{Keywords: ability.Keywords{Aggressive: 3, Resistant: 1}}, AttackTrigger(ScratchN(1)))
+		f := &Asset{ID: s.Fx.NewID(), Inst: &Instance{ID: s.Fx.NewID(), Card: c, Owner: 0}, Controller: 0, FaceDown: true}
+		s.Fx.Place(f, ZoneMainTheater)
+		def := s.Put(1, ZoneMainTheater, Unit("Wall", 0, 20, ability.Keywords{}))
+		s.Put(1, ZoneMainTheater, Unit("Second Wall", 0, 20, ability.Keywords{}))
+		if got, want := s.G.Keywords(f), f.Printed().Keywords; !reflect.DeepEqual(got, want) {
 			t.Errorf("a face-down asset has the Scratch Company face's keywords %+v, got %+v (FR-ZON-005)", want, got)
 		}
-		items := recordPlaced(s)
-		s.do(s.attack(f, def))
+		items := RecordPlaced(s)
+		s.Do(s.Attack(f, def))
 		if n := aggressiveItems(*items); n != 0 {
 			t.Errorf("face-down, no Aggressive item: got %d", n)
 		}
 	})
 	t.Run("hit", func(t *testing.T) {
-		s := newScene(t)
-		c := corneredCard("Hidden", 1, 1, ability.WhileCornered{Keywords: ability.Keywords{Aggressive: 3, Resistant: 1}})
-		f := &Asset{ID: s.fx.NewID(), Inst: &Instance{ID: s.fx.NewID(), Card: c, Owner: 1}, Controller: 1, FaceDown: true}
-		s.fx.Place(f, ZoneMainTheater)
-		a := s.put(0, ZoneMainTheater, unit("Hitter", 1, 9, ability.Keywords{}))
-		s.put(0, ZoneMainTheater, unit("Ally", 0, 5, ability.Keywords{}))
-		s.do(s.attack(a, f))
-		if e := damageEvent(t, s, f); e.Resistant != 0 || e.Amount != 1 {
+		s := NewScene(t)
+		c := CorneredCard("Hidden", 1, 1, ability.WhileCornered{Keywords: ability.Keywords{Aggressive: 3, Resistant: 1}})
+		f := &Asset{ID: s.Fx.NewID(), Inst: &Instance{ID: s.Fx.NewID(), Card: c, Owner: 1}, Controller: 1, FaceDown: true}
+		s.Fx.Place(f, ZoneMainTheater)
+		a := s.Put(0, ZoneMainTheater, Unit("Hitter", 1, 9, ability.Keywords{}))
+		s.Put(0, ZoneMainTheater, Unit("Ally", 0, 5, ability.Keywords{}))
+		s.Do(s.Attack(a, f))
+		if e := DamageEvent(t, s, f); e.Resistant != 0 || e.Amount != 1 {
 			t.Errorf("a face-down asset has no Resistant, so the hit of 1 is not reduced: Resistant %d, committed %d", e.Resistant, e.Amount)
 		}
 	})
@@ -336,13 +338,13 @@ func TestFR_KWD_002e_CorneredGrantsAnyKeywordSet(t *testing.T) {
 		cornered bool
 	}{{"cornered", true}, {"not cornered", false}} {
 		t.Run(tc.name, func(t *testing.T) {
-			s := newScene(t)
-			u := s.put(1, ZoneMainTheater, corneredCard("Sturdy", 0, 20, ability.WhileCornered{Keywords: ability.Keywords{Stalwart: true}}))
+			s := NewScene(t)
+			u := s.Put(1, ZoneMainTheater, CorneredCard("Sturdy", 0, 20, ability.WhileCornered{Keywords: ability.Keywords{Stalwart: true}}))
 			if tc.cornered {
-				s.put(0, ZoneMainTheater, unit("Ally", 0, 5, ability.Keywords{}))
-				s.put(0, ZoneMainTheater, unit("Second Ally", 0, 5, ability.Keywords{}))
+				s.Put(0, ZoneMainTheater, Unit("Ally", 0, 5, ability.Keywords{}))
+				s.Put(0, ZoneMainTheater, Unit("Second Ally", 0, 5, ability.Keywords{}))
 			}
-			if got := s.g.Keywords(u).Stalwart; got != tc.cornered {
+			if got := s.G.Keywords(u).Stalwart; got != tc.cornered {
 				t.Errorf("Stalwart = %v, want %v", got, tc.cornered)
 			}
 		})

@@ -1,7 +1,9 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
 	"animus-mundi/pkg/engine/ability"
+	. "animus-mundi/pkg/engine/enginetest"
 	"slices"
 	"testing"
 )
@@ -18,31 +20,31 @@ import (
 // player 1's Headquarters comes from the trigger.
 
 type arkhaScene struct {
-	s     *scene
+	s     *Scene
 	arkha *Asset
 	dummy *Asset
 }
 
 func newArkhaScene(t *testing.T) arkhaScene {
 	t.Helper()
-	s := newScene(t)
+	s := NewScene(t)
 	return arkhaScene{
 		s:     s,
-		arkha: s.put(0, ZoneMainTheater, s.card("Arkha, Sun's Fury")),
-		dummy: s.put(1, ZoneMainTheater, unit("Dummy", 0, 20, ability.Keywords{})),
+		arkha: s.Put(0, ZoneMainTheater, s.Card("Arkha, Sun's Fury")),
+		dummy: s.Put(1, ZoneMainTheater, Unit("Dummy", 0, 20, ability.Keywords{})),
 	}
 }
 
 // arkhaChooser installs a chooser for seat 0 that answers "you may" with opt,
 // each DecidePick with the option whose ref is want (a timeout if want is nil)
 // and any target question with its first option. It records every Decision.
-func arkhaChooser(s *scene, opt Answer, want *Instance) {
-	if s.asks == nil {
-		s.asks = map[PlayerID][]Decision{}
+func arkhaChooser(s *Scene, opt Answer, want *Instance) {
+	if s.Asks == nil {
+		s.Asks = map[PlayerID][]Decision{}
 	}
-	s.asks[0] = nil
-	s.fx.SetChooser(0, func(_ *Game, d Decision) Answer {
-		s.asks[0] = append(s.asks[0], d)
+	s.Asks[0] = nil
+	s.Fx.SetChooser(0, func(_ *Game, d Decision) Answer {
+		s.Asks[0] = append(s.Asks[0], d)
 		switch d.Kind {
 		case DecideOptional:
 			return opt
@@ -55,7 +57,7 @@ func arkhaChooser(s *scene, opt Answer, want *Instance) {
 					return Answer{Picks: []int{i}}
 				}
 			}
-			s.t.Errorf("wanted card %d is not among the pick options", want.ID)
+			s.T.Errorf("wanted card %d is not among the pick options", want.ID)
 			return Answer{Timeout: true}
 		}
 		return Answer{Picks: []int{0}}
@@ -66,36 +68,36 @@ func TestCard_ArkhasSunsFury_PutsAUnitCardOnTheBottomAndDamagesTheOpposingHeadqu
 	// Covers: FR-TRG-005, FR-TGT-001, FR-MOD-001
 	a := newArkhaScene(t)
 	s := a.s
-	cards := s.inDiscard(0, unit("A", 1, 1, ability.Keywords{}), unit("B", 1, 1, ability.Keywords{}))
-	arkhaChooser(s, yes, cards[0])
-	s.do(s.attack(a.arkha, a.dummy))
-	if got := kindsOf(s.asked(0)); !slices.Equal(got, []DecisionKind{DecideOptional, DecidePick}) {
+	cards := s.InDiscard(0, Unit("A", 1, 1, ability.Keywords{}), Unit("B", 1, 1, ability.Keywords{}))
+	arkhaChooser(s, Yes, cards[0])
+	s.Do(s.Attack(a.arkha, a.dummy))
+	if got := KindsOf(s.Asked(0)); !slices.Equal(got, []DecisionKind{DecideOptional, DecidePick}) {
 		t.Fatalf("'you may' is asked on placement, the single opposing Headquarters is chosen without a question, and the pick is asked on resolution: got %v (SVY-R9, SVY-R3, SVY-R14)", got)
 	}
-	p := s.g.Players[0]
+	p := s.G.Players[0]
 	if n := len(p.Deck); n == 0 || p.Deck[n-1] != cards[0] {
 		t.Errorf("the picked unit card is the bottom card of its controller's deck (SVY-R14)")
 	}
-	if inDiscardPile(p, cards[0]) {
+	if InDiscardPile(p, cards[0]) {
 		t.Errorf("the picked card leaves the discard pile")
 	}
-	if !inDiscardPile(p, cards[1]) {
+	if !InDiscardPile(p, cards[1]) {
 		t.Errorf("the unit card that was not picked stays in the discard pile")
 	}
-	s.wantDamage(s.g.Players[1].HQ, 3)
-	s.wantDamage(s.g.Players[0].HQ, 0)
+	s.WantDamage(s.G.Players[1].HQ, 3)
+	s.WantDamage(s.G.Players[0].HQ, 0)
 }
 
 func TestCard_ArkhasSunsFury_OnlyUnitCardsInYourDiscardPileAreOffered(t *testing.T) {
 	// Covers: FR-TGT-001, FR-MOD-001
 	a := newArkhaScene(t)
 	s := a.s
-	mine := s.inDiscard(0, unit("A", 1, 1, ability.Keywords{}), structure("Wall", 0, 3, ability.Keywords{}), unit("B", 1, 1, ability.Keywords{}))
-	s.inDiscard(1, unit("Theirs", 1, 1, ability.Keywords{}))
-	arkhaChooser(s, yes, mine[2])
-	s.do(s.attack(a.arkha, a.dummy))
+	mine := s.InDiscard(0, Unit("A", 1, 1, ability.Keywords{}), Structure("Wall", 0, 3, ability.Keywords{}), Unit("B", 1, 1, ability.Keywords{}))
+	s.InDiscard(1, Unit("Theirs", 1, 1, ability.Keywords{}))
+	arkhaChooser(s, Yes, mine[2])
+	s.Do(s.Attack(a.arkha, a.dummy))
 	var picks []Decision
-	for _, d := range s.asked(0) {
+	for _, d := range s.Asked(0) {
 		if d.Kind == DecidePick {
 			picks = append(picks, d)
 		}
@@ -117,21 +119,21 @@ func TestCard_ArkhasSunsFury_NoUnitCardMeansNoDamage(t *testing.T) {
 	// Covers: SVY-R14
 	a := newArkhaScene(t)
 	s := a.s
-	s.inDiscard(0, structure("Wall", 0, 3, ability.Keywords{}))
-	s.inDiscard(1, unit("Theirs", 1, 1, ability.Keywords{}))
-	deck := len(s.g.Players[0].Deck)
-	arkhaChooser(s, yes, nil)
-	s.do(s.attack(a.arkha, a.dummy))
-	for _, d := range s.asked(0) {
+	s.InDiscard(0, Structure("Wall", 0, 3, ability.Keywords{}))
+	s.InDiscard(1, Unit("Theirs", 1, 1, ability.Keywords{}))
+	deck := len(s.G.Players[0].Deck)
+	arkhaChooser(s, Yes, nil)
+	s.Do(s.Attack(a.arkha, a.dummy))
+	for _, d := range s.Asked(0) {
 		if d.Kind == DecidePick {
 			t.Errorf("nothing is picked when no unit card is in the pile, so no pick is asked (SVY-R14)")
 		}
 	}
-	if n := len(s.g.Players[0].Deck); n != deck {
+	if n := len(s.G.Players[0].Deck); n != deck {
 		t.Errorf("no card is put on the deck: %d cards, want %d", n, deck)
 	}
-	s.wantDamage(s.g.Players[1].HQ, 0)
-	if d := damageTo(s.g.Log, s.g.Players[1].HQ); len(d) != 0 {
+	s.WantDamage(s.G.Players[1].HQ, 0)
+	if d := DamageTo(s.G.Log, s.G.Players[1].HQ); len(d) != 0 {
 		t.Errorf("with no unit card X was not carried out, so Y does nothing: %+v (SVY-R14)", d)
 	}
 }
@@ -140,22 +142,22 @@ func TestCard_ArkhasSunsFury_TimeoutAtThePickDealsNoDamage(t *testing.T) {
 	// Covers: SVY-R14, SVY-R16
 	a := newArkhaScene(t)
 	s := a.s
-	cards := s.inDiscard(0, unit("A", 1, 1, ability.Keywords{}), unit("B", 1, 1, ability.Keywords{}))
-	deck := len(s.g.Players[0].Deck)
-	arkhaChooser(s, yes, nil)
-	s.do(s.attack(a.arkha, a.dummy))
-	if got := kindsOf(s.asked(0)); !slices.Equal(got, []DecisionKind{DecideOptional, DecidePick}) {
+	cards := s.InDiscard(0, Unit("A", 1, 1, ability.Keywords{}), Unit("B", 1, 1, ability.Keywords{}))
+	deck := len(s.G.Players[0].Deck)
+	arkhaChooser(s, Yes, nil)
+	s.Do(s.Attack(a.arkha, a.dummy))
+	if got := KindsOf(s.Asked(0)); !slices.Equal(got, []DecisionKind{DecideOptional, DecidePick}) {
 		t.Fatalf("'you may' then the pick are asked: got %v", got)
 	}
-	p := s.g.Players[0]
-	if !inDiscardPile(p, cards[0]) || !inDiscardPile(p, cards[1]) {
+	p := s.G.Players[0]
+	if !InDiscardPile(p, cards[0]) || !InDiscardPile(p, cards[1]) {
 		t.Errorf("a timeout at an 'up to' pick selects none, so no card leaves the pile (SVY-R16)")
 	}
 	if n := len(p.Deck); n != deck {
 		t.Errorf("no card is put on the deck: %d cards, want %d", n, deck)
 	}
-	s.wantDamage(s.g.Players[1].HQ, 0)
-	if d := damageTo(s.g.Log, s.g.Players[1].HQ); len(d) != 0 {
+	s.WantDamage(s.G.Players[1].HQ, 0)
+	if d := DamageTo(s.G.Log, s.G.Players[1].HQ); len(d) != 0 {
 		t.Errorf("X was not carried out, so Y does nothing: %+v (SVY-R14)", d)
 	}
 }
@@ -164,21 +166,21 @@ func TestCard_ArkhasSunsFury_DecliningDoesNothing(t *testing.T) {
 	// Covers: SVY-R9
 	a := newArkhaScene(t)
 	s := a.s
-	cards := s.inDiscard(0, unit("A", 1, 1, ability.Keywords{}))
-	deck := len(s.g.Players[0].Deck)
-	arkhaChooser(s, no, cards[0])
-	s.do(s.attack(a.arkha, a.dummy))
-	if got := kindsOf(s.asked(0)); !slices.Equal(got, []DecisionKind{DecideOptional}) {
+	cards := s.InDiscard(0, Unit("A", 1, 1, ability.Keywords{}))
+	deck := len(s.G.Players[0].Deck)
+	arkhaChooser(s, No, cards[0])
+	s.Do(s.Attack(a.arkha, a.dummy))
+	if got := KindsOf(s.Asked(0)); !slices.Equal(got, []DecisionKind{DecideOptional}) {
 		t.Fatalf("declining 'you may' asks nothing more: got %v (SVY-R9)", got)
 	}
-	if !inDiscardPile(s.g.Players[0], cards[0]) || len(s.g.Players[0].Deck) != deck {
+	if !InDiscardPile(s.G.Players[0], cards[0]) || len(s.G.Players[0].Deck) != deck {
 		t.Errorf("declining moves no card")
 	}
-	s.wantDamage(s.g.Players[1].HQ, 0)
-	if s.g.Asset(a.arkha.ID) == nil || s.g.Asset(a.dummy.ID) == nil {
+	s.WantDamage(s.G.Players[1].HQ, 0)
+	if s.G.Asset(a.arkha.ID) == nil || s.G.Asset(a.dummy.ID) == nil {
 		t.Fatalf("both assets are still on the battlefield")
 	}
-	s.wantDamage(a.dummy, a.arkha.Printed().Power)
+	s.WantDamage(a.dummy, a.arkha.Printed().Power)
 	if !a.arkha.Exhausted {
 		t.Errorf("the attack went on: Arkha is Exhausted")
 	}

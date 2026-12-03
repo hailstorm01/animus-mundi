@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"strings"
 	"testing"
 
@@ -14,11 +16,11 @@ import (
 // player 0 controls.
 
 func TestStackLabel_EachKind(t *testing.T) {
-	s := newScene(t)
-	a := s.put(0, ZoneMainTheater, unit("Open Source", 1, 1, ability.Keywords{}))
-	d := s.give(0, unit("Deployed", 1, 1, ability.Keywords{}))
-	m := s.give(0, maneuver("Played", 0, 0, anotherEffect()))
-	gone := s.inDiscard(0, unit("Gone", 1, 1, ability.Keywords{}))[0]
+	s := NewScene(t)
+	a := s.Put(0, ZoneMainTheater, Unit("Open Source", 1, 1, ability.Keywords{}))
+	d := s.Give(0, Unit("Deployed", 1, 1, ability.Keywords{}))
+	m := s.Give(0, Maneuver("Played", 0, 0, AnotherEffect()))
+	gone := s.InDiscard(0, Unit("Gone", 1, 1, ability.Keywords{}))[0]
 	for _, tc := range []struct {
 		it   *StackItem
 		want string
@@ -32,22 +34,22 @@ func TestStackLabel_EachKind(t *testing.T) {
 		{&StackItem{Kind: StackAbility, Source: a.ID, Inst: a.Inst, FromKeyword: ability.KeywordTriggerAggressive}, "Aggressive trigger of Open Source"},
 		{&StackItem{Kind: StackAbility, Source: 999, Inst: gone, Tracked: true}, "ability of Gone"},
 	} {
-		if got := s.g.StackLabel(tc.it); got != tc.want {
+		if got := s.G.StackLabel(tc.it); got != tc.want {
 			t.Errorf("StackLabel(%v item) = %q, want %q", tc.it.Kind, got, tc.want)
 		}
 	}
 }
 
 func TestStackLabel_FaceDownSourceShowsOnlyTheScratchFace(t *testing.T) {
-	s := newScene(t)
-	a := s.put(0, ZoneMainTheater, unit("Hidden Source", 1, 1, ability.Keywords{}))
+	s := NewScene(t)
+	a := s.Put(0, ZoneMainTheater, Unit("Hidden Source", 1, 1, ability.Keywords{}))
 	a.FaceDown = true
 	it := &StackItem{Kind: StackAbility, Controller: 0, Source: a.ID, Inst: a.Inst}
-	if got, want := s.g.StackLabel(it), "ability of Scratch Company"; got != want {
+	if got, want := s.G.StackLabel(it), "ability of Scratch Company"; got != want {
 		t.Errorf("StackLabel = %q, want %q (FR-ZON-005)", got, want)
 	}
-	s.g.push(it)
-	pl := eventsOfKind(s.g.Log, "place")
+	s.G.Push(it)
+	pl := EventsOfKind(s.G.Log, "place")
 	if len(pl) == 0 {
 		t.Fatalf("push logged no place event")
 	}
@@ -67,10 +69,10 @@ func TestStackLabel_FaceDownSourceShowsOnlyTheScratchFace(t *testing.T) {
 }
 
 func TestStackLabel_FaceUpSourcePlaceEventNamesItsInstance(t *testing.T) {
-	s := newScene(t)
-	a := s.put(0, ZoneMainTheater, unit("Open Source", 1, 1, ability.Keywords{}))
-	s.g.push(&StackItem{Kind: StackAbility, Controller: 0, Source: a.ID, Inst: a.Inst, FromKeyword: ability.KeywordTriggerAggressive})
-	pl := eventsOfKind(s.g.Log, "place")
+	s := NewScene(t)
+	a := s.Put(0, ZoneMainTheater, Unit("Open Source", 1, 1, ability.Keywords{}))
+	s.G.Push(&StackItem{Kind: StackAbility, Controller: 0, Source: a.ID, Inst: a.Inst, FromKeyword: ability.KeywordTriggerAggressive})
+	pl := EventsOfKind(s.G.Log, "place")
 	if len(pl) == 0 {
 		t.Fatalf("push logged no place event")
 	}
