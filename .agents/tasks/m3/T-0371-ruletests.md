@@ -4,7 +4,7 @@ title: "Rule scenario tests move to pkg/engine/ruletests, and the docs follow (#
 kind: harness
 tier: sonnet
 wave: D.1
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-d.1/T-0371-ruletests
 depends_on: [T-0370]
 claims: [package:pkg/engine/ruletests, every pkg/engine/*_test.go except export_test.go and harness_whitebox_test.go, new enginetest helpers AlliedHorrorSame ResistAuraHorror SnapOf FallbackTrigger WantOnlyDamaged GainControlStep GainOpposing MdChosenMove PtOpt PtD OrderDecision OpposingUnits WatchTrigger KillWatched WatcherStructure]
