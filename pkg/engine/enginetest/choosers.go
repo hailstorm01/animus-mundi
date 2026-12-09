@@ -287,3 +287,25 @@ func WantNoInvalid(t *testing.T, g *engine.Game) {
 		t.Errorf("no invalid-answer event is logged, got %d", n)
 	}
 }
+
+// PtOpt is one option of a partition: a card (Ref) into a part.
+func PtOpt(label string, ref, part int) engine.Option {
+	return engine.Option{Label: label, Ref: ref, Part: part}
+}
+
+// PtD is decision D: three cards, parts First {1,1}, Second {0,1}, Rest {1,2}.
+func PtD() engine.Decision {
+	return engine.Decision{
+		Player: 0, Kind: engine.DecideLook, Prompt: "partition D", Hidden: true, Min: 3, Max: 3,
+		Parts: []engine.Part{{Label: "First", Min: 1, Max: 1}, {Label: "Second", Min: 0, Max: 1}, {Label: "Rest", Min: 1, Max: 2}},
+		Options: []engine.Option{
+			PtOpt("1 first", 1, 0), PtOpt("1 second", 1, 1), PtOpt("1 rest", 1, 2),
+			PtOpt("2 first (zone a)", 2, 0), PtOpt("2 first (zone b)", 2, 0), PtOpt("2 rest", 2, 2),
+			PtOpt("3 second", 3, 1), PtOpt("3 rest", 3, 2),
+		},
+	}
+}
+
+func OrderDecision(n int) engine.Decision {
+	return engine.Decision{Player: 0, Kind: engine.DecideOrder, Prompt: "order", Options: Opts(n), Min: n, Max: n}
+}

@@ -16,7 +16,7 @@ import (
 // and no allegiance), FR-ZON-001 (Reserves are each player's own), FR-TGT-003
 // (a target is checked on placement and before resolving), FR-ZON-004 (the
 // source leaving does not change the locked zone), FR-TRG-004, FR-LAY-002.
-// The helpers TzScript, TzWantOffered, TzWantArmor (that_zone_test.go) and
+// The helpers TzScript, TzWantOffered, TzWantArmor (enginetest) and
 // PhalanxChooser (enginetest) are reused.
 
 // Covers: FR-ZON-002, SVY-R45, FR-TGT-001, FR-LAY-002

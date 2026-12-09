@@ -331,3 +331,15 @@ func TgtZone(a ability.Allegiance, k ability.Kinds, nonScratch bool, z ability.Z
 	}
 	return ability.Target{Filter: f}
 }
+
+// SnapOf returns the asset with id in s's Main Theater.
+func SnapOf(t *testing.T, s engine.Snapshot, id int) engine.AssetSnap {
+	t.Helper()
+	for _, a := range s.Theater {
+		if a.ID == id {
+			return a
+		}
+	}
+	t.Fatalf("no asset %d in the Main Theater of the snapshot", id)
+	return engine.AssetSnap{}
+}

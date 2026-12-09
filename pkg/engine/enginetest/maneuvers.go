@@ -346,3 +346,16 @@ func ManeuverDamage(s *Scene) (amounts, targets []int) {
 	}
 	return
 }
+
+var GainControlStep = ability.Step{Op: ability.OpGainControl, Subject: ability.SubjectTarget, Target: 0}
+
+// GainOpposing has player 0 enact a free Maneuver that gains control of one
+// chosen opposing unit in the Main Theater.
+func GainOpposing(s *Scene) {
+	s.T.Helper()
+	inst := s.Give(0, Maneuver("Take Over", 0, 0, ability.Effect{
+		Targets: []ability.Target{TgtZone(ability.AllegianceOpposing, ability.KindUnit, false, ability.ZoneMainTheater)},
+		Steps:   []ability.Step{GainControlStep},
+	}))
+	s.Do(EnactAction(inst))
+}

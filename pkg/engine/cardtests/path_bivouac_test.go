@@ -9,7 +9,7 @@ import (
 
 // Tests for the real card Hammerhand Bivouac (T-0248, board directive #157): at the
 // start of its controller's turn it distributes 2 armor among allied units in its own
-// zone (SVY-R51, SVY-R52). The synthetic-card shape tests are in pool_test.go.
+// zone (SVY-R51, SVY-R52). The synthetic-card shape tests are in ruletests/pool_test.go.
 
 // bivouacScene puts the real Hammerhand Bivouac in player 0's Main Theater.
 func bivouacScene(t *testing.T) *Scene {

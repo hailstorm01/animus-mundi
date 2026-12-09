@@ -876,8 +876,8 @@ func TestCard_SpoilForestColossus_DefendingDoesNotHeal(t *testing.T) {
 // of up to 2 other chosen assets."  "When this unit is killed, deal 4 damage to
 // all assets."  Unit, 10 Requisition, Reserves, 6/13. Rulings SVY-R9 (you may),
 // SVY-R10 (its power), SVY-R11 (up to N, distinct). Uses DeployPath,
-// ColossusCycle and WantOptions from enginetest, and ScriptPlan, pick,
-// yes, no, WantDealt and KindsOf from optional_upto_test.go.
+// ColossusCycle, WantOptions, ScriptPlan, Pick, Yes, No, WantDealt and KindsOf
+// from enginetest.
 
 // ancientBoard is the battlefield around the Ancient. Every asset has 20 or
 // more health, so nothing dies in a sweep or from the Ancient's 6 or 8 damage.

@@ -15,8 +15,7 @@ import (
 // from your discard pile for free." Player 0 is the active player and enacts.
 // Pile cards are synthetic: PkCard prints only Reserves (no zone asked) and
 // DfUnit sets printed zones. The Scratch Companies' own hidden cards are unit
-// cards (Scene.PutScratch). The count and target helpers are those of
-// per_kill_target_test.go.
+// cards (Scene.PutScratch). The count and target helpers come from enginetest.
 
 // msScene gives player 0 the real Mutation Swell with exactly R0 T3, n allied
 // Scratch Companies in Reserves and the given unit cards in the discard pile

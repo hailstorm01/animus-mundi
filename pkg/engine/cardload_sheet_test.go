@@ -10,8 +10,10 @@ import (
 	"testing"
 )
 
-// T-0296: data errors the sheet loader reports (FR-DAT-002, FR-DAT-006).
-// UnitHeader and ManeuverHeader come from card_test.go.
+// The other tests of this file are in ruletests/cardload_sheet_test.go.
+// The tests below call
+// export_test.go names, directly or through harness_whitebox_test.go, so they
+// are white-box and stay in pkg/engine (ADR 0011).
 
 // sheetDir writes each file name → body pair into a fresh directory.
 func sheetDir(t *testing.T, files map[string]string) string {
@@ -151,12 +153,5 @@ func TestLoadCards_AllProblemsTogetherInOrder(t *testing.T) {
 		[]string{"b.csv row 3", "(First)", "a.csv row 2"})
 	if msg := se.Error(); !strings.Contains(msg, "4 data errors") {
 		t.Fatalf("Error() = %q, want it to count 4 data errors", msg)
-	}
-}
-
-// 9. The real sheets have none of these errors.
-func TestLoadCards_RealSheetsHaveNoDataErrors(t *testing.T) {
-	if _, err := LoadCards("../../data/cards"); err != nil {
-		t.Fatal(err)
 	}
 }
