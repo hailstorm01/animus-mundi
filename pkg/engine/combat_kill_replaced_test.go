@@ -20,7 +20,7 @@ import (
 
 // Covers: FR-REP-001, FR-TRG-004
 func TestFR_CBT_002_CombatKillTriggerDoesNotFireWhenTheDeathIsReplaced(t *testing.T) {
-	s := wmScene(t)
+	s := HqScene(t, "Eternal Watchman", "Animoceps Rager")
 	p0 := s.G.Players[0]
 	s.InDiscard(0, Unit("Fallen", 1, 1, ability.Keywords{}))
 	pile, hand := len(p0.Discard), len(p0.Hand)
