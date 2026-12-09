@@ -4,7 +4,7 @@ title: "Card tests move to pkg/engine/cardtests (#213, harness, sonnet)"
 kind: harness
 tier: sonnet
 wave: D.1
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-d.1/T-0370-cardtests
 depends_on: [T-0369]
 claims: [package:pkg/engine/cardtests, file:pkg/engine/harness_cards_test.go, every pkg/engine/cards_*_test.go, new enginetest helpers DeployApostle CliffScene NewCaptainBoard RrScene RrGuerrillas RemnantOrdersScene SctScene NewDefileScene]
