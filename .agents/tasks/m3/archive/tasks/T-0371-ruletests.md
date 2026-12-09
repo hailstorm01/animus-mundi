@@ -4,7 +4,7 @@ title: "Rule scenario tests move to pkg/engine/ruletests, and the docs follow (#
 kind: harness
 tier: sonnet
 wave: D.1
-status: review
+status: done
 branch: m3/autoloop-wave-d.1/T-0371-ruletests
 depends_on: [T-0370]
 claims: [package:pkg/engine/ruletests, every pkg/engine/*_test.go except export_test.go and harness_whitebox_test.go, new enginetest helpers AlliedHorrorSame ResistAuraHorror SnapOf FallbackTrigger WantOnlyDamaged GainControlStep GainOpposing MdChosenMove PtOpt PtD OrderDecision OpposingUnits WatchTrigger KillWatched WatcherStructure]
@@ -108,16 +108,16 @@ No new test: every case is checked by a grep, the build, the test list, the cove
 The move exception applies (D2.4, ADR 0007): files that change only to follow the move don't count toward the four.
 
 ## Done When
-- [ ] The greps of cases 2, 4, 5 and 6 and the counts of cases 3 and 4 give what they say
-- [ ] Every `_test.go` left in `pkg/engine` other than `export_test.go` calls an `export_test.go` name, directly or through `harness_whitebox_test.go` (the Log lists the 28 files)
-- [ ] `git diff --stat autoloop/m3-wave-d.1...HEAD` lists only the Allowed Files
-- [ ] `go test -list '.*' ./pkg/engine/...`, `Test` lines sorted, matches the run branch at `5fb84d6c` (1956 names)
-- [ ] `go test ./pkg/engine/ruletests` passes
-- [ ] `go run ./cmd/cardtown lint rules` says `59 of 62 active FRD 01 requirements have a TestFR_* scenario test.`
-- [ ] `go run ./cmd/cardtown lint fences` passes
-- [ ] `go run ./cmd/cardtown lint frd docs/architecture/m2-ability-model.md docs/architecture/m3-full-catalog.md docs/AGENTS.md` passes
-- [ ] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
-- [ ] `go tool task sim-compare -- autoloop/m3-wave-d.1` passes (starter and stress sims byte-identical to the run branch)
+- [x] The greps of cases 2, 4, 5 and 6 and the counts of cases 3 and 4 give what they say
+- [x] Every `_test.go` left in `pkg/engine` other than `export_test.go` calls an `export_test.go` name, directly or through `harness_whitebox_test.go` (the Log lists the 28 files)
+- [x] `git diff --stat autoloop/m3-wave-d.1...HEAD` lists only the Allowed Files
+- [x] `go test -list '.*' ./pkg/engine/...`, `Test` lines sorted, matches the run branch at `5fb84d6c` (1956 names)
+- [x] `go test ./pkg/engine/ruletests` passes
+- [x] `go run ./cmd/cardtown lint rules` says `59 of 62 active FRD 01 requirements have a TestFR_* scenario test.`
+- [x] `go run ./cmd/cardtown lint fences` passes
+- [x] `go run ./cmd/cardtown lint frd docs/architecture/m2-ability-model.md docs/architecture/m3-full-catalog.md docs/AGENTS.md` passes
+- [x] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
+- [x] `go tool task sim-compare -- autoloop/m3-wave-d.1` passes (starter and stress sims byte-identical to the run branch)
 
 ## Log
 - 2026-12-09 lead-architect (wave D.1 run, session 7): Written from directive #214; `ready` (a harness task skips `tests`), sonnet tier as the directive says. The directive left the sorting to the task; the lead's `go/types` survey (Inputs) fixed it. Beyond the directive's text, with the same intent: 15 helpers that both halves of a split file use go to `enginetest` under ADR 0011's "a helper that a second test file needs" (case 2), so neither half keeps a copy; five moving files' `data/` paths gain one `..` (case 4); and seven comment lines that name a moved file, or a test file a helper left in T-0369, follow (case 5). Suggested order, so the tree compiles at each step: (a) in `pkg/engine`, move case 2's helpers to `enginetest` and rename every caller; (b) `git mv` the 86 whole files, change their package clauses, fix case 4's paths, add `doc.go`, and drop imports `go vet` reports unused; (c) split the 21 files of case 3; (d) cases 5 and 6. Save the sorted test-name list before you start, to compare at the end.
@@ -125,3 +125,4 @@ The move exception applies (D2.4, ADR 0007): files that change only to follow th
   Results: `go test -list '.*' ./pkg/engine/...` Test lines sorted = names-before.txt (1956, diff empty); pkg/engine 117, ruletests 904; case 3 grep counts 117/904. `go test ./pkg/engine/ruletests` ok (inside `task check`). `task check` passed (exit 0). `cardtown lint rules`: 59 of 62. `lint fences` PASS. `lint frd` on the 3 docs PASS. `task sim-compare -- autoloop/m3-wave-d.1` PASS.
   The 28 files left in pkg/engine besides export_test.go (white-box per the lead's survey, not re-derived): aura_keywords_test.go aura_test.go card_test.go cardload_sheet_test.go cards_path_armorer_test.go cards_path_defile_test.go choice_test.go cornered_power_test.go decision_source_test.go decision_source_trigger_test.go effect_events_test.go effective_keywords_test.go events_test.go exhaust_cost_test.go fallback_order_test.go gain_control_test.go harness_whitebox_test.go locked_zone_test.go move_destination_test.go partition_test.go pick_decision_test.go pick_prompt_test.go rules_test.go same_zone_test.go stack_label_test.go that_zone_test.go trigger_test.go watch_trigger_test.go 
   For the reviewer: (1) Case 2's grep for `opposingUnits` still finds `pkg/engine/cardtests/soulless_macrocannon_test.go:279-280`, a local variable of the same name (a different thing; the file is outside Allowed Files, so left). (2) Case 4's first grep (`"\.\.", "\.\.", "data"`) also matches the new three-dot form as a substring, so it can't give nothing; the old two-dot form is gone (grep with a leading `[(, ]` shows none) and the positive counts are 1, 7, 2, 1. (3) `foundation_test.go:96` still finds the CSVs (test passes). (4) The leading "T-0296: ..." comment of cardload_sheet_test.go went to ruletests only; the staying half has just the new note. (5) The new note comments' first line is over 80 columns.
+- 2026-12-09 lead-architect (D5, round 1): Approved, merged into `autoloop/m3-wave-d.1` as cf3068b2. Commits after the `in-progress` status commit: 8ed3a874 (`wip-helpers`, case 2's `enginetest` additions; a poor message, but a plain step of the same move) and 7845126a. Scope: 145 files, only the Allowed Files: 86 renames into `ruletests`, the 21 split pairs, `ruletests/doc.go`, six `enginetest` files, `pkg/engine/doc.go`, four `cardtests` comment lines, `pkg/sim/helpers_test.go`, three docs and this task file; no kernel non-test file other than `doc.go`'s paragraph. Verified against the diff, not the Log: (a) a throwaway program (scratch folder, not committed) compared every top-level declaration of `pkg/engine`'s test files, `ruletests`, `enginetest` and `cardtests` between the run branch and the task branch, with case 2's 15 renames, `engine.` qualifiers and case 4's extra `..` normalized: 2734 identical and none different, doc comments included; with the renames left unnormalized it finds 74 differences, so it catches a change. (b) The lead's `go/types` survey re-run on the task branch: all 117 tests left in `pkg/engine` are white-box, the 28 files the engineer lists each hold at least one, no test that should move is left, and no helper is shared across the two packages. Gates re-run in a review worktree: `go tool task check` exit 0; sorted `go test -list` the same 1956 names (117 in `pkg/engine`, 904 in `ruletests`); `lint rules` 59 of 62; cases 2, 4, 5 and 6's greps as the engineer reports (case 2's one hit is an unrelated local `opposingUnits` in `cardtests/soulless_macrocannon_test.go`, and case 4's first pattern was the lead's mistake, as it also matches the new form; every path in `ruletests` has three `..`, and `foundation_test.go`'s glob fails on zero files); `go tool task sim` exit 0 (P0 61.0%, P1 38.0%, draws 1.0%, no monitor violation); `go tool task sim-compare -- autoloop/m3-wave-d.1` `[PASS]`; `go tool task sim-matrix` exit 0. Nit, not a change round: the new file note in each staying half wraps unevenly (a short second line). #214 applied, the last of the wave's directives.

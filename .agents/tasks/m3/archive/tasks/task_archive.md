@@ -80,3 +80,4 @@ Completed task rows moved from [`../../BOARD.md`](../../BOARD.md). Each task's f
 | T-0368 | Tests set a match up through Game.Fixture, gated by access.Key (#211; wave D.1 harness, sonnet) | done |
 | T-0369 | The harness becomes pkg/engine/enginetest, and engine tests become engine_test (#212; wave D.1 harness, sonnet) | done |
 | T-0370 | Card tests move to pkg/engine/cardtests (#213; wave D.1 harness, sonnet) | done |
+| T-0371 | Rule scenario tests move to pkg/engine/ruletests, and the docs follow (#214; wave D.1 harness, sonnet) | done |
