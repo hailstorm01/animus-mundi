@@ -68,6 +68,17 @@ func HorrorUnit(name string, power, health, r int) *engine.Card {
 	return c
 }
 
+// AlliedHorrorSame is "allied Horror units in the same zone".
+var AlliedHorrorSame = ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, Subtypes: []string{"Horror"}, ZoneRef: ability.ZoneRefSame}
+
+// ResistAuraHorror is a Horror unit printing "allied Horror units in the same
+// zone have Resistant n" (the filter includes the source).
+func ResistAuraHorror(name string, power, health, n int) *engine.Card {
+	c := HorrorUnit(name, power, health, 0)
+	c.Ability = &ability.Def{Statics: []ability.Static{{Kind: ability.StaticAura, Filter: AlliedHorrorSame, Keywords: ability.Keywords{Resistant: n}}}}
+	return c
+}
+
 func (s *Scene) WantResistant(a *engine.Asset, want int, why string) {
 	s.T.Helper()
 	if got := s.G.Keywords(a).Resistant; got != want {

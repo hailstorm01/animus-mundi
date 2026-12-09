@@ -351,3 +351,30 @@ func TzWantArmor(t *testing.T, a *engine.Asset, want int, why string) {
 		t.Errorf("%s: %s armor = %d, want %d", why, a, a.Armor, want)
 	}
 }
+
+// FallbackTrigger deploys a source for p whose trigger deals 2 damage to one
+// chosen target matching the filter.
+func FallbackTrigger(s *Scene, p engine.PlayerID, a ability.Allegiance, k ability.Kinds) *engine.Asset {
+	s.T.Helper()
+	return s.DeployTargeter(p, []ability.Target{Tgt(a, k, false)}, DmgTo(2, 0))
+}
+
+// WantOnlyDamaged fails unless exactly want took the 2 damage and no other
+// asset on the battlefield took any.
+func WantOnlyDamaged(t *testing.T, s *Scene, want *engine.Asset, rule string) {
+	t.Helper()
+	for _, a := range s.G.Assets() {
+		w := 0
+		if a == want {
+			w = 2
+		}
+		if a.Damage != w {
+			t.Errorf("%s: %s damage = %d, want %d (the fixed-order first legal target is %s)", rule, a, a.Damage, w, want)
+		}
+	}
+}
+
+// MdChosenMove is "move the chosen unit to the zone its controller chooses".
+func MdChosenMove() ability.Step {
+	return ability.Step{Op: ability.OpMoveZone, Subject: ability.SubjectTarget, Target: 0, ChooseTo: true}
+}

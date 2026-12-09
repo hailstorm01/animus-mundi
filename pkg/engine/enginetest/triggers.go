@@ -311,3 +311,23 @@ func StartStructure(name string, trigs ...ability.Trigger) *engine.Card {
 	c.Ability = &ability.Def{Triggers: trigs}
 	return c
 }
+
+// OpposingUnits is the watch filter "an opposing unit".
+var OpposingUnits = ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindUnit}
+
+// WatchTrigger is one "Whenever an opposing unit attacks, <steps>" ability.
+func WatchTrigger(optional bool, steps ...ability.Step) ability.Trigger {
+	return ability.Trigger{Hook: ability.HookAttacks, Watches: true, Watch: OpposingUnits, Optional: optional,
+		Effect: ability.Effect{Steps: steps}}
+}
+
+func KillWatched() ability.Step {
+	return ability.Step{Op: ability.OpKill, Subject: ability.SubjectWatched}
+}
+
+// WatcherStructure is a structure printing the given triggers.
+func WatcherStructure(name string, trigs ...ability.Trigger) *engine.Card {
+	c := Structure(name, 0, 5, ability.Keywords{})
+	c.Ability = &ability.Def{Triggers: trigs}
+	return c
+}
