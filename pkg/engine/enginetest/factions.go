@@ -130,3 +130,25 @@ func CrOneQuestion(t *testing.T, s *Scene) engine.Decision {
 	}
 	return d
 }
+
+// DeployApostle gives player 0 the real card named apostle with enough
+// Requisition and declares its deploy into Reserves. It returns the card's
+// instance.
+func DeployApostle(s *Scene, apostle string) *engine.Instance {
+	s.T.Helper()
+	inst := s.Give(0, s.Card(apostle))
+	s.G.Players[0].Req = 4
+	s.Do(engine.Action{Kind: engine.ActDeploy, Player: 0, Card: inst.ID, Zone: engine.ZoneReserves})
+	return inst
+}
+
+// CliffScene is a scene with the card named cliff on player 0's Main Theater,
+// an n-card named deck for player 0 and R3 T2 in the pool.
+func CliffScene(t *testing.T, cliff string, n int) (*Scene, *engine.Asset, []*engine.Instance) {
+	t.Helper()
+	s := NewScene(t)
+	a := s.Put(0, engine.ZoneMainTheater, s.Card(cliff))
+	insts := s.NamedDeck(0, n)
+	s.SetPool(0, 3, 2)
+	return s, a, insts
+}

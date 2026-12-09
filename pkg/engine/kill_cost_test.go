@@ -13,7 +13,7 @@ import (
 // additional cost is "kill an allied unit". The cost is paid on declaration,
 // its triggers go on the stack above the Maneuver, a replaced kill still pays
 // it, and a Maneuver whose cost cannot be paid cannot be enacted. Maneuvers are
-// synthetic; the real cards are tested in cards_animus_maneuvers_test.go.
+// synthetic; the real cards are tested in cardtests/animus_maneuvers_test.go.
 // Player 0 is the active player and enacts.
 
 // killCostManeuver is maneuver(...) with the printed cost "As an additional

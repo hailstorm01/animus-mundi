@@ -45,7 +45,7 @@ func answerFirst(d Decision) Answer {
 
 func TestDecisionSource_TriggerTarget_DevilhornCaptain(t *testing.T) {
 	s := NewScene(t)
-	b := newCaptainBoard(s)
+	b := NewCaptainBoard(s, "Devilhorn Captain")
 	hitter := s.Put(0, ZoneMainTheater, Unit("Hitter", 1, 9, ability.Keywords{}))
 	s.ByKind(1, func(d Decision) Answer {
 		for i, o := range d.Options {
@@ -72,7 +72,7 @@ func TestDecisionSource_OptionalTargetAndPick_InfestedApostle(t *testing.T) {
 	v := s.Put(1, ZoneMainTheater, Unit("Victim One", 0, 5, ability.Keywords{}))
 	s.Put(1, ZoneMainTheater, Unit("Victim Two", 0, 5, ability.Keywords{}))
 	s.ScriptPlan(0, nil, []Answer{Yes}, Pick(v), Pick(ally))
-	inst := deployApostle(s)
+	inst := DeployApostle(s, "Infested Apostle")
 	asks := s.Asked(0)
 	if got, want := KindsOf(asks), []DecisionKind{DecideOptional, DecideTarget, DecidePick}; !slices.Equal(got, want) {
 		t.Fatalf("kinds %v, want %v", got, want)
@@ -93,7 +93,7 @@ func TestDecisionSource_ModalTrigger(t *testing.T) {
 }
 
 func TestDecisionSource_PileTriggerAndResolvingDiscard_EerieRemnant(t *testing.T) {
-	s, orders, rem, _ := remnantOrdersScene(t, Yes)
+	s, orders, rem, _ := RemnantOrdersScene(t, "Improvised Orders", "Eerie Remnant", Yes)
 	hand := AskedKind(s, 0, DecideHand)
 	opt := AskedKind(s, 0, DecideOptional)
 	if len(hand) != 1 || len(opt) != 1 {
@@ -104,7 +104,7 @@ func TestDecisionSource_PileTriggerAndResolvingDiscard_EerieRemnant(t *testing.T
 }
 
 func TestDecisionSource_ResolvingDeckSearch(t *testing.T) {
-	s, a, _ := cliffScene(t, 3)
+	s, a, _ := CliffScene(t, "Cliff of Portents", 3)
 	s.Script(0, Answer{Picks: []int{1}})
 	s.Do(Activate(a, 0))
 	WantSources(t, s.Asked(0), a.Inst.Card)
@@ -114,7 +114,7 @@ func TestDecisionSource_ResolvingDeckSearch(t *testing.T) {
 }
 
 func TestDecisionSource_ResolvingLook(t *testing.T) {
-	s, _, man := sctScene(t, SctReal("X", "X", "X"), nil, nil)
+	s, _, man := SctScene(t, "Devilhorn Scouting Party", SctReal("X", "X", "X"), nil, nil)
 	if len(AskedKind(s, 0, DecideLook)) != 1 {
 		t.Fatalf("asked %v, want one look", KindsOf(s.Asked(0)))
 	}
@@ -122,7 +122,7 @@ func TestDecisionSource_ResolvingLook(t *testing.T) {
 }
 
 func TestDecisionSource_FreeDeployZone(t *testing.T) {
-	s, _, _ := rrGuerrillas(t, Answer{Timeout: true})
+	s, _, _ := RrGuerrillas(t, "Reaver's Rush", "Devilhorn Guerrillas", Answer{Timeout: true})
 	wantSourceNamed(t, RrZoneAsks(s), "Reaver's Rush")
 }
 

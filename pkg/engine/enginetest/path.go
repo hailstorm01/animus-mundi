@@ -35,6 +35,22 @@ type CaptainBoard struct {
 	U0, S0, U1, S1, Ward0, Rs0, Rs1, Scratch *engine.Asset
 }
 
+// NewCaptainBoard puts the Captain named captain and the other CaptainBoard
+// assets on the board of s.
+func NewCaptainBoard(s *Scene, captain string) CaptainBoard {
+	return CaptainBoard{
+		Cap:     s.Put(1, engine.ZoneMainTheater, s.Card(captain)),
+		U0:      s.Put(0, engine.ZoneMainTheater, Unit("Enemy Unit", 1, 5, ability.Keywords{})),
+		S0:      s.Put(0, engine.ZoneMainTheater, Structure("Enemy Structure", 0, 5, ability.Keywords{})),
+		U1:      s.Put(1, engine.ZoneMainTheater, Unit("Ally Unit", 1, 5, ability.Keywords{})),
+		S1:      s.Put(1, engine.ZoneMainTheater, Structure("Ally Structure", 0, 5, ability.Keywords{})),
+		Ward0:   s.Put(0, engine.ZoneMainTheater, Unit("Warded Enemy", 1, 5, ability.Keywords{Ward: true})),
+		Rs0:     s.Put(0, engine.ZoneReserves, Unit("Enemy Reserves Unit", 1, 5, ability.Keywords{})),
+		Rs1:     s.Put(1, engine.ZoneReserves, Unit("Ally Reserves Unit", 1, 5, ability.Keywords{})),
+		Scratch: s.PutScratch(0),
+	}
+}
+
 // TargetAsk returns the one DecideTarget question put to seat 0.
 func TargetAsk(t *testing.T, s *Scene) engine.Decision {
 	t.Helper()
@@ -157,6 +173,33 @@ func RrUnit(name string, power int) *engine.Card {
 	return c
 }
 
+// RrScene gives player 0 the real card named rush with exactly R0 T3.
+func RrScene(t *testing.T, rush string) (*Scene, *engine.Instance) {
+	t.Helper()
+	s := NewScene(t)
+	inst := s.Give(0, s.Card(rush))
+	s.SetPool(0, 0, 3)
+	return s, inst
+}
+
+// RrGuerrillas sets up the real card named guerrillas in player 0's pile and an
+// opposing unit in the Main Theater, answers the one DecideZone with ans, and
+// enacts the card named rush. It returns the scene, the guerrillas card and the
+// opposing unit.
+func RrGuerrillas(t *testing.T, rush, guerrillas string, ans engine.Answer) (*Scene, *engine.Card, *engine.Asset) {
+	t.Helper()
+	s, r := RrScene(t, rush)
+	g := s.Card(guerrillas)
+	s.InDiscard(0, g)
+	foe := s.Put(1, engine.ZoneMainTheater, Unit("Foe", 1, 9, ability.Keywords{}))
+	s.Script(0, ans)
+	s.Do(EnactAction(r))
+	if n := len(s.Asked(0)); n != 1 || len(RrZoneAsks(s)) != 1 {
+		t.Fatalf("the one decision player 0 is asked is a DecideZone: %v (FR-TRN-003a 1)", KindsOf(s.Asked(0)))
+	}
+	return s, g, foe
+}
+
 func RrZoneAsks(s *Scene) []engine.Decision {
 	var out []engine.Decision
 	for _, d := range s.Asked(0) {
@@ -196,6 +239,25 @@ func RemnantChooser(s *Scene, p engine.PlayerID, pick *engine.Instance, opt engi
 		}
 		return engine.Answer{Timeout: true}
 	})
+}
+
+// RemnantOrdersScene gives player 0 a hand of the cards named orders and
+// remnant, a pool of R0 T2 and three vanilla cards on top of the deck, then
+// enacts the orders, discarding the remnant and answering the optional question
+// with opt. It returns the scene, the orders, the remnant and the drawn cards.
+func RemnantOrdersScene(t *testing.T, orders, remnant string, opt engine.Answer) (*Scene, *engine.Instance, *engine.Instance, []*engine.Instance) {
+	t.Helper()
+	s := NewScene(t)
+	g0 := s.G.Players[0]
+	g0.Hand = nil
+	ord := s.Give(0, s.Card(orders))
+	rem := s.Give(0, s.Card(remnant))
+	g0.Req, g0.Tac = 0, 2
+	deck := s.OnTop(0, Vanilla("D1", "D2", "D3")...)
+	RemnantChooser(s, 0, rem, opt, nil)
+	s.Script(1)
+	s.Do(EnactAction(ord))
+	return s, ord, rem, deck
 }
 
 // RemnantExhaustedInReserves reports whether inst is an Exhausted asset in p's
@@ -257,6 +319,35 @@ func SctScript(s *Scene, look []string) {
 		}
 		return engine.Answer{Picks: picks}
 	})
+}
+
+// SctScene gives player 0 exactly the deck deckOf returns (first card on top)
+// and the card named party with exactly R0 T2, scripts the look, and enacts the
+// card. setup, if any, runs before the enactment.
+func SctScene(t *testing.T, party string, deckOf func(s *Scene) []*engine.Card, look []string, setup func(s *Scene)) (*Scene, []*engine.Instance, *engine.Instance) {
+	t.Helper()
+	s := NewScene(t)
+	s.G.Players[0].Deck = nil
+	insts := s.OnTop(0, deckOf(s)...)
+	if setup != nil {
+		setup(s)
+	}
+	man := s.Give(0, s.Card(party))
+	s.SetPool(0, 0, 2)
+	SctScript(s, look)
+	s.Do(EnactAction(man))
+	return s, insts, man
+}
+
+// NewDefileScene is a scene with the structure named defile on player 1's Main
+// Theater and a 3/9 vanilla attacker on player 0's. It returns the scene, the
+// structure and the attacker.
+func NewDefileScene(t *testing.T, defile string) (*Scene, *engine.Asset, *engine.Asset) {
+	t.Helper()
+	s := NewScene(t)
+	d := s.Put(1, engine.ZoneMainTheater, s.Card(defile))
+	att := s.Put(0, engine.ZoneMainTheater, Unit("Hitter", 3, 9, ability.Keywords{}))
+	return s, d, att
 }
 
 // SctReal builds a deck of real cards by name; "X" is a filler Maneuver.

@@ -378,7 +378,7 @@ func TestEvents_Case5_DecisionAnswer(t *testing.T) {
 	e2 := s.Put(1, ZoneMainTheater, Unit("Enemy B", 1, 5, ability.Keywords{}))
 	a1 := s.Put(0, ZoneMainTheater, Unit("Ally A", 1, 5, ability.Keywords{}))
 	s.ScriptRefs(0, nil, e2, a1)
-	deploySaboteur(s)
+	DeployPath(s, "Saboteur", 3)
 	decs := EventsOfKind(s.G.Log, "decision")
 	if len(decs) != 2 {
 		t.Fatalf("want 2 decision events (one per clause), got %d", len(decs))
@@ -403,7 +403,7 @@ func TestEvents_Case5_DecisionAuto(t *testing.T) {
 	s := NewScene(t)
 	e1 := s.Put(1, ZoneMainTheater, Unit("Enemy A", 1, 5, ability.Keywords{}))
 	s.Script(0)
-	deploySaboteur(s)
+	DeployPath(s, "Saboteur", 3)
 	decs := EventsOfKind(s.G.Log, "decision")
 	if len(decs) != 2 {
 		t.Fatalf("want 2 decision events, got %d", len(decs))
@@ -427,7 +427,7 @@ func TestEvents_Case5_DecisionTimeoutAndInvalid(t *testing.T) {
 	}
 	s := setup()
 	s.Script(0, Answer{Timeout: true}, Answer{Timeout: true})
-	deploySaboteur(s)
+	DeployPath(s, "Saboteur", 3)
 	for i, e := range EventsOfKind(s.G.Log, "decision") {
 		if e.Decision.How != "timeout" || len(e.Decision.Picks) != 1 {
 			t.Errorf("decision %d after a timeout: %+v", i, *e.Decision)
@@ -436,7 +436,7 @@ func TestEvents_Case5_DecisionTimeoutAndInvalid(t *testing.T) {
 
 	s = setup()
 	s.Script(0, Answer{Picks: []int{9}}, Answer{Timeout: true})
-	deploySaboteur(s)
+	DeployPath(s, "Saboteur", 3)
 	decs := EventsOfKind(s.G.Log, "decision")
 	if len(decs) == 0 || decs[0].Decision.How != "invalid" {
 		t.Fatalf("an invalid answer is recorded as How invalid: %+v", decs)
@@ -463,7 +463,7 @@ func TestEvents_Case6_StructuredFields(t *testing.T) {
 	a1 := s.Put(0, ZoneMainTheater, Unit("Ally A", 1, 5, ability.Keywords{}))
 	_ = e1
 	s.ScriptRefs(0, nil, e2, a1)
-	c := deploySaboteur(s)
+	c := DeployPath(s, "Saboteur", 3)
 	sab := AssetOf(s.G, c)
 
 	deps := EventsOfKind(s.G.Log, "deploy")
