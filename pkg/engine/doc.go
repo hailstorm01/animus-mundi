@@ -3,6 +3,11 @@
 // this package disagree, one of them has a bug, and a scenario test named
 // after the FR ID (TestFR_CBT_002_...) settles which.
 //
+// The scenario tests live in pkg/engine/ruletests (rules) and
+// pkg/engine/cardtests (cards), on the harness in pkg/engine/enginetest. The
+// tests in this folder are the white-box ones, which reach unexported
+// declarations through export_test.go (ADR 0011).
+//
 // What runs now:
 //   - Match setup, first-player choice, partial mulligan, turn phases.
 //   - Dual-resource economy: Generate Resources, 2R -> 1T conversion.

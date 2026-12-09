@@ -10,9 +10,10 @@ import (
 	"animus-mundi/pkg/engine"
 )
 
-// Copies of the engine test helpers (pkg/engine/enginetest, deck_test.go and
-// deck_load_test.go) that the moved tests use. They were copied while those
-// helpers were unexported test code in package engine.
+// Copies of the engine test helpers (pkg/engine/enginetest, and deck_test.go
+// and deck_load_test.go in pkg/engine/ruletests) that the moved tests use.
+// They were copied while those helpers were unexported test code in package
+// engine.
 
 func hq(power, health int) *engine.Card {
 	return &engine.Card{Name: fmt.Sprintf("Test HQ %d/%d", power, health), Type: engine.TypeHeadquarters,
