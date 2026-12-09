@@ -79,3 +79,4 @@ Completed task rows moved from [`../../BOARD.md`](../../BOARD.md). Each task's f
 | T-0367 | Shared engine test helpers move into harness files, and the scene's stray methods follow (#210; wave D.1 harness, sonnet) | done |
 | T-0368 | Tests set a match up through Game.Fixture, gated by access.Key (#211; wave D.1 harness, sonnet) | done |
 | T-0369 | The harness becomes pkg/engine/enginetest, and engine tests become engine_test (#212; wave D.1 harness, sonnet) | done |
+| T-0370 | Card tests move to pkg/engine/cardtests (#213; wave D.1 harness, sonnet) | done |
