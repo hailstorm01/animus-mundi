@@ -76,6 +76,7 @@ One or two sentences: what runs when this is done.
 
 ## Helpers Needed (engineer adds these: to pkg/engine/enginetest, or to pkg/engine/cardtests/helpers_test.go for one that names a card or only card tests use; ADR 0011)
 - `func (s *Scene) <Name>(<params>) <result>` in `enginetest/<topic>.go`: <one line, setup only>
+- `move <name> from <test file> to enginetest as <ExportedName>`: <the test file that is its second user> (body unchanged; other test files change only to rename it)
 
 ## Allowed Files
 - <non-test files the engineer may change>
