@@ -71,17 +71,17 @@ One or two sentences: what runs when this is done.
 - <input or repository state> → <expected result, exit code or message>
 
 ## Tests (shape and card tasks: written by rules-test-author; engineers never edit these)
-- `TestFR_<DOM>_<NNN>_<Behavior>` in `<file>`: <one line>
-- `TestCard_<CardSlug>_<Behavior>` in `<file>`: <one line>
+- `TestFR_<DOM>_<NNN>_<Behavior>` in `pkg/engine/ruletests/<file>`: <one line>
+- `TestCard_<CardSlug>_<Behavior>` in `pkg/engine/cardtests/<faction>_<name>_test.go`: <one line>
 
-## Helpers Needed (engineer adds these to pkg/engine/scenario_test.go)
-- `func (s *scene) <name>(<params>) <result>`: <one line, setup only>
+## Helpers Needed (engineer adds these: to pkg/engine/enginetest, or to pkg/engine/cardtests/helpers_test.go for one that names a card or only card tests use; ADR 0011)
+- `func (s *Scene) <Name>(<params>) <result>` in `enginetest/<topic>.go`: <one line, setup only>
 
 ## Allowed Files
 - <non-test files the engineer may change>
 
 ## Done When
-- [ ] The listed tests pass: `go test ./pkg/engine -run '<regex>'`
+- [ ] The listed tests pass: `go test ./pkg/engine/... -run '<regex>'`
 - [ ] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
 - [ ] <once the task touches gameplay> `go tool task sim` runs clean on the starter decks
 - [ ] <card and shape tasks> `go tool task sim-matrix` exits 0 (just over two minutes: use a timeout above the two-minute default)

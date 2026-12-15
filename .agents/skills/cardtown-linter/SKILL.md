@@ -28,7 +28,7 @@ The CLI is compiled to `bin/cardtown.exe` (`bin/cardtown` off Windows). Rebuild 
    - **Check:** Every `TestFR_<DOM>_<NNN>_*` scenario test (and every ID on a `// Covers:` line above it) names an active FRD 01 requirement; reports which active requirements have no scenario test yet.
    ```powershell
    cardtown lint rules
-   go test ./pkg/engine        # scenario tests
+   go test ./pkg/engine/...    # rule, card and white-box tests (ADR 0011)
    go test ./pkg/sim           # seeded random playouts (300 games, 30 with -short)
    go tool task test           # every Go test (go test ./...)
    ```
