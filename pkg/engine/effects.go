@@ -1,4 +1,4 @@
-// Effects: resolving a stack item's effect, its steps in order and their values (FR-TGT-003). Untargeted picks are targeting.go's; free deploys and the look at the top cards are freedeploy.go's.
+// Effects: resolving a stack item's effect, its steps in order and their values (FR-TGT-003). Untargeted picks are targeting.go's; free deploys are freedeploy.go's; the look at the top cards is look.go's.
 
 package engine
 

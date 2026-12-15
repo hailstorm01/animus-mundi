@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -24,17 +26,17 @@ func TestFR_ZON_005_PickPromptNamesTheShownFace(t *testing.T) {
 		{"pool", ability.Step{Op: ability.OpAddArmor, Amount: ability.Value{N: 2}, Subject: ability.SubjectPick, Split: true, Filter: enemy}, "Scratch Company: distribute 2"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			s := newScene(t)
-			a := s.put(0, ZoneMainTheater, unit("Hidden Source", 1, 1, ability.Keywords{}))
-			s.put(1, ZoneMainTheater, unit("Foe A", 1, 5, ability.Keywords{}))
-			s.put(1, ZoneMainTheater, unit("Foe B", 1, 5, ability.Keywords{}))
-			s.g.push(&StackItem{Kind: StackAbility, Controller: 0, Source: a.ID, Inst: a.Inst,
+			s := NewScene(t)
+			a := s.Put(0, ZoneMainTheater, Unit("Hidden Source", 1, 1, ability.Keywords{}))
+			s.Put(1, ZoneMainTheater, Unit("Foe A", 1, 5, ability.Keywords{}))
+			s.Put(1, ZoneMainTheater, Unit("Foe B", 1, 5, ability.Keywords{}))
+			s.G.Push(&StackItem{Kind: StackAbility, Controller: 0, Source: a.ID, Inst: a.Inst,
 				Effect: ability.Effect{Steps: []ability.Step{tc.step}}})
 			a.FaceDown = true
-			s.script(0, Answer{Timeout: true})
-			s.g.resolveStack()
+			s.Script(0, Answer{Timeout: true})
+			s.G.ResolveStack()
 			var asked []Decision
-			for _, d := range s.asked(0) {
+			for _, d := range s.Asked(0) {
 				if d.Kind == DecidePick {
 					asked = append(asked, d)
 				}
@@ -46,7 +48,7 @@ func TestFR_ZON_005_PickPromptNamesTheShownFace(t *testing.T) {
 				t.Errorf("prompt %q, want %q", asked[0].Prompt, tc.want)
 			}
 			var recs []*DecisionRecord
-			for _, e := range eventsOfKind(s.g.Log, EventDecision) {
+			for _, e := range EventsOfKind(s.G.Log, EventDecision) {
 				if e.Decision.Kind == DecidePick.String() {
 					recs = append(recs, e.Decision)
 				}

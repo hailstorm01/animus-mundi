@@ -153,7 +153,7 @@ func (g *Game) assetDecision(p PlayerID, kind DecisionKind, prompt string, upTo 
 
 // pickBounds is the bounds rule of a pick over n options: with upTo 0 exactly
 // one is picked (1, 1); with upTo N up to N distinct ones are, possibly none
-// (0, min(N, n)). Asset and pile decisions share it.
+// (0, min(N, n)). Asset and pile decisions and a look's parts share it.
 func pickBounds(upTo, n int) (lo, hi int) {
 	if upTo > 0 {
 		return 0, min(upTo, n)

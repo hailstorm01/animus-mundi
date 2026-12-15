@@ -1,6 +1,6 @@
 # Engine Struct & File Map
 
-- **Scope:** `pkg/engine`, `pkg/engine/ability`, `pkg/engine/cards` | **Source spec:** [FRD 01](../frd/01_Game_Rules_FRD.md) | **Design note:** [M2 Ability Model](m2-ability-model.md)
+- **Scope:** `pkg/engine`, `pkg/engine/ability`, `pkg/engine/cards`, `pkg/engine/internal/access` | **Source spec:** [FRD 01](../frd/01_Game_Rules_FRD.md) | **Design note:** [M2 Ability Model](m2-ability-model.md)
 
 This document maps every struct, interface, and function type across the executable rules kernel (`pkg/engine/...`), grouped by the `.go` file that defines it, together with the relationships between them.
 
@@ -15,6 +15,10 @@ This document maps every struct, interface, and function type across the executa
 flowchart TB
     subgraph setup_go["setup.go"]
         Config["Config"]
+    end
+
+    subgraph fixture_go["fixture.go"]
+        Fixture["Fixture"]
     end
 
     subgraph deck_go["deck.go"]
@@ -68,10 +72,6 @@ flowchart TB
         usedKey["usedKey / usedReplacements (unexported)"]
     end
 
-    subgraph freedeploy_go["freedeploy.go"]
-        lookOutcome["lookOutcome (unexported)"]
-    end
-
     subgraph damage_go["damage.go"]
         DamageResult["DamageResult"]
     end
@@ -80,6 +80,7 @@ flowchart TB
         Chooser["Chooser (func)"]
         Decision["Decision"]
         Option["Option"]
+        Part["Part"]
         Answer["Answer"]
     end
 
@@ -121,6 +122,7 @@ flowchart TB
     keywordDef -.->|"mutates/formats"| Keywords
 
     %% Core Game State relationships
+    Fixture -->|"g"| Game
     Game -->|"Players [2]*Player"| Player
     Game -->|"Theater []*Asset"| Asset
     Game -->|"Stack []*StackItem"| StackItem
@@ -169,18 +171,18 @@ flowchart TB
     resolution -->|"chosen [][]*Asset, replaced *Asset, became map[int][]*Asset"| Asset
     resolution -->|"cards [][]*Instance"| Instance
 
-    %% Replacement, FreeDeploy & Damage
+    %% Replacement & Damage
     replacementOption -->|"src *Asset"| Asset
     replacementOption -->|"rep *ability.Replacement"| AbilityReplacement
     usedKey -->|"rep *ability.Replacement"| AbilityReplacement
     replacementOption -.->|"replaceDeath runs inline"| resolution
-    lookOutcome -.->|"stepLookTop builds"| Option
     Game -.->|"dealDamage returns"| DamageResult
 
     %% Choices
     Chooser -.->|"takes (*Game, Decision)"| Decision
     Chooser -.->|"returns"| Answer
     Decision -->|"Options []Option"| Option
+    Decision -->|"Parts []Part"| Part
     Decision -->|"Source *Card"| Card
 
     %% Events & Snapshots
@@ -220,6 +222,8 @@ flowchart LR
         Effect["Effect"]
         Target["Target"]
         Step["Step"]
+        LookPart["LookPart"]
+        LookDest["LookDest"]
         Filter["Filter"]
         Value["Value"]
     end
@@ -259,6 +263,8 @@ flowchart LR
     Target -->|"Filter"| Filter
     Step -->|"Filter"| Filter
     Step -->|"Amount Value"| Value
+    Step -->|"Look []LookPart"| LookPart
+    LookPart -->|"To"| LookDest
 
     Cost -.->|"checked/paid via"| EnginePlacement
     Effect -.->|"joined & stored on"| EngineStackItem
@@ -277,6 +283,7 @@ Several files in `pkg/engine` define no structs (or only an enum) because they h
 | | [`cardload.go`](../../pkg/engine/cardload.go) | *(none)* | `LoadCards`, CSV parsing, attaching `cards.Defs`, `checkShapeReads` |
 | | [`deck.go`](../../pkg/engine/deck.go) | `DeckList` | `LoadDeck`, `ValidateDeck` |
 | | [`setup.go`](../../pkg/engine/setup.go) | `Config` | `NewGame` (HQ placement, first-player choice, draw 6, mulligan) |
+| | [`fixture.go`](../../pkg/engine/fixture.go) | `Fixture` | Test setup without the rules, opened with `access.Key` (ADR 0011): `NewID`, `Place`, `Remove`, `Move`, `TakeCard`, `PutCard`, `Chooser`, `SetChooser`, `SetObserver` |
 | **Turn & Zones** | [`turn.go`](../../pkg/engine/turn.go) | *(none)* | `beginTurn`, `endTurn` (Ready, Draw, Main, End 4a–4d) |
 | | [`zones.go`](../../pkg/engine/zones.go) | *(none)* | `deployCard`, `scratch`, `draw`, `discardFromHand`, `takeCard`, `putCard`, `pileCard` (a card by ID in a hand or discard pile), `leaveBattlefield`, `moveOnBattlefield` |
 | | [`resources.go`](../../pkg/engine/resources.go) | *(enum `Resource` only)* | `generate`, `convert`, `canYield`, `canPay`, `pay` |
@@ -293,13 +300,14 @@ Several files in `pkg/engine` define no structs (or only an enum) because they h
 | | [`targeting.go`](../../pkg/engine/targeting.go) | *(none)* | `chooseTargets`, `targetDecision`, `pickAssets`, `pickCards` |
 | | [`filter.go`](../../pkg/engine/filter.go) | *(none)* | `legalTarget`, `matchesFromSource`, `matchesFilterAt`, `matchesCard`, `cardMeets` |
 | | [`effects.go`](../../pkg/engine/effects.go) | `resolution` | `resolveAbility`, `runSteps`, `step<Op>` methods, `stepAssets`, `stepCards`, `value` |
-| | [`freedeploy.go`](../../pkg/engine/freedeploy.go) | `lookOutcome` | `stepDeployFree`, `stepLookTop`, `freeDeployZones` |
-| **Choices, Events & Snapshots** | [`choice.go`](../../pkg/engine/choice.go) | `Decision`, `Option`, `Answer`, `Chooser` (+ `DecisionKind`) | `choose`, `askFor`, `fallbackPicks`, `RandomChooser` |
+| | [`freedeploy.go`](../../pkg/engine/freedeploy.go) | *(none)* | `stepDeployFree`, `freeDeployZones` |
+| | [`look.go`](../../pkg/engine/look.go) | *(none)* | `stepLookTop`, `lookDests` |
+| **Choices, Events & Snapshots** | [`choice.go`](../../pkg/engine/choice.go) | `Decision`, `Option`, `Part`, `Answer`, `Chooser` (+ `DecisionKind`) | `choose`, `askFor`, `fallbackPicks`, `RandomChooser` |
 | | [`events.go`](../../pkg/engine/events.go) | `Observer`, `Event`, `DecisionRecord`, `MatchStart`, `MatchEnd` | `emit`, `logEvent`, `settled`, `emitDecision`, `emitAction` |
 | | [`snapshot.go`](../../pkg/engine/snapshot.go) | `Snapshot`, `PlayerSnap`, `AssetSnap`, `CardSnap` | `Snapshot()`, `snapshot()`, `clone()` |
 | **Verification & Build** | [`invariants.go`](../../pkg/engine/invariants.go) | *(none)* | `CheckInvariants` |
 | | [`buildinfo.go`](../../pkg/engine/buildinfo.go) | *(none)* | `BuildInfo` |
-| **Ability Shapes & Cards** | [`ability/ability.go`](../../pkg/engine/ability/ability.go) | `Def`, `Trigger`, `Activated`, `Replacement`, `Static`, `CostReduction`, `WhileCornered`, `Cost`, `Effect`, `Target`, `Step`, `Filter`, `Value` (+ enums) | Pure data shapes for printed abilities (+ `KeywordTrigger`, which `Trigger.FromKeyword` holds), the small readers they carry (`Effect.Parts`, the one walk into modes, `Effect.ReadsZoneRef`, `Filter.InPile`, `Cost.Counted`, `Target.AnotherSlot`, `Step.DealerSlot`, `WhileCornered.Add`), and the `Aggressive(n)` constructor |
+| **Ability Shapes & Cards** | [`ability/ability.go`](../../pkg/engine/ability/ability.go) | `Def`, `Trigger`, `Activated`, `Replacement`, `Static`, `CostReduction`, `WhileCornered`, `Cost`, `Effect`, `Target`, `Step`, `LookPart`, `LookDest`, `Filter`, `Value` (+ enums) | Pure data shapes for printed abilities (+ `KeywordTrigger`, which `Trigger.FromKeyword` holds), the small readers they carry (`Effect.Parts`, the one walk into modes, `Effect.ReadsZoneRef`, `Filter.InPile`, `Cost.Counted`, `Target.AnotherSlot`, `Step.DealerSlot`, `WhileCornered.Add`), and the `Aggressive(n)` constructor |
 | | [`ability/keywords.go`](../../pkg/engine/ability/keywords.go) | `Keywords`, `keywordDef` | The standalone keyword set, its printed names, `Lines`, `Add`, `ParseKeywordLine` |
 | | [`cards/cards.go`](../../pkg/engine/cards/cards.go) (+ `animus.go`, `path.go`, `headquarters.go`) | *(none; `Defs` map & `NotYetExecutable` slice)* | Card-name-keyed `ability.Def` values |
 

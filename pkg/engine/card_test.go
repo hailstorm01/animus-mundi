@@ -1,45 +1,18 @@
-package engine
+package engine_test
 
 import (
-	"os"
-	"path/filepath"
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"strings"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
 )
 
-// Fixture lines. A carries an apostrophe so case 6 can swap it.
-const (
-	lineA = "Return chosen unit to its owner's hand."
-	lineB = "Whenever you generate Tactics, draw a card."
-	lineM = "Draw two cards."
-)
-
-const (
-	unitHeader     = `"name","cardType","faction","subtypes","requisitionCost","tacticsCost","deploymentZones","rulesText","power","health","requisitionYield","tacticsYield","rarity","needsRework"`
-	maneuverHeader = `"name","cardType","faction","requisitionCost","tacticsCost","rulesText","rarity","needsRework"`
-)
-
-// fixtureDir writes a data/cards-style directory: a unit "Test Unit" printing
-// Ward then unitLines, a unit "Twin Unit" printing A twice, and a Maneuver
-// "Test Maneuver" printing M.
-func fixtureDir(t *testing.T) string {
-	t.Helper()
-	dir := t.TempDir()
-	units := unitHeader + "\n" +
-		`"Test Unit","UNIT","PATH","Infantry","1","0","MAIN_THEATER","Ward` + "\n" + lineA + "\n" + lineB + `","1","1","0","0","COMMON","false"` + "\n" +
-		`"Twin Unit","UNIT","PATH","Infantry","1","0","MAIN_THEATER","` + lineA + "\n" + lineA + `","1","1","0","0","COMMON","false"` + "\n"
-	maneuvers := maneuverHeader + "\n" +
-		`"Test Maneuver","MANEUVER","PATH","0","1","` + lineM + `","COMMON","false"` + "\n"
-	if err := os.WriteFile(filepath.Join(dir, "units.csv"), []byte(units), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, "maneuvers.csv"), []byte(maneuvers), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	return dir
-}
+// The other tests of this file are in ruletests/card_test.go.
+// The tests below call
+// export_test.go names, directly or through harness_whitebox_test.go, so they
+// are white-box and stay in pkg/engine (ADR 0011).
 
 func defsFor(name string, text ...string) map[string]*ability.Def {
 	return map[string]*ability.Def{name: {Text: text}}
@@ -57,22 +30,13 @@ func equalStrings(a, b []string) bool {
 	return true
 }
 
-func mustLoad(t *testing.T, defs map[string]*ability.Def) map[string]*Card {
-	t.Helper()
-	cs, err := loadCards(fixtureDir(t), defs)
-	if err != nil {
-		t.Fatalf("loadCards: %v", err)
-	}
-	return cs
-}
-
 // 1. No defs: Ability nil, Unsupported in printed order, Ward parsed as keyword.
 func TestLoadCards_NoDefs(t *testing.T) {
 	u := mustLoad(t, nil)["Test Unit"]
 	if u.Ability != nil {
 		t.Fatalf("Ability = %v, want nil", u.Ability)
 	}
-	if !equalStrings(u.Unsupported, []string{lineA, lineB}) {
+	if !equalStrings(u.Unsupported, []string{LineA, LineB}) {
 		t.Fatalf("Unsupported = %q", u.Unsupported)
 	}
 	if !u.Keywords.Ward {
@@ -82,19 +46,19 @@ func TestLoadCards_NoDefs(t *testing.T) {
 
 // 2. Def covering A: Ability is the same pointer, Unsupported is [B].
 func TestLoadCards_PartialCover(t *testing.T) {
-	defs := defsFor("Test Unit", lineA)
+	defs := defsFor("Test Unit", LineA)
 	u := mustLoad(t, defs)["Test Unit"]
 	if u.Ability != defs["Test Unit"] {
 		t.Fatal("Ability should be the def pointer")
 	}
-	if !equalStrings(u.Unsupported, []string{lineB}) {
+	if !equalStrings(u.Unsupported, []string{LineB}) {
 		t.Fatalf("Unsupported = %q", u.Unsupported)
 	}
 }
 
 // 3. Def covering A and B: nothing unsupported, card Supported.
 func TestLoadCards_FullCover(t *testing.T) {
-	u := mustLoad(t, defsFor("Test Unit", lineA, lineB))["Test Unit"]
+	u := mustLoad(t, defsFor("Test Unit", LineA, LineB))["Test Unit"]
 	if len(u.Unsupported) != 0 || !u.Supported() {
 		t.Fatalf("Unsupported = %q, Supported = %v", u.Unsupported, u.Supported())
 	}
@@ -102,28 +66,12 @@ func TestLoadCards_FullCover(t *testing.T) {
 
 // 4. Fully covered Maneuver stays unsupported.
 func TestLoadCards_ManeuverStaysUnsupported(t *testing.T) {
-	m := mustLoad(t, defsFor("Test Maneuver", lineM))["Test Maneuver"]
+	m := mustLoad(t, defsFor("Test Maneuver", LineM))["Test Maneuver"]
 	if len(m.Unsupported) != 0 {
 		t.Fatalf("Unsupported = %q, want empty", m.Unsupported)
 	}
 	if m.Supported() {
 		t.Fatal("Maneuver must stay unsupported")
-	}
-}
-
-func wantLoadError(t *testing.T, defs map[string]*ability.Def, mustName ...string) {
-	t.Helper()
-	cs, err := loadCards(fixtureDir(t), defs)
-	if err == nil {
-		t.Fatal("expected an error")
-	}
-	if cs != nil {
-		t.Fatalf("expected nil map, got %d cards", len(cs))
-	}
-	for _, s := range mustName {
-		if !strings.Contains(err.Error(), s) {
-			t.Fatalf("error %q should mention %q", err, s)
-		}
 	}
 }
 
@@ -135,9 +83,9 @@ func TestLoadCards_LineNotOnCard(t *testing.T) {
 
 // 6. Case or apostrophe differences are errors.
 func TestLoadCards_CaseAndApostropheExact(t *testing.T) {
-	lower := strings.ToLower(lineA)
+	lower := strings.ToLower(LineA)
 	wantLoadError(t, defsFor("Test Unit", lower), "Test Unit", lower)
-	curly := strings.ReplaceAll(lineA, "'", "’")
+	curly := strings.ReplaceAll(LineA, "'", "’")
 	wantLoadError(t, defsFor("Test Unit", curly), "Test Unit", curly)
 }
 
@@ -148,13 +96,13 @@ func TestLoadCards_KeywordLineRejected(t *testing.T) {
 
 // 8. A line claimed more often than it is printed.
 func TestLoadCards_LineClaimedTwice(t *testing.T) {
-	wantLoadError(t, defsFor("Test Unit", lineA, lineA), "Test Unit", lineA)
+	wantLoadError(t, defsFor("Test Unit", LineA, LineA), "Test Unit", LineA)
 }
 
 // 9. A card printing A twice, def covering it once: one A remains.
 func TestLoadCards_DuplicatePrintedLine(t *testing.T) {
-	u := mustLoad(t, defsFor("Twin Unit", lineA))["Twin Unit"]
-	if !equalStrings(u.Unsupported, []string{lineA}) {
+	u := mustLoad(t, defsFor("Twin Unit", LineA))["Twin Unit"]
+	if !equalStrings(u.Unsupported, []string{LineA}) {
 		t.Fatalf("Unsupported = %q", u.Unsupported)
 	}
 }
@@ -165,7 +113,7 @@ func TestLoadCards_UnknownDefIgnored(t *testing.T) {
 	if len(cs) != 3 {
 		t.Fatalf("loaded %d cards, want 3", len(cs))
 	}
-	if !equalStrings(cs["Test Unit"].Unsupported, []string{lineA, lineB}) {
+	if !equalStrings(cs["Test Unit"].Unsupported, []string{LineA, LineB}) {
 		t.Fatalf("Unsupported = %q", cs["Test Unit"].Unsupported)
 	}
 }
@@ -177,67 +125,11 @@ func TestLoadCards_FirstErrorStable(t *testing.T) {
 		"Test Unit": {Text: []string{"bogus one"}},
 	}
 	for i := 0; i < 20; i++ {
-		_, err := loadCards(fixtureDir(t), defs)
+		_, err := LoadCardsWithDefs(FixtureDir(t), defs)
 		if err == nil || !strings.Contains(err.Error(), "Test Unit") || strings.Contains(err.Error(), "Twin Unit") {
 			t.Fatalf("error = %v, want one naming Test Unit only", err)
 		}
 	}
-}
-
-// 20. realCard returns the CSV card.
-func TestRealCard_ReturnsCSVCard(t *testing.T) {
-	c, err := realCard("Chainbreaker Sneak")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if c.Type != TypeUnit || c.Faction != "PATH" || !c.Supported() {
-		t.Fatalf("unexpected card: %+v", c)
-	}
-}
-
-// 21. Each call returns an independent shallow copy.
-func TestRealCard_ShallowCopy(t *testing.T) {
-	a, err := realCard("Chainbreaker Sneak")
-	if err != nil {
-		t.Fatal(err)
-	}
-	b, err := realCard("Chainbreaker Sneak")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if a == b {
-		t.Fatal("realCard returned the same pointer twice")
-	}
-	orig := b.Power
-	a.Power += 10
-	if b.Power != orig {
-		t.Fatal("changing one copy changed the other")
-	}
-}
-
-// 22. Unknown names error, naming the card.
-func TestRealCard_UnknownName(t *testing.T) {
-	c, err := realCard("No Such Card")
-	if err == nil || c != nil {
-		t.Fatalf("got card=%v err=%v, want error", c, err)
-	}
-	if !strings.Contains(err.Error(), "No Such Card") {
-		t.Fatalf("error %q should name the card", err)
-	}
-}
-
-// 22 (cont.). s.card returns the real card.
-func TestScene_CardHelper(t *testing.T) {
-	s := newScene(t)
-	if c := s.card("Chainbreaker Sneak"); c.Name != "Chainbreaker Sneak" {
-		t.Fatalf("got %q", c.Name)
-	}
-}
-
-// shapeDef is a def on "Test Unit" that claims lineA and carries the given parts.
-func shapeDef(d ability.Def) map[string]*ability.Def {
-	d.Text = []string{lineA}
-	return map[string]*ability.Def{"Test Unit": &d}
 }
 
 func badSplit() ability.Step {
@@ -246,48 +138,48 @@ func badSplit() ability.Step {
 
 // T-0278: a field set where no engine code reads it is a load error.
 func TestLoadCards_WatchesOffAttacksRejected(t *testing.T) {
-	wantLoadError(t, shapeDef(ability.Def{Triggers: []ability.Trigger{
+	wantLoadError(t, ShapeDef(ability.Def{Triggers: []ability.Trigger{
 		{Hook: ability.HookDeploy, Watches: true},
 	}}), "Test Unit", "Trigger.Watches")
 }
 
 func TestLoadCards_VictimOffCombatKillRejected(t *testing.T) {
-	wantLoadError(t, shapeDef(ability.Def{Triggers: []ability.Trigger{
+	wantLoadError(t, ShapeDef(ability.Def{Triggers: []ability.Trigger{
 		{Hook: ability.HookAttacks, Victim: &ability.Filter{Kinds: ability.KindUnit}},
 	}}), "Test Unit", "Trigger.Victim")
 }
 
 func TestLoadCards_SplitOffAddArmorRejected(t *testing.T) {
-	wantLoadError(t, shapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{badSplit()}}}),
+	wantLoadError(t, ShapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{badSplit()}}}),
 		"Test Unit", "Step.Split")
 }
 
 func TestLoadCards_SplitWithUpToRejected(t *testing.T) {
-	wantLoadError(t, shapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{
+	wantLoadError(t, ShapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{
 		{Op: ability.OpAddArmor, Subject: ability.SubjectPick, UpTo: 2, Split: true},
 	}}}), "Test Unit", "Step.Split")
 }
 
 func TestLoadCards_SplitOffPickRejected(t *testing.T) {
-	wantLoadError(t, shapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{
+	wantLoadError(t, ShapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{
 		{Op: ability.OpAddArmor, Subject: ability.SubjectAll, Split: true},
 	}}}), "Test Unit", "Step.Split")
 }
 
 func TestLoadCards_SplitOverPileRejected(t *testing.T) {
-	wantLoadError(t, shapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{
+	wantLoadError(t, ShapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{
 		{Op: ability.OpAddArmor, Subject: ability.SubjectPick, Split: true, Filter: ability.Filter{Zone: ability.ZoneDiscard}},
 	}}}), "Test Unit", "Step.Split")
 }
 
 func TestLoadCards_ControllerChoosesOffDiscardRejected(t *testing.T) {
-	wantLoadError(t, shapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{
+	wantLoadError(t, ShapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{
 		{Op: ability.OpDraw, Subject: ability.SubjectController, Amount: ability.Value{N: 1}, ControllerChooses: true},
 	}}}), "Test Unit", "Step.ControllerChooses")
 }
 
 func TestLoadCards_AuraFilterStatRejected(t *testing.T) {
-	wantLoadError(t, shapeDef(ability.Def{Statics: []ability.Static{
+	wantLoadError(t, ShapeDef(ability.Def{Statics: []ability.Static{
 		{Kind: ability.StaticAura, Filter: ability.Filter{Stat: ability.StatPower, AtMost: 3}, Power: 1},
 	}}), "Test Unit", "Static.Filter.Stat")
 }
@@ -309,13 +201,13 @@ func TestLoadCards_ShapeCheckReachesEveryStep(t *testing.T) {
 	}
 	for _, r := range rows {
 		t.Run(r.name, func(t *testing.T) {
-			wantLoadError(t, shapeDef(r.def), "Test Unit", "Step.Split")
+			wantLoadError(t, ShapeDef(r.def), "Test Unit", "Step.Split")
 		})
 	}
 }
 
 func TestLoadCards_ShapeReadsWhereReadLoad(t *testing.T) {
-	defs := shapeDef(ability.Def{
+	defs := ShapeDef(ability.Def{
 		Triggers: []ability.Trigger{{Hook: ability.HookAttacks, Watches: true}},
 		Effect: ability.Effect{Steps: []ability.Step{
 			{Op: ability.OpAddArmor, Subject: ability.SubjectPick, Split: true},
@@ -335,7 +227,7 @@ func TestLoadCards_ShapeReadsWhereReadLoad(t *testing.T) {
 }
 
 func TestLoadCards_IfKilledOnTheFirstStepRejected(t *testing.T) {
-	wantLoadError(t, shapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{
+	wantLoadError(t, ShapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{
 		{Op: ability.OpDraw, Amount: ability.Value{N: 1}, IfKilled: true},
 	}}}), "Test Unit", "Step.IfKilled")
 }
@@ -354,20 +246,20 @@ func TestLoadCards_IfKilledAfterANonDamageStepRejected(t *testing.T) {
 	}
 	for _, r := range rows {
 		t.Run(r.name, func(t *testing.T) {
-			wantLoadError(t, shapeDef(r.def), "Test Unit", "Step.IfKilled")
+			wantLoadError(t, ShapeDef(r.def), "Test Unit", "Step.IfKilled")
 		})
 	}
 }
 
 func TestLoadCards_DoneValueOnTheFirstStepRejected(t *testing.T) {
-	wantLoadError(t, shapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{
+	wantLoadError(t, ShapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{
 		{Op: ability.OpDraw, Amount: ability.Value{From: ability.ValueSourceDone, Back: 1}},
 	}}}), "Test Unit", "Value.Back")
 }
 
 func TestLoadCards_DoneValueOutsideItsStepListRejected(t *testing.T) {
-	tooFar := []ability.Step{drawN(1), {Op: ability.OpScratch, Amount: ability.Value{From: ability.ValueSourceDone, Back: 2}}}
-	zero := []ability.Step{drawN(1), {Op: ability.OpScratch, Amount: ability.Value{From: ability.ValueSourceDone}}}
+	tooFar := []ability.Step{DrawN(1), {Op: ability.OpScratch, Amount: ability.Value{From: ability.ValueSourceDone, Back: 2}}}
+	zero := []ability.Step{DrawN(1), {Op: ability.OpScratch, Amount: ability.Value{From: ability.ValueSourceDone}}}
 	rows := []struct {
 		name string
 		def  ability.Def
@@ -376,26 +268,26 @@ func TestLoadCards_DoneValueOutsideItsStepListRejected(t *testing.T) {
 		{"back zero", ability.Def{Effect: ability.Effect{Steps: zero}}},
 		{"replacement", ability.Def{Replacements: []ability.Replacement{{Steps: tooFar}}}},
 		{"before its own mode", ability.Def{Effect: ability.Effect{ChooseN: 2, Modes: []ability.Effect{
-			{Steps: []ability.Step{drawN(1)}},
+			{Steps: []ability.Step{DrawN(1)}},
 			{Steps: []ability.Step{{Op: ability.OpScratch, Amount: ability.Value{From: ability.ValueSourceDone, Back: 1}}}},
 		}}}},
 	}
 	for _, r := range rows {
 		t.Run(r.name, func(t *testing.T) {
-			wantLoadError(t, shapeDef(r.def), "Test Unit", "Value.Back")
+			wantLoadError(t, ShapeDef(r.def), "Test Unit", "Value.Back")
 		})
 	}
 }
 
 func TestLoadCards_BackWithAnotherSourceRejected(t *testing.T) {
-	wantLoadError(t, shapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{
-		drawN(1),
+	wantLoadError(t, ShapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{
+		DrawN(1),
 		{Op: ability.OpDraw, Amount: ability.Value{N: 1, Back: 1}},
 	}}}), "Test Unit", "Value.Back")
 }
 
 func TestLoadCards_HandSizeOnAnOpponentsStepRejected(t *testing.T) {
-	wantLoadError(t, shapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{
+	wantLoadError(t, ShapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{
 		{Op: ability.OpDiscard, Subject: ability.SubjectOpponents, Amount: ability.Value{From: ability.ValueSourceHandSize}},
 	}}}), "Test Unit", "ValueSourceHandSize")
 }
@@ -435,13 +327,13 @@ func TestLoadCards_LookShapeRejected(t *testing.T) {
 	}
 	for _, r := range rows {
 		t.Run(r.name, func(t *testing.T) {
-			wantLoadError(t, shapeDef(r.def), "Test Unit", r.field)
+			wantLoadError(t, ShapeDef(r.def), "Test Unit", r.field)
 		})
 	}
 }
 
 func TestLoadCards_IfDiscardedOnTheFirstStepRejected(t *testing.T) {
-	wantLoadError(t, shapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{
+	wantLoadError(t, ShapeDef(ability.Def{Effect: ability.Effect{Steps: []ability.Step{
 		{Op: ability.OpDraw, Amount: ability.Value{N: 1}, IfDiscarded: &ability.Filter{}},
 	}}}), "Test Unit", "Step.IfDiscarded")
 }
@@ -450,15 +342,15 @@ func TestLoadCards_IfDiscardedAfterAStepThatPutsNoCardIntoADiscardPileRejected(t
 	gated := ability.Step{Op: ability.OpDraw, Amount: ability.Value{N: 1}, IfDiscarded: &ability.Filter{}}
 	befores := map[string]ability.Step{
 		"discard step":     {Op: ability.OpDiscard, Amount: ability.Value{N: 1}},
-		"look, no discard": {Op: ability.OpLookTop, Amount: ability.Value{N: 2}, Look: []ability.LookPart{lpHandOne, lpBottom}},
+		"look, no discard": {Op: ability.OpLookTop, Amount: ability.Value{N: 2}, Look: []ability.LookPart{LpHandOne, LpBottom}},
 	}
 	for name, before := range befores {
 		ss := []ability.Step{before, gated}
 		t.Run(name+" in an effect", func(t *testing.T) {
-			wantLoadError(t, shapeDef(ability.Def{Effect: ability.Effect{Steps: ss}}), "Test Unit", "Step.IfDiscarded")
+			wantLoadError(t, ShapeDef(ability.Def{Effect: ability.Effect{Steps: ss}}), "Test Unit", "Step.IfDiscarded")
 		})
 		t.Run(name+" in a replacement", func(t *testing.T) {
-			wantLoadError(t, shapeDef(ability.Def{Replacements: []ability.Replacement{{Steps: ss}}}), "Test Unit", "Step.IfDiscarded")
+			wantLoadError(t, ShapeDef(ability.Def{Replacements: []ability.Replacement{{Steps: ss}}}), "Test Unit", "Step.IfDiscarded")
 		})
 	}
 }

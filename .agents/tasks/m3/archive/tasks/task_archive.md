@@ -74,3 +74,10 @@ Completed task rows moved from [`../../BOARD.md`](../../BOARD.md). Each task's f
 | T-0362 | `Step.IfDiscarded`: a step runs only if the look just before it put a matching card into the discard pile (wave D shape G15, sonnet) | done |
 | T-0363 | Samsara, Living Tempest: whenever it attacks, look at the top 2, one into hand, the other into the discard pile; a discarded maneuver deals 2 to the chosen asset (FR-TGT-001, SVY-R60, #188 (2); wave D card, flash) | done |
 | T-0364 | Light of the World Soul: look at the top 7, deploy up to 2 unit cards for free, up to 1 of the others into hand, the rest on the bottom (SVY-R61, #188 (3); wave D card, flash) | done |
+| T-0365 | The look takes its bounds from `pickBounds` and its destinations from one table, and moves to `look.go`; `engine-structs.md` follows (#205–#208; wave D.1 harness, flash) | done |
+| T-0366 | The rules linter reads every engine test file, and the fences know the new test packages (#209; wave D.1 harness, flash) | done |
+| T-0367 | Shared engine test helpers move into harness files, and the scene's stray methods follow (#210; wave D.1 harness, sonnet) | done |
+| T-0368 | Tests set a match up through Game.Fixture, gated by access.Key (#211; wave D.1 harness, sonnet) | done |
+| T-0369 | The harness becomes pkg/engine/enginetest, and engine tests become engine_test (#212; wave D.1 harness, sonnet) | done |
+| T-0370 | Card tests move to pkg/engine/cardtests (#213; wave D.1 harness, sonnet) | done |
+| T-0371 | Rule scenario tests move to pkg/engine/ruletests, and the docs follow (#214; wave D.1 harness, sonnet) | done |

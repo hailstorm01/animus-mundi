@@ -1,0 +1,337 @@
+package enginetest
+
+import (
+	"animus-mundi/pkg/engine"
+	"animus-mundi/pkg/engine/ability"
+	"fmt"
+	"slices"
+	"testing"
+)
+
+func DeckHQ(faction string) *engine.Card {
+	return &engine.Card{Name: "Deck HQ " + faction, Type: engine.TypeHeadquarters, Faction: faction, Rarity: "HQ",
+		Power: 3, Health: 20, DeployZones: []engine.Zone{engine.ZoneHeadquarters}}
+}
+
+func DeckCard(name, faction, rarity string) *engine.Card {
+	return &engine.Card{Name: name, Type: engine.TypeUnit, Faction: faction, Rarity: rarity, Power: 1, Health: 1,
+		DeployZones: []engine.Zone{engine.ZoneReserves, engine.ZoneMainTheater}}
+}
+
+func LpInHand(s *Scene, inst *engine.Instance) bool {
+	return slices.Contains(s.G.Players[0].Hand, inst)
+}
+
+func LpInDiscard(s *Scene, inst *engine.Instance) bool {
+	return slices.Contains(s.G.Players[0].Discard, inst)
+}
+
+// LpParts checks the one DecideLook's Parts and returns it.
+func LpParts(t *testing.T, s *Scene, want []engine.Part) engine.Decision {
+	t.Helper()
+	looks := LtLooks(s)
+	if len(looks) != 1 {
+		t.Fatalf("player 0 is asked one DecideLook, got %d (FR-MOD-001 4)", len(looks))
+	}
+	d := looks[0]
+	if !d.Hidden {
+		t.Errorf("a look is a hidden decision (FR-MOD-001 1): %+v", d)
+	}
+	if !slices.Equal(d.Parts, want) {
+		t.Errorf("Parts = %+v, want %+v (FR-MOD-001 4, SVY-R60)", d.Parts, want)
+	}
+	return d
+}
+
+var (
+	LpDeployOne = ability.LookPart{To: ability.LookDeploy, UpTo: 1, Filter: LtFilter}
+	LpHandOne   = ability.LookPart{To: ability.LookHand}
+	LpDiscOne   = ability.LookPart{To: ability.LookDiscard}
+	LpBottom    = ability.LookPart{To: ability.LookBottom}
+)
+
+// LtFilter is "a unit costing 3 or less".
+var LtFilter = ability.Filter{Kinds: ability.KindUnit, Stat: ability.StatRequisition, AtMost: 3}
+
+// LtEligible is an eligible unit: Requisition cost 3, printing both zones.
+func LtEligible(name string) *engine.Card {
+	c := Unit(name, 2, 2, ability.Keywords{})
+	c.ReqCost = 3
+	return c
+}
+
+// LtOther is a card no LtFilter look can deploy: a Maneuver.
+func LtOther(name string) *engine.Card {
+	return Maneuver(name, 0, 0, ability.Effect{})
+}
+
+func LtLooks(s *Scene) []engine.Decision {
+	var out []engine.Decision
+	for _, d := range s.Asked(0) {
+		if d.Kind == engine.DecideLook {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+// ltDeck is player 0's deck as indexes into insts, top first.
+func ltDeck(s *Scene, insts []*engine.Instance) []int {
+	var out []int
+	for _, d := range s.G.Players[0].Deck {
+		out = append(out, slices.Index(insts, d))
+	}
+	return out
+}
+
+// LtWantDeck checks the deck's top-first order, as indexes into insts.
+func LtWantDeck(t *testing.T, s *Scene, insts []*engine.Instance, why string, want ...int) {
+	t.Helper()
+	if got := ltDeck(s, insts); !slices.Equal(got, want) {
+		t.Errorf("deck top first (indexes of the listed cards) = %v, want %v: %s", got, want, why)
+	}
+}
+
+// LtAsset is the battlefield asset a card instance became, or nil.
+func LtAsset(s *Scene, inst *engine.Instance) *engine.Asset {
+	for _, a := range s.G.Assets() {
+		if a.Inst == inst {
+			return a
+		}
+	}
+	return nil
+}
+
+func LtOneLook(t *testing.T, s *Scene, looked, wantOptions int) engine.Decision {
+	t.Helper()
+	looks := LtLooks(s)
+	if len(looks) != 1 {
+		t.Fatalf("player 0 is asked one DecideLook, got %d (FR-MOD-001 4)", len(looks))
+	}
+	d := looks[0]
+	if d.Player != 0 || d.Min != looked || d.Max != looked || !d.Hidden || len(d.Options) != wantOptions ||
+		len(d.Parts) != 2 || d.Parts[0].Label != "Deploy for free" || d.Parts[1].Label != "Bottom of your deck" {
+		t.Fatalf("one hidden partition of the %d looked cards into Deploy for free and Bottom of your deck, %d options: %+v (FR-MOD-001 4)", looked, wantOptions, d)
+	}
+	return d
+}
+
+// LtLookEvent is the recorded decision of the DecideLook, or nil.
+func LtLookEvent(s *Scene) *engine.DecisionRecord {
+	for _, e := range EventsOfKind(s.G.Log, "decision") {
+		if e.Decision != nil && e.Decision.Kind == engine.DecideLook.String() {
+			return e.Decision
+		}
+	}
+	return nil
+}
+
+var (
+	PpAllyUnitCards = ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, Zone: ability.ZoneDiscard}
+	PpOppHQ         = []ability.Target{{Filter: ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindHeadquarters}}}
+)
+
+// PpPick is "[op] a card picked from a discard pile", picked as the step resolves.
+func PpPick(op ability.Op, f ability.Filter, upTo int) ability.Step {
+	return ability.Step{Op: op, Subject: ability.SubjectPick, Filter: f, UpTo: upTo, Bottom: op == ability.OpPutOnDeck}
+}
+
+// PpScript installs a chooser for seat 0. It says yes to "you may", takes the
+// first option of any target question, and answers each pick question from
+// picks in order (a timeout once they run out).
+func (s *Scene) PpScript(picks ...engine.Answer) {
+	if s.Asks == nil {
+		s.Asks = map[engine.PlayerID][]engine.Decision{}
+	}
+	s.Asks[0] = nil
+	next := 0
+	s.Fx.SetChooser(0, func(_ *engine.Game, d engine.Decision) engine.Answer {
+		s.Asks[0] = append(s.Asks[0], d)
+		switch d.Kind {
+		case engine.DecideOptional:
+			return Yes
+		case engine.DecidePick:
+			if next >= len(picks) {
+				return engine.Answer{Timeout: true}
+			}
+			next++
+			return picks[next-1]
+		}
+		return engine.Answer{Picks: []int{0}}
+	})
+}
+
+// PpRefs returns the option refs in option order (unlike refs, which sorts).
+func PpRefs(d engine.Decision) []int {
+	out := make([]int, len(d.Options))
+	for i, o := range d.Options {
+		out[i] = o.Ref
+	}
+	return out
+}
+
+func PpInstIDs(is ...*engine.Instance) []int {
+	out := make([]int, len(is))
+	for i, in := range is {
+		out[i] = in.ID
+	}
+	return out
+}
+
+func PpPicks(s *Scene) []engine.Decision {
+	var out []engine.Decision
+	for _, d := range s.Asked(0) {
+		if d.Kind == engine.DecidePick {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+// PtSlot is one "chosen unit card in your discard pile" target slot.
+func PtSlot(upTo int) ability.Target {
+	return ability.Target{Filter: PpAllyUnitCards, UpTo: upTo}
+}
+
+// PtStep is "[op] chosen <slot>".
+func PtStep(op ability.Op, slot int) ability.Step {
+	return ability.Step{Op: op, Subject: ability.SubjectTarget, Target: slot, Bottom: op == ability.OpPutOnDeck}
+}
+
+// PtPlaceHook runs fn each time an ability item is placed on the stack, with the
+// number of decisions seat 0 had been asked by then and a copy of the item.
+func (s *Scene) PtPlaceHook(fn func(asked int, it engine.StackItem)) {
+	r := &Recorder{}
+	r.OnEvent = func(e engine.Event) {
+		if e.Kind != "place" || len(s.G.Stack) == 0 {
+			return
+		}
+		if top := s.G.Stack[len(s.G.Stack)-1]; top.Kind == engine.StackAbility {
+			fn(len(s.Asked(0)), *top)
+		}
+	}
+	s.Fx.SetObserver(r)
+}
+
+func PtLast(is []*engine.Instance) *engine.Instance {
+	if len(is) == 0 {
+		return nil
+	}
+	return is[len(is)-1]
+}
+
+// PileTrigger is one "When this card is put into your discard pile from your
+// hand, <steps>" ability.
+func PileTrigger(optional bool, steps ...ability.Step) ability.Trigger {
+	return ability.Trigger{Hook: ability.HookDiscardedFromHand, ActiveZone: ability.ZoneDiscard,
+		Optional: optional, Effect: ability.Effect{Steps: steps}}
+}
+
+// ByKind installs a chooser for seat p that records every decision and
+// answers with fn.
+func (s *Scene) ByKind(p engine.PlayerID, fn func(d engine.Decision) engine.Answer) {
+	if s.Asks == nil {
+		s.Asks = map[engine.PlayerID][]engine.Decision{}
+	}
+	s.Asks[p] = nil
+	s.Fx.SetChooser(p, func(_ *engine.Game, d engine.Decision) engine.Answer {
+		s.Asks[p] = append(s.Asks[p], d)
+		return fn(d)
+	})
+}
+
+// YesAndTimeouts accepts every optional question and lets everything else
+// (an order, a hand pick, a target) time out.
+func YesAndTimeouts(d engine.Decision) engine.Answer {
+	if d.Kind == engine.DecideOptional {
+		return engine.Answer{Picks: []int{0}}
+	}
+	return engine.Answer{Timeout: true}
+}
+
+func AskedKind(s *Scene, p engine.PlayerID, k engine.DecisionKind) []engine.Decision {
+	var out []engine.Decision
+	for _, d := range s.Asked(p) {
+		if d.Kind == k {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+// OnField returns the battlefield asset of inst, or nil.
+func OnField(g *engine.Game, inst *engine.Instance) *engine.Asset {
+	lists := [][]*engine.Asset{g.Theater}
+	for _, p := range g.Players {
+		lists = append(lists, []*engine.Asset{p.HQ}, p.Reserves)
+	}
+	for _, list := range lists {
+		for _, a := range list {
+			if a != nil && a.Inst == inst {
+				return a
+			}
+		}
+	}
+	return nil
+}
+
+// PlaceSeq is the Seq of the first place event naming card at stack depth
+// depth (0: any depth), or 0.
+func PlaceSeq(s *Scene, card string, depth int) int {
+	for _, e := range s.G.Log {
+		if e.Kind == "place" && e.Card == card && (depth == 0 || e.Amount == depth) {
+			return e.Seq
+		}
+	}
+	return 0
+}
+
+func PileLogPlaces(s *Scene, card string) int {
+	n := 0
+	for _, e := range s.G.Log {
+		if e.Kind == "place" && e.Card == card {
+			n++
+		}
+	}
+	return n
+}
+
+// EnactWith gives player 0 an empty hand, then the given cards in order, then
+// a costless Maneuver with no targets whose steps are st, and enacts it. It
+// returns the instances of the given cards.
+func (s *Scene) EnactWith(hand []*engine.Card, st ...ability.Step) []*engine.Instance {
+	s.T.Helper()
+	s.G.Players[0].Hand = nil
+	insts := make([]*engine.Instance, len(hand))
+	for i, c := range hand {
+		insts[i] = s.Give(0, c)
+	}
+	m := s.Give(0, Maneuver("Purge", 0, 0, Steps(st...)))
+	s.Do(EnactAction(m))
+	return insts
+}
+
+func SearchStep() ability.Step { return ability.Step{Op: ability.OpSearchDeck} }
+
+// Searcher puts a unit on p's Main Theater whose only ability exhausts it to run steps.
+func (s *Scene) Searcher(p engine.PlayerID, ss ...ability.Step) *engine.Asset {
+	return s.Put(p, engine.ZoneMainTheater, ActUnit("Searcher", nil, ActAbility([]ability.Cost{ActExhaust}, ss...)))
+}
+
+// NamedDeck replaces p's deck with n distinct cards, "Card 0" on top.
+func (s *Scene) NamedDeck(p engine.PlayerID, n int) []*engine.Instance {
+	s.G.Players[p].Deck = nil
+	cards := make([]*engine.Card, n)
+	for i := range cards {
+		cards[i] = Unit(fmt.Sprintf("Card %d", i), 1, 1, ability.Keywords{})
+	}
+	return s.OnTop(p, cards...)
+}
+
+func InstIDs(xs []*engine.Instance) []int {
+	out := []int{}
+	for _, x := range xs {
+		out = append(out, x.ID)
+	}
+	return out
+}

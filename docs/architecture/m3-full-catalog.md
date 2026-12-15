@@ -82,7 +82,7 @@ The M2 package table stands. M3 changes:
 5b. **Wave D.1, cleanup and the engine test layout, added 2026-12-03 (user; ADR-0011; board directives #205–#214).** It goes after wave D and before wave E, and blocks wave E (user, 2026-12-03: the problem only grows). It has no survey row and no cards, so a wave run of it (`go tool task wave-run -- -Wave D.1`) writes `none` on its run file's `Cards`, `Deferred` and `Kept` lines, and its header names #205 to #214 as its work. Its tasks are the directives, in board order:
    - #205 to #208: wave D's cleanup from structural review 20 (one `pickBounds`, `look.go`, one table of look destinations, `engine-structs.md`). #205 to #208 may share one harness task (D2 decides).
    - #209: `cardtown lint rules` reads `TestFR_*` from every `_test.go` under `pkg/engine`. `cardtown lint fences` allows the new packages' imports.
-   - #210: every test helper used by more than one test file moves into harness files beside `scenario_test.go`, still in `package engine` (a pure move).
+   - #210: every test helper used by more than one test file moves into harness test files, still in `package engine` (a pure move).
    - #211: `Game.Fixture` and `access.Key`. Tests stop touching unexported setup state (`choosers`, `obs`, `newID`, `placeOnBattlefield`, `putCard`, `takeCard`, `removeFromBattlefield`, `moveOnBattlefield`) and go through `Fixture` instead.
    - #212: the harness moves to `pkg/engine/enginetest` with exported names. Every test in `pkg/engine` becomes `package engine_test`, and the white-box ones reach the kernel through `export_test.go`.
    - #213: card tests move to `pkg/engine/cardtests`.

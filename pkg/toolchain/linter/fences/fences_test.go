@@ -1179,3 +1179,98 @@ func TestFences_Case52_NoSurveyIsAnError(t *testing.T) {
 		t.Fatalf("write-up only: expected an error naming docs/design/survey, got ok=%v err=%v", ok, err)
 	}
 }
+
+// 53. pkg/engine/enginetest may import pkg/engine, pkg/engine/ability and pkg/engine/internal/access (T-0366 case 8; regression guard: passes before the table entry because unlisted packages are unchecked).
+func TestFences_Case53_EnginetestAllowedImports(t *testing.T) {
+	repo := setupFixtureRepo(t)
+	writePkgFile(t, repo, "pkg/engine/enginetest/x.go", "package enginetest\n\nimport (\n\t_ \"animus-mundi/pkg/engine\"\n\t_ \"animus-mundi/pkg/engine/ability\"\n\t_ \"animus-mundi/pkg/engine/internal/access\"\n)\n")
+	expectPass(t, repo)
+}
+
+// 54. pkg/engine/enginetest importing animus-mundi/pkg/sim fails with its allowed-imports list (T-0366 case 9).
+func TestFences_Case54_EnginetestDisallowedImport(t *testing.T) {
+	repo := setupFixtureRepo(t)
+	writePkgFile(t, repo, "pkg/engine/enginetest/x.go", "package enginetest\n\nimport _ \"animus-mundi/pkg/sim\"\n")
+	out := expectFail(t, repo)
+	want := "imports animus-mundi/pkg/sim; pkg/engine/enginetest may import only pkg/engine, pkg/engine/ability, pkg/engine/internal/access"
+	if strings.Count(out, "[ERROR]") != 1 || !strings.Contains(out, want) {
+		t.Fatalf("expected one error containing %q, got:\n%s", want, out)
+	}
+}
+
+// 55. A non-test pkg/sim/x.go importing animus-mundi/pkg/engine/enginetest fails (T-0366 case 10; regression guard).
+func TestFences_Case55_SimCannotImportEnginetest(t *testing.T) {
+	repo := setupFixtureRepo(t)
+	writePkgFile(t, repo, "pkg/sim/x.go", "package sim\n\nimport _ \"animus-mundi/pkg/engine/enginetest\"\n")
+	out := expectFail(t, repo)
+	want := "pkg/sim/x.go:3: imports animus-mundi/pkg/engine/enginetest; pkg/sim may import only pkg/engine"
+	if strings.Count(out, "[ERROR]") != 1 || !strings.Contains(out, "[ERROR] "+want) {
+		t.Fatalf("expected one error %q, got:\n%s", want, out)
+	}
+}
+
+// 56. pkg/engine may import animus-mundi/pkg/engine/internal/access (T-0366 case 11).
+func TestFences_Case56_EngineMayImportInternalAccess(t *testing.T) {
+	repo := setupFixtureRepo(t)
+	writePkgFile(t, repo, "pkg/engine/x.go", "package engine\n\nimport _ \"animus-mundi/pkg/engine/internal/access\"\n")
+	expectPass(t, repo)
+}
+
+// 57. pkg/engine importing animus-mundi/pkg/sim still fails (T-0366 case 12; regression guard: pkg/engine gains only internal/access).
+func TestFences_Case57_EngineCannotImportSim(t *testing.T) {
+	repo := setupFixtureRepo(t)
+	writePkgFile(t, repo, "pkg/engine/x.go", "package engine\n\nimport _ \"animus-mundi/pkg/sim\"\n")
+	out := expectFail(t, repo)
+	if strings.Count(out, "[ERROR]") != 1 || !strings.Contains(out, "pkg/engine/x.go:3: imports animus-mundi/pkg/sim; pkg/engine may import only ") {
+		t.Fatalf("expected one disallowed-import error on pkg/engine/x.go:3, got:\n%s", out)
+	}
+}
+
+// 58. pkg/engine/internal/access may import nothing from this module (T-0366 case 13).
+func TestFences_Case58_InternalAccessImportsNothing(t *testing.T) {
+	repo := setupFixtureRepo(t)
+	writePkgFile(t, repo, "pkg/engine/internal/access/x.go", "package access\n\nimport _ \"animus-mundi/pkg/engine/ability\"\n")
+	out := expectFail(t, repo)
+	want := "pkg/engine/internal/access/x.go:3: imports animus-mundi/pkg/engine/ability; pkg/engine/internal/access may import nothing from this module"
+	if strings.Count(out, "[ERROR]") != 1 || !strings.Contains(out, "[ERROR] "+want) {
+		t.Fatalf("expected one error %q, got:\n%s", want, out)
+	}
+}
+
+// 59. Non-test files in pkg/engine/ruletests and pkg/engine/cardtests may import nothing from this module (T-0366 case 14).
+func TestFences_Case59_TestPackagesNonTestFilesImportNothing(t *testing.T) {
+	repo := setupFixtureRepo(t)
+	writePkgFile(t, repo, "pkg/engine/ruletests/doc.go", "package ruletests\n\nimport _ \"animus-mundi/pkg/engine\"\n")
+	writePkgFile(t, repo, "pkg/engine/cardtests/doc.go", "package cardtests\n\nimport _ \"animus-mundi/pkg/engine\"\n")
+	out := expectFail(t, repo)
+	if strings.Count(out, "[ERROR]") != 2 {
+		t.Fatalf("expected two errors, got:\n%s", out)
+	}
+	for _, want := range []string{
+		"pkg/engine/cardtests/doc.go:3: imports animus-mundi/pkg/engine; pkg/engine/cardtests may import nothing from this module",
+		"pkg/engine/ruletests/doc.go:3: imports animus-mundi/pkg/engine; pkg/engine/ruletests may import nothing from this module",
+	} {
+		if !strings.Contains(out, "[ERROR] "+want) {
+			t.Fatalf("expected %q, got:\n%s", want, out)
+		}
+	}
+}
+
+// 60. Test files in pkg/engine/ruletests and pkg/engine/cardtests are not import-checked (T-0366 case 15; regression guard).
+func TestFences_Case60_TestFilesInNewPackagesNotImportChecked(t *testing.T) {
+	repo := setupFixtureRepo(t)
+	writePkgFile(t, repo, "pkg/engine/ruletests/x_test.go", "package ruletests\n\nimport (\n\t_ \"animus-mundi/pkg/engine\"\n\t_ \"animus-mundi/pkg/engine/enginetest\"\n)\n")
+	writePkgFile(t, repo, "pkg/engine/cardtests/y_test.go", "package cardtests\n\nimport (\n\t_ \"animus-mundi/pkg/engine\"\n\t_ \"animus-mundi/pkg/engine/enginetest\"\n)\n")
+	expectPass(t, repo)
+}
+
+// 61. A card name in pkg/engine/enginetest/x.go fails: the card-name fence covers the harness (T-0366 case 16; regression guard).
+func TestFences_Case61_CardNameFenceCoversEnginetest(t *testing.T) {
+	repo := setupFixtureRepo(t)
+	writePkgFile(t, repo, "pkg/engine/enginetest/x.go", steelRainSrc)
+	out := expectFail(t, repo)
+	want := `[ERROR] pkg/engine/enginetest/x.go:3: contains card name "Steel Rain"`
+	if strings.Count(out, "[ERROR]") != 1 || !strings.Contains(out, want) {
+		t.Fatalf("expected one error %q, got:\n%s", want, out)
+	}
+}

@@ -38,14 +38,18 @@ const surveyDir = "docs/design/survey"
 // allowedImports maps a package directory to the in-module import paths (relative to
 // the module root) its non-test files may use. Packages not listed are not checked.
 var allowedImports = map[string][]string{
-	"pkg/engine":         {"pkg/engine/ability", "pkg/engine/cards"},
-	"pkg/engine/ability": {},
-	"pkg/engine/cards":   {"pkg/engine/ability"},
-	"pkg/cardcheck":      {"pkg/engine", "pkg/engine/ability", "pkg/engine/cards"},
-	"pkg/sim":            {"pkg/engine"},
-	"pkg/eventlog":       {"pkg/engine"},
-	"pkg/view":           {"pkg/engine", "pkg/eventlog"},
-	"pkg/view/viewtest":  {"pkg/engine"},
+	"pkg/engine":                 {"pkg/engine/ability", "pkg/engine/cards", "pkg/engine/internal/access"},
+	"pkg/engine/ability":         {},
+	"pkg/engine/cards":           {"pkg/engine/ability"},
+	"pkg/engine/internal/access": {},
+	"pkg/engine/enginetest":      {"pkg/engine", "pkg/engine/ability", "pkg/engine/internal/access"},
+	"pkg/engine/ruletests":       {},
+	"pkg/engine/cardtests":       {},
+	"pkg/cardcheck":              {"pkg/engine", "pkg/engine/ability", "pkg/engine/cards"},
+	"pkg/sim":                    {"pkg/engine"},
+	"pkg/eventlog":               {"pkg/engine"},
+	"pkg/view":                   {"pkg/engine", "pkg/eventlog"},
+	"pkg/view/viewtest":          {"pkg/engine"},
 }
 
 // Report holds fence violations found in package code.

@@ -1,6 +1,8 @@
-package engine
+package engine_test
 
 import (
+	. "animus-mundi/pkg/engine"
+	. "animus-mundi/pkg/engine/enginetest"
 	"errors"
 	"os"
 	"path/filepath"
@@ -8,8 +10,10 @@ import (
 	"testing"
 )
 
-// T-0296: data errors the sheet loader reports (FR-DAT-002, FR-DAT-006).
-// unitHeader and maneuverHeader come from card_test.go.
+// The other tests of this file are in ruletests/cardload_sheet_test.go.
+// The tests below call
+// export_test.go names, directly or through harness_whitebox_test.go, so they
+// are white-box and stay in pkg/engine (ADR 0011).
 
 // sheetDir writes each file name → body pair into a fresh directory.
 func sheetDir(t *testing.T, files map[string]string) string {
@@ -39,10 +43,10 @@ var okNums = [6]string{"1", "0", "2", "2", "0", "0"}
 
 // sheetProblems loads dir and returns the data errors, failing unless the load
 // returned a sheetErrors and no cards.
-func sheetProblems(t *testing.T, dir string) sheetErrors {
+func sheetProblems(t *testing.T, dir string) SheetErrors {
 	t.Helper()
 	cs, err := LoadCards(dir)
-	var se sheetErrors
+	var se SheetErrors
 	if !errors.As(err, &se) {
 		t.Fatalf("LoadCards error = %v, want a sheetErrors", err)
 	}
@@ -52,7 +56,7 @@ func sheetProblems(t *testing.T, dir string) sheetErrors {
 	return se
 }
 
-func wantProblems(t *testing.T, got sheetErrors, want ...[]string) {
+func wantProblems(t *testing.T, got SheetErrors, want ...[]string) {
 	t.Helper()
 	if len(got) != len(want) {
 		t.Fatalf("got %d problems %q, want %d", len(got), got, len(want))
@@ -69,8 +73,8 @@ func wantProblems(t *testing.T, got sheetErrors, want ...[]string) {
 // 1. A name on two rows in two sheets: one problem, at the later row, naming both.
 func TestLoadCards_DuplicateNameAcrossSheets(t *testing.T) {
 	dir := sheetDir(t, map[string]string{
-		"a.csv": unitHeader + "\n" + assetRow("Twice", "UNIT", "RESERVES", okNums),
-		"b.csv": maneuverHeader + "\n" + maneuverRow("Once", "0", "1") + maneuverRow("Twice", "0", "1"),
+		"a.csv": UnitHeader + "\n" + assetRow("Twice", "UNIT", "RESERVES", okNums),
+		"b.csv": ManeuverHeader + "\n" + maneuverRow("Once", "0", "1") + maneuverRow("Twice", "0", "1"),
 	})
 	wantProblems(t, sheetProblems(t, dir), []string{"b.csv row 3", "(Twice)", "name", "a.csv row 2", "FR-DAT-002"})
 }
@@ -78,7 +82,7 @@ func TestLoadCards_DuplicateNameAcrossSheets(t *testing.T) {
 // 2. A name on two rows of one sheet.
 func TestLoadCards_DuplicateNameInOneSheet(t *testing.T) {
 	dir := sheetDir(t, map[string]string{
-		"a.csv": unitHeader + "\n" + assetRow("Twice", "UNIT", "RESERVES", okNums) + assetRow("Twice", "STRUCTURE", "RESERVES", okNums),
+		"a.csv": UnitHeader + "\n" + assetRow("Twice", "UNIT", "RESERVES", okNums) + assetRow("Twice", "STRUCTURE", "RESERVES", okNums),
 	})
 	wantProblems(t, sheetProblems(t, dir), []string{"a.csv row 3", "(Twice)", "a.csv row 2"})
 }
@@ -87,7 +91,7 @@ func TestLoadCards_DuplicateNameInOneSheet(t *testing.T) {
 func TestLoadCards_NonNumericCell(t *testing.T) {
 	nums := okNums
 	nums[2] = "x"
-	dir := sheetDir(t, map[string]string{"a.csv": unitHeader + "\n" + assetRow("Bad", "UNIT", "RESERVES", nums)})
+	dir := sheetDir(t, map[string]string{"a.csv": UnitHeader + "\n" + assetRow("Bad", "UNIT", "RESERVES", nums)})
 	wantProblems(t, sheetProblems(t, dir), []string{"a.csv row 2", "(Bad)", "power", `"x"`, "FR-DAT-006"})
 }
 
@@ -95,7 +99,7 @@ func TestLoadCards_NonNumericCell(t *testing.T) {
 func TestLoadCards_EmptyNumericCell(t *testing.T) {
 	nums := okNums
 	nums[3], nums[5] = "", "--"
-	dir := sheetDir(t, map[string]string{"a.csv": unitHeader + "\n" + assetRow("Blank", "UNIT", "RESERVES", nums)})
+	dir := sheetDir(t, map[string]string{"a.csv": UnitHeader + "\n" + assetRow("Blank", "UNIT", "RESERVES", nums)})
 	wantProblems(t, sheetProblems(t, dir),
 		[]string{"(Blank)", "health", "empty"},
 		[]string{"(Blank)", "tacticsYield", "empty"})
@@ -104,28 +108,28 @@ func TestLoadCards_EmptyNumericCell(t *testing.T) {
 // 5. A Maneuver needs whole-number costs and nothing else: a Maneuver sheet has
 // no power, health or yield columns.
 func TestLoadCards_ManeuverNumericCells(t *testing.T) {
-	ok := sheetDir(t, map[string]string{"m.csv": maneuverHeader + "\n" + maneuverRow("Fine", "0", "2")})
+	ok := sheetDir(t, map[string]string{"m.csv": ManeuverHeader + "\n" + maneuverRow("Fine", "0", "2")})
 	if _, err := LoadCards(ok); err != nil {
 		t.Fatalf("a Maneuver with whole-number costs: %v", err)
 	}
-	bad := sheetDir(t, map[string]string{"m.csv": maneuverHeader + "\n" + maneuverRow("Costly", "0", "two")})
+	bad := sheetDir(t, map[string]string{"m.csv": ManeuverHeader + "\n" + maneuverRow("Costly", "0", "two")})
 	wantProblems(t, sheetProblems(t, bad), []string{"m.csv row 2", "(Costly)", "tacticsCost", `"two"`})
 }
 
 // 6. A Headquarters is checked like any asset, and needs no deployment zone.
 func TestLoadCards_HeadquartersNumericCells(t *testing.T) {
-	ok := sheetDir(t, map[string]string{"h.csv": unitHeader + "\n" + assetRow("Home", "HEADQUARTERS", "", [6]string{"0", "0", "0", "30", "1", "1"})})
+	ok := sheetDir(t, map[string]string{"h.csv": UnitHeader + "\n" + assetRow("Home", "HEADQUARTERS", "", [6]string{"0", "0", "0", "30", "1", "1"})})
 	if _, err := LoadCards(ok); err != nil {
 		t.Fatalf("a Headquarters with no zone: %v", err)
 	}
-	bad := sheetDir(t, map[string]string{"h.csv": unitHeader + "\n" + assetRow("Home", "HEADQUARTERS", "", [6]string{"0", "0", "0", "", "1", "1"})})
+	bad := sheetDir(t, map[string]string{"h.csv": UnitHeader + "\n" + assetRow("Home", "HEADQUARTERS", "", [6]string{"0", "0", "0", "", "1", "1"})})
 	wantProblems(t, sheetProblems(t, bad), []string{"(Home)", "health", "empty"})
 }
 
 // 7. A Unit or a Structure with no deployment zone ("" or "--").
 func TestLoadCards_DeployableWithNoZone(t *testing.T) {
 	dir := sheetDir(t, map[string]string{
-		"a.csv": unitHeader + "\n" + assetRow("Nowhere", "UNIT", "", okNums) + assetRow("Unbuilt", "STRUCTURE", "--", okNums),
+		"a.csv": UnitHeader + "\n" + assetRow("Nowhere", "UNIT", "", okNums) + assetRow("Unbuilt", "STRUCTURE", "--", okNums),
 	})
 	wantProblems(t, sheetProblems(t, dir),
 		[]string{"a.csv row 2", "(Nowhere)", "deploymentZones", "FR-DAT-006"},
@@ -138,8 +142,8 @@ func TestLoadCards_AllProblemsTogetherInOrder(t *testing.T) {
 	nums := okNums
 	nums[0] = "?"
 	dir := sheetDir(t, map[string]string{
-		"b.csv": unitHeader + "\n" + assetRow("Second", "UNIT", "", okNums) + assetRow("First", "UNIT", "RESERVES", okNums),
-		"a.csv": unitHeader + "\n" + assetRow("First", "UNIT", "RESERVES", okNums) + assetRow("Odd", "WIDGET", "RESERVES", okNums) + assetRow("Pricey", "UNIT", "RESERVES", nums),
+		"b.csv": UnitHeader + "\n" + assetRow("Second", "UNIT", "", okNums) + assetRow("First", "UNIT", "RESERVES", okNums),
+		"a.csv": UnitHeader + "\n" + assetRow("First", "UNIT", "RESERVES", okNums) + assetRow("Odd", "WIDGET", "RESERVES", okNums) + assetRow("Pricey", "UNIT", "RESERVES", nums),
 	})
 	se := sheetProblems(t, dir)
 	wantProblems(t, se,
@@ -149,12 +153,5 @@ func TestLoadCards_AllProblemsTogetherInOrder(t *testing.T) {
 		[]string{"b.csv row 3", "(First)", "a.csv row 2"})
 	if msg := se.Error(); !strings.Contains(msg, "4 data errors") {
 		t.Fatalf("Error() = %q, want it to count 4 data errors", msg)
-	}
-}
-
-// 9. The real sheets have none of these errors.
-func TestLoadCards_RealSheetsHaveNoDataErrors(t *testing.T) {
-	if _, err := LoadCards("../../data/cards"); err != nil {
-		t.Fatal(err)
 	}
 }
