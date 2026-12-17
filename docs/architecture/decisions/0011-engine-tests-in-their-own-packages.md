@@ -26,7 +26,7 @@ Three forms were considered:
 | `pkg/engine` | The kernel, plus the white-box tests: test functions that call an unexported kernel declaration other than through `Fixture`, or a test of the kernel function that a `Fixture` method reaches. | `engine`; tests `engine_test` |
 | `pkg/engine/export_test.go` | The unexported kernel declarations that the white-box tests call, exposed to `engine_test` (the standard Go idiom). | `engine` (test builds only) |
 | `pkg/engine/internal/access` | `Key`, a type that only packages under `pkg/engine/` can name. | `access` |
-| `pkg/engine/enginetest` | The scenario harness: the scene, card builders, real-card loading, the scripted chooser, the recorder and every helper used by more than one test file. Non-test files, no card names (the card-name fence covers it, like `pkg/view/viewtest`). | `enginetest` |
+| `pkg/engine/enginetest` | The scenario harness: the scene, card builders, real-card loading, the scripted chooser, the recorder and every helper used by more than one test file, unless only card tests use it. Non-test files, no card names (the card-name fence covers it, like `pkg/view/viewtest`). | `enginetest` |
 | `pkg/engine/ruletests` | Rule scenario tests (`TestFR_*` and the other non-card tests), each file keeping its name. A `doc.go` and test files only. | `ruletests` |
 | `pkg/engine/cardtests` | Card tests (`TestCard_*`), one file per card or group as today. `cards_<faction>_<name>_test.go` becomes `<faction>_<name>_test.go`. A `doc.go` and test files only. | `cardtests` |
 
@@ -34,7 +34,7 @@ Three forms were considered:
 
 **Imports.** Test files in `ruletests`, `cardtests` and `pkg/engine` (`engine_test`) dot-import `engine` and `enginetest`, so `PlayerID`, `ZoneMainTheater` and the harness read as they do today. A dot import goes nowhere else. Harness names are exported (`newScene` becomes `NewScene`, `s.put` becomes `s.Put`). Every reference is renamed in the same task, with no old name kept (ADR 0007).
 
-**Where a new test goes.** A rule test goes in `ruletests`, and a card test in `cardtests`. A helper that a second test file needs moves to `enginetest` in the task that adds the second user. A helper with a card name stays in the test package that uses it, because `enginetest` is fenced. New white-box tests are written only when the public API and `Fixture` can't reach the behavior, and only by the engineer in a task that names them.
+**Where a new test goes.** A rule test goes in `ruletests`, and a card test in `cardtests`. A helper that a second test file needs moves to `enginetest` in the task that adds the second user. A helper that only card tests use goes in `cardtests/helpers_test.go` instead, however many card test files share it, and moves to `enginetest` in the task that gives it a user outside `cardtests`. A helper with a card name stays in the test package that uses it, because `enginetest` is fenced. New white-box tests are written only when the public API and `Fixture` can't reach the behavior, and only by the engineer in a task that names them.
 
 ## Consequences
 
