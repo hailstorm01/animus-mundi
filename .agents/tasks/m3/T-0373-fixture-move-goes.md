@@ -4,7 +4,7 @@ title: "Fixture.Move goes: a move that fires triggers is a rule step (#217, harn
 kind: harness
 tier: flash
 wave: D.2
-status: ready
+status: review
 branch: m3/autoloop-wave-d.2/T-0373-fixture-move-goes
 depends_on: [T-0372]
 claims: [file:pkg/engine/fixture.go, file:pkg/engine/export_test.go]
@@ -59,3 +59,16 @@ The lead compares the sorted test names at review (1956 under `pkg/engine/...`),
 
 ## Log
 - 2026-12-16 lead-architect (wave D.2 run, session 2): Written from directive #217, first in board order after #216; `ready` (a harness task skips `tests`). Flash: the edits are mechanical. The lead dry-ran the code edits (cases 1 to 3) in a scratch worktree, not committed: `gofmt`, `go vet ./pkg/engine/...` and `go test ./pkg/engine` pass, with the same 1956 names. Search for an equivalent: nothing in `export_test.go` reaches `moveOnBattlefield`, and `Scene.MoveTo` fires no trigger, so it is not one. ADR 0011 says `Fixture` can "remove or move an asset on the battlefield". It isn't edited: a decided record's substance stays, a setup move is still `Remove` then `Place`, and its next lines (no rule step on `Fixture`) are the rule this task applies.
+- 2026-12-16 kernel-engineer: Implemented directive #217 (`45499bb1`).
+  - **Reuse search:** Checked `pkg/engine/export_test.go`, `pkg/engine` and `docs/`: no existing gate in `export_test.go` reached `Game.moveOnBattlefield`, and all 16 `Fx.Move` call sites were in the three white-box test files (`cards_path_armorer_test.go`, `locked_zone_test.go`, `that_zone_test.go`).
+  - **Changes:**
+    - `pkg/engine/fixture.go`: deleted `Fixture.Move` and its two-line doc comment (`PutCard` and the rest of `Fixture` untouched).
+    - `pkg/engine/export_test.go`: added `(g *Game) MoveOnBattlefield(a *Asset, to Zone)` reaching `g.moveOnBattlefield(a, to)`, placed alphabetically between `LeaveBattlefield` and `Push`.
+    - `pkg/engine/cards_path_armorer_test.go` (lines 23, 48), `pkg/engine/locked_zone_test.go` (lines 23, 35, 47, 48, 78, 89) and `pkg/engine/that_zone_test.go` (lines 49, 57, 68, 80, 89, 102, 115, 131): switched all 16 `Fx.Move(...)` calls to `G.MoveOnBattlefield(...)`, arguments, comments, assertions and `Scene.MoveTo` calls unchanged.
+    - `docs/architecture/engine-structs.md`: removed `` `Move`, `` from the `fixture.go` row (line 286).
+  - **Verification:**
+    - `git grep -n -F -e 'func (f *Fixture) Move' -e 'Fx.Move(' -- pkg` -> 0 matches (exit 1).
+    - `git grep -n -F 'G.MoveOnBattlefield(' -- pkg` -> 16 matches across `cards_path_armorer_test.go` (2), `locked_zone_test.go` (6) and `that_zone_test.go` (8).
+    - `go test ./pkg/engine` -> PASS.
+    - `go tool task check` -> PASS (`gofmt`, `go vet`, all Go tests, `cardtown lint --all`).
+    - `go tool task sim-compare -- autoloop/m3-wave-d.2` -> PASS (`starter` and `stress` sims match `autoloop/m3-wave-d.2` byte for byte, exit codes included).

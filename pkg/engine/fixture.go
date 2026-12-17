@@ -35,12 +35,6 @@ func (f *Fixture) Remove(a *Asset) {
 	f.g.removeFromBattlefield(a)
 }
 
-// Move moves a from its battlefield zone to the battlefield zone to
-// (Game.moveOnBattlefield). It fires the asset's moved triggers.
-func (f *Fixture) Move(a *Asset, to Zone) {
-	f.g.moveOnBattlefield(a, to)
-}
-
 // TakeCard removes inst from whichever of its owner's piles holds it, and
 // reports whether one did (Game.takeCard).
 func (f *Fixture) TakeCard(inst *Instance) bool {

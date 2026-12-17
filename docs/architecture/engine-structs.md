@@ -283,7 +283,7 @@ Several files in `pkg/engine` define no structs (or only an enum) because they h
 | | [`cardload.go`](../../pkg/engine/cardload.go) | *(none)* | `LoadCards`, CSV parsing, attaching `cards.Defs`, `checkShapeReads` |
 | | [`deck.go`](../../pkg/engine/deck.go) | `DeckList` | `LoadDeck`, `ValidateDeck` |
 | | [`setup.go`](../../pkg/engine/setup.go) | `Config` | `NewGame` (HQ placement, first-player choice, draw 6, mulligan) |
-| | [`fixture.go`](../../pkg/engine/fixture.go) | `Fixture` | Test setup without the rules, opened with `access.Key` (ADR 0011): `NewID`, `Place`, `Remove`, `Move`, `TakeCard`, `PutCard`, `Chooser`, `SetChooser`, `SetObserver` |
+| | [`fixture.go`](../../pkg/engine/fixture.go) | `Fixture` | Test setup without the rules, opened with `access.Key` (ADR 0011): `NewID`, `Place`, `Remove`, `TakeCard`, `PutCard`, `Chooser`, `SetChooser`, `SetObserver` |
 | **Turn & Zones** | [`turn.go`](../../pkg/engine/turn.go) | *(none)* | `beginTurn`, `endTurn` (Ready, Draw, Main, End 4a–4d) |
 | | [`zones.go`](../../pkg/engine/zones.go) | *(none)* | `deployCard`, `scratch`, `draw`, `discardFromHand`, `takeCard`, `putCard`, `pileCard` (a card by ID in a hand or discard pile), `leaveBattlefield`, `moveOnBattlefield` |
 | | [`resources.go`](../../pkg/engine/resources.go) | *(enum `Resource` only)* | `generate`, `convert`, `canYield`, `canPay`, `pay` |
