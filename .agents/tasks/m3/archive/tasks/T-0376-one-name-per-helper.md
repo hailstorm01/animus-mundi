@@ -4,7 +4,7 @@ title: "One name for each harness helper written twice (#220, harness, sonnet)"
 kind: harness
 tier: sonnet
 wave: D.2
-status: review
+status: done
 branch: m3/autoloop-wave-d.2/T-0376-one-name-per-helper
 depends_on: [T-0375]
 claims: [enginetest:duplicate-helpers, func:enginetest.Offers, func:enginetest.Refs, func:enginetest.Ids, func:enginetest.InstIDs]
@@ -118,16 +118,17 @@ Don't rename a kept helper, even one with a prefix (`DcDeployToReserves`, `LtLoo
 More than four non-test files, because the files change only to delete a copy and to follow the kept name (Runbook D2.4).
 
 ## Done When
-- [ ] This finds nothing: `git grep -nwE "PaSorted|KcRefs|PpRefs|PpInstIDs|InAssets|InZone|containsAsset|actHasMode|maWantPower|AmalgamDeploy|topOfDiscard|gkEnact|actArmorSelf|rhRun|PpPicks|spPicks|RrZoneAsks|dfZoneAsks|LtLooks|TargetAsks|swTargetAsks|atTargetAsks|anotherTargetAsks|swOffers|atOffers|anotherOffers|hasOptionRef|idsOf|ptRecord|PaTargetAsk|sporeNoReplace|wantNoReplace|LpInDiscard|LpInHand|DcAssetOf|LtAsset|SctLabels" -- pkg`
-- [ ] `git grep -nE "(^|[^A-Za-z])Bowed\(|func InDiscard\(|func WantPower\(|func sorted\(" -- pkg/engine` finds nothing
-- [ ] `go test -list ".*" ./pkg/engine/...` lists the same 1956 test names
-- [ ] `go test ./pkg/engine/...` passes
-- [ ] `go run ./cmd/cardtown lint fences` passes
-- [ ] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
-- [ ] `go tool task sim-compare -- autoloop/m3-wave-d.2` passes (starter and stress sims byte-identical to the run branch)
+- [x] This finds nothing: `git grep -nwE "PaSorted|KcRefs|PpRefs|PpInstIDs|InAssets|InZone|containsAsset|actHasMode|maWantPower|AmalgamDeploy|topOfDiscard|gkEnact|actArmorSelf|rhRun|PpPicks|spPicks|RrZoneAsks|dfZoneAsks|LtLooks|TargetAsks|swTargetAsks|atTargetAsks|anotherTargetAsks|swOffers|atOffers|anotherOffers|hasOptionRef|idsOf|ptRecord|PaTargetAsk|sporeNoReplace|wantNoReplace|LpInDiscard|LpInHand|DcAssetOf|LtAsset|SctLabels" -- pkg`
+- [x] `git grep -nE "(^|[^A-Za-z])Bowed\(|func InDiscard\(|func WantPower\(|func sorted\(" -- pkg/engine` finds nothing
+- [x] `go test -list ".*" ./pkg/engine/...` lists the same 1956 test names
+- [x] `go test ./pkg/engine/...` passes
+- [x] `go run ./cmd/cardtown lint fences` passes
+- [x] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
+- [x] `go tool task sim-compare -- autoloop/m3-wave-d.2` passes (starter and stress sims byte-identical to the run branch)
 
 `go tool task check` and `sim-compare` take several minutes each: use a timeout above the two-minute default, and wait for each in the foreground.
 
 ## Log
 - 2026-12-16 lead-architect (wave D.2 run, session 5): Written from directive #220, first in board order after #219 and #222; `ready` (a harness task skips `tests`). Sonnet: it edits 94 test files, which a headless Flash run isn't suited to. The lead grouped every helper in `enginetest`, `cardtests`, `ruletests` and `pkg/engine`'s tests by normalized body (qualifiers, local names and strings dropped), then read the ones with equal signatures, and dry-ran all the cases in a scratch worktree, not committed: `go vet`, `go test ./pkg/...`, `lint fences` and the same 1956 names pass. Beyond the directive's groups, with the same intent: `LpInDiscard`, `LpInHand`, `actHasMode`, `idsOf`, `TargetAsks`, `PpPicks`, `spPicks`, `RrZoneAsks`, `dfZoneAsks`, `LtLooks`, `hasOptionRef`, `maWantPower`, the two no-replace checks, `DcAssetOf`, `LtAsset`, `SctLabels` and `ptRecord`. Two choices the directive leaves open: (a) `InAssets`, `InZone` and `containsAsset` become the standard library's `slices.Contains`, which is what each was, instead of one kept copy; (b) `Ids` and `InstIDs` stay two names, because one takes assets and the other instances, and neither sorts any more. Looked at and kept apart, because they differ in a card name or a label: `dustScene` and `amalgamScene`, `stormRay` and `trayRay`, `lwHand` and `SctBottom`. `dustAssetOf` looks only in player 0's Reserves, which its test checks.
 - 2026-12-16 kernel-engineer (sonnet): Implemented all five cases in one commit by script (substitution, definition removal, `slices` import fix-up), then by hand: `Refs`/`Ids`/`InstIDs` (no sort, `InstIDs` variadic in `piles.go`), `OnField` body, `TargetAsk` body and message, `Offers`, `WantNoReplace`, `sceneWith` with `HqScene` moved up, the dustdevil header, and `hasOptionRef`'s two calls. 97 files changed. Reuse: every kept helper already existed except `Offers`, `WantNoReplace`, `sceneWith` and the variadic `InstIDs`. Sorting: `SortedCopy` added on both sides at the sites the task lists, plus `optional_upto_test.go` (`want := Ids(a.Dummy, a.E1, a.E2)` compared with `Refs(d)`, about line 353), which the rule covers but the count of 3 omits; `PpRefs`/`KcRefs`/`PpInstIDs` callers got none. Review closely: `LtAsset` calls became `OnField(x.G, i)`, and `OnField` now loops over `g.Assets()` instead of the HQ/Reserves/Theater lists; the old `WantPower(t, …)` function's message ("FR-LAY-003") is replaced by the method's at its callers. Commands: `go vet ./pkg/...` clean; both `git grep` Done-When checks find nothing; `go test -list ".*" ./pkg/engine/...` lists 1956 names; `go test ./pkg/engine/...` passes; `go tool task check` passes; `go tool task sim-compare -- autoloop/m3-wave-d.2` passes. No other copies found beyond the task's list.
+- 2026-12-16 lead-architect (D5, round 1): Approved, merged into `autoloop/m3-wave-d.2` as 69b86c94. Scope: 102 files in one `feat(engine)` commit (0a1642f7), the seven `enginetest` files, 94 test files and this file (the 97 above is a miscount); no test commit, as the task said. Verified against the diff, not the Log: `pkg` is the lead's dry run except for the place of the `slices` import line in 20 test files and of `InstIDs` in `piles.go`, so no assertion got stricter or looser. Acceptance case 2's count of 3 for `optional_upto_test.go` was unclear, and the engineer read it as the rule means: the compare at line 353, the one with two branches, and `wantOpts`. Reuse: the lead's body listing finds none of #220's groups; what is left is `Ids` and `InstIDs` (assets and instances) and the three pairs the first entry keeps apart. Both Done-When greps find nothing. Gates re-run in a review worktree: the same 1956 test names; `go tool task check` exit 0 (`lint fences` included); `lint rules` 59 of 62, unchanged; `go tool task sim` exit 0 (P0 61.0%, P1 38.0%, draws 1.0%, no monitor violation); `go tool task sim-compare -- autoloop/m3-wave-d.2` `[PASS]`. #220 applied.
