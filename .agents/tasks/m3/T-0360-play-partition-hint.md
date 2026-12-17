@@ -3,9 +3,9 @@ id: T-0360
 title: "cardtown play says what a partition answer is: one option per card, the bottom in the order named (ADR 0010, harness, flash)"
 kind: harness
 tier: flash
-wave: D
+wave: D.2
 status: queued
-branch: m3/autoloop-wave-d/T-0360-play-partition-hint
+branch: m3/autoloop-wave-d.2/T-0360-play-partition-hint
 depends_on: [T-0358]
 claims: [harness:terminalChooser partition prompt]
 cards: []
@@ -22,3 +22,4 @@ Covers (Acceptance Cases written against the code of the day before it leaves `q
 
 ## Log
 - 2026-12-02 lead-architect (wave D run, session 3): Queued by T-0358's plan (D2.4). Acceptance Cases and Allowed Files (`cmd/cardtown/play_input.go` and its test) are written against the code of the day once T-0358 is `done`.
+- 2026-12-16 lead-architect: Moved to wave D.2 (design note Deliverable 5c), after directives #216 to #223, which block it. Still `queued`.
