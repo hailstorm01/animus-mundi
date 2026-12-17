@@ -23,13 +23,6 @@ func maScene(t *testing.T) (*Scene, *Asset) {
 	return s, m
 }
 
-func maWantPower(t *testing.T, s *Scene, a *Asset, want int, why string) {
-	t.Helper()
-	if got := s.G.Power(a); got != want {
-		t.Errorf("%s: power %d, want %d", why, got, want)
-	}
-}
-
 func TestCard_MobileArmory_EntersEitherZoneAsOneThree(t *testing.T) {
 	// Covers: FR-TRN-003
 	for _, z := range []Zone{ZoneMainTheater, ZoneReserves} {
@@ -68,10 +61,10 @@ func TestCard_MobileArmory_ChosenAllyGetsPlusOnePower(t *testing.T) {
 	other := s.Put(0, ZoneMainTheater, Unit("Other", 2, 5, ability.Keywords{}))
 	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 2, 5, ability.Keywords{}))
 	ActivateChoosing(s, m, ally)
-	maWantPower(t, s, ally, 3, "the chosen ally gets +1 power (FR-ACT-001)")
-	maWantPower(t, s, m, 1, "the Armory's own power is unchanged")
-	maWantPower(t, s, other, 2, "an unchosen ally is unchanged")
-	maWantPower(t, s, foe, 2, "an opposing unit is unchanged")
+	s.WantPower(ally, 3, "the chosen ally gets +1 power (FR-ACT-001)")
+	s.WantPower(m, 1, "the Armory's own power is unchanged")
+	s.WantPower(other, 2, "an unchosen ally is unchanged")
+	s.WantPower(foe, 2, "an opposing unit is unchanged")
 	if !m.Exhausted || !s.Alive(m) {
 		t.Errorf("the Armory is Exhausted and on the battlefield: exhausted %v alive %v (FR-ACT-001)", m.Exhausted, s.Alive(m))
 	}
@@ -118,7 +111,7 @@ func TestCard_MobileArmory_FromReservesOffersOwnReservesOnly(t *testing.T) {
 	sc2 := s2.PutScratch(0)
 	s2.Put(0, ZoneReserves, Unit("AllyRes", 1, 5, ability.Keywords{}))
 	ActivateChoosing(s2, m2, sc2)
-	maWantPower(t, s2, sc2, 2, "the Scratch Company is a unit and gets +1 power")
+	s2.WantPower(sc2, 2, "the Scratch Company is a unit and gets +1 power")
 }
 
 func TestCard_MobileArmory_MayChooseItself(t *testing.T) {
@@ -126,7 +119,7 @@ func TestCard_MobileArmory_MayChooseItself(t *testing.T) {
 	s, m := maScene(t)
 	s.Put(0, ZoneMainTheater, Unit("Ally", 1, 5, ability.Keywords{}))
 	ActivateChoosing(s, m, m)
-	maWantPower(t, s, m, 2, "the Armory may choose itself (no \"other\")")
+	s.WantPower(m, 2, "the Armory may choose itself (no \"other\")")
 	if !m.Exhausted {
 		t.Errorf("the Armory is Exhausted (FR-ACT-001)")
 	}
@@ -146,8 +139,8 @@ func TestCard_MobileArmory_AloneInItsZoneBuffsItselfWithoutAsking(t *testing.T) 
 			t.Errorf("a single legal target is taken without asking (FR-MOD-001 Single-Option Fast-Path): %+v", d)
 		}
 	}
-	maWantPower(t, s, m, 2, "the Armory buffs itself")
-	maWantPower(t, s, other, 1, "the Reserves unit is unchanged")
+	s.WantPower(m, 2, "the Armory buffs itself")
+	s.WantPower(other, 1, "the Reserves unit is unchanged")
 }
 
 func TestCard_MobileArmory_PowerExpiresAtEndOfTurn(t *testing.T) {
@@ -155,9 +148,9 @@ func TestCard_MobileArmory_PowerExpiresAtEndOfTurn(t *testing.T) {
 	s, m := maScene(t)
 	ally := s.Put(0, ZoneMainTheater, Unit("Ally", 2, 5, ability.Keywords{}))
 	ActivateChoosing(s, m, ally)
-	maWantPower(t, s, ally, 3, "the buff applies")
+	s.WantPower(ally, 3, "the buff applies")
 	s.EndTurn()
-	maWantPower(t, s, ally, 2, "the buff ends at end of turn (FR-LAY-003)")
+	s.WantPower(ally, 2, "the buff ends at end of turn (FR-LAY-003)")
 }
 
 func TestCard_MobileArmory_BuffStaysWhenTheAllyMovesAfterwards(t *testing.T) {
@@ -166,7 +159,7 @@ func TestCard_MobileArmory_BuffStaysWhenTheAllyMovesAfterwards(t *testing.T) {
 	ally := s.Put(0, ZoneMainTheater, Unit("Ally", 2, 5, ability.Keywords{}))
 	ActivateChoosing(s, m, ally)
 	s.MoveTo(ally, ZoneReserves)
-	maWantPower(t, s, ally, 3, "the zone is checked only on placement and resolution, so the buff stays")
+	s.WantPower(ally, 3, "the zone is checked only on placement and resolution, so the buff stays")
 }
 
 func TestCard_MobileArmory_NotOfferedWhileExhausted(t *testing.T) {
@@ -178,8 +171,8 @@ func TestCard_MobileArmory_NotOfferedWhileExhausted(t *testing.T) {
 		t.Errorf("an Exhausted Armory cannot pay its exhaust cost, so Activate is not offered (FR-ACT-002)")
 	}
 	s.Reject(Activate(m, 0))
-	maWantPower(t, s, ally, 2, "a rejected Activate changes no power")
-	maWantPower(t, s, m, 1, "a rejected Activate changes no power")
+	s.WantPower(ally, 2, "a rejected Activate changes no power")
+	s.WantPower(m, 1, "a rejected Activate changes no power")
 	if !m.Exhausted {
 		t.Errorf("the Armory stays Exhausted (FR-ACT-002)")
 	}
@@ -213,7 +206,7 @@ func TestCard_MobileArmory_MayActivateTheTurnItDeploys(t *testing.T) {
 		t.Fatalf("a unit deployed this turn may activate right away (FR-SET-004)")
 	}
 	ActivateChoosing(s, m, ally)
-	maWantPower(t, s, ally, 3, "the ally gets +1 power")
+	s.WantPower(ally, 3, "the ally gets +1 power")
 }
 
 func TestCard_MobileArmory_TimeoutTakesTheFirstOption(t *testing.T) {
@@ -233,7 +226,7 @@ func TestCard_MobileArmory_TimeoutTakesTheFirstOption(t *testing.T) {
 		if a.ID == first {
 			want++
 		}
-		maWantPower(t, s, a, want, "a timeout buffs only the first option in fixed order (FR-MOD-001 sec. 6, SVY-R16)")
+		s.WantPower(a, want, "a timeout buffs only the first option in fixed order (FR-MOD-001 sec. 6, SVY-R16)")
 	}
 }
 
@@ -257,7 +250,7 @@ func TestCard_MobileArmory_TargetLeftTheZoneGetsNothing(t *testing.T) {
 	if ally.Zone != ZoneReserves {
 		t.Fatalf("setup: the synthetic trigger should have moved the target to Reserves before the ability resolves")
 	}
-	maWantPower(t, s, ally, 2, "a target that left the locked zone is illegal at the second check (FR-TGT-003)")
+	s.WantPower(ally, 2, "a target that left the locked zone is illegal at the second check (FR-TGT-003)")
 	if !m.Exhausted {
 		t.Errorf("the cost stays paid: the Armory stays Exhausted (FR-TGT-003)")
 	}
@@ -270,7 +263,7 @@ func TestCard_MobileArmory_SourceMovedStillBuffsInTheLockedZone(t *testing.T) {
 	if m.Zone != ZoneReserves {
 		t.Fatalf("setup: the Armory should have moved to Reserves before the ability resolves")
 	}
-	maWantPower(t, s, ally, 3, "the zone was locked on placement, so the ally still in the Main Theater gets +1 power (SVY-R44)")
+	s.WantPower(ally, 3, "the zone was locked on placement, so the ally still in the Main Theater gets +1 power (SVY-R44)")
 }
 
 func TestCard_MobileArmory_SourceGoneStillBuffs(t *testing.T) {
@@ -283,7 +276,7 @@ func TestCard_MobileArmory_SourceGoneStillBuffs(t *testing.T) {
 	if !InDiscardPile(s.G.Players[0], m.Inst) {
 		t.Errorf("the Armory's card is in its owner's discard pile (FR-ZON-004)")
 	}
-	maWantPower(t, s, ally, 3, "the ability resolves from last-known information (SVY-R44)")
+	s.WantPower(ally, 3, "the ability resolves from last-known information (SVY-R44)")
 }
 
 func TestCard_MobileArmory_TargetGoneGetsNothing(t *testing.T) {
@@ -293,7 +286,7 @@ func TestCard_MobileArmory_TargetGoneGetsNothing(t *testing.T) {
 	if s.Alive(ally) || !InHand(s.G.Players[0], ally.Inst) {
 		t.Fatalf("setup: the target should be back in player 0's hand before the ability resolves")
 	}
-	maWantPower(t, s, m, 1, "no asset's power changes when the target is gone (FR-TGT-003, SVY-R25)")
+	s.WantPower(m, 1, "no asset's power changes when the target is gone (FR-TGT-003, SVY-R25)")
 	if !m.Exhausted {
 		t.Errorf("the cost stays paid (FR-TGT-003)")
 	}

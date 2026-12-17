@@ -27,7 +27,7 @@ func searchRecords(g *Game) []*DecisionRecord {
 func TestFR_DEK_001_SearchPutsTheChosenCardIntoHand(t *testing.T) {
 	s := NewScene(t)
 	insts := s.NamedDeck(0, 3)
-	oppDeck, oppHand := InstIDs(s.G.Players[1].Deck), InstIDs(s.G.Players[1].Hand)
+	oppDeck, oppHand := InstIDs(s.G.Players[1].Deck...), InstIDs(s.G.Players[1].Hand...)
 	a := s.Searcher(0, SearchStep())
 	s.Script(0, Answer{Picks: []int{1}})
 	s.Do(Activate(a, 0))
@@ -35,10 +35,10 @@ func TestFR_DEK_001_SearchPutsTheChosenCardIntoHand(t *testing.T) {
 	if !InHand(p, insts[1]) {
 		t.Errorf("the chosen (second) card goes into the searcher's hand (FR-DEK-001)")
 	}
-	if got := InstIDs(p.Deck); len(got) != 2 || !reflect.DeepEqual(SortedCopy(got), SortedCopy([]int{insts[0].ID, insts[2].ID})) {
+	if got := InstIDs(p.Deck...); len(got) != 2 || !reflect.DeepEqual(SortedCopy(got), SortedCopy([]int{insts[0].ID, insts[2].ID})) {
 		t.Errorf("deck = %v, want only the two cards not chosen (FR-DEK-001)", got)
 	}
-	if !reflect.DeepEqual(InstIDs(s.G.Players[1].Deck), oppDeck) || !reflect.DeepEqual(InstIDs(s.G.Players[1].Hand), oppHand) {
+	if !reflect.DeepEqual(InstIDs(s.G.Players[1].Deck...), oppDeck) || !reflect.DeepEqual(InstIDs(s.G.Players[1].Hand...), oppHand) {
 		t.Errorf("the opponent's deck and hand are unchanged by a search (FR-DEK-001)")
 	}
 	s.WantSettled("a deck search")
@@ -102,7 +102,7 @@ func TestFR_DEK_001_EmptyDeckStillShuffles(t *testing.T) {
 	s.G.Players[0].Deck = nil
 	a := s.Searcher(0, SearchStep())
 	s.Script(0)
-	hand := InstIDs(s.G.Players[0].Hand)
+	hand := InstIDs(s.G.Players[0].Hand...)
 	s.Do(Activate(a, 0))
 	if n := len(s.Asked(0)); n != 0 {
 		t.Errorf("an empty deck asks nothing, asked %d times (SVY-R37)", n)
@@ -110,7 +110,7 @@ func TestFR_DEK_001_EmptyDeckStillShuffles(t *testing.T) {
 	if recs := EventsOfKind(s.G.Log, EventDecision); len(recs) != 0 {
 		t.Errorf("an empty deck logs no decision event, got %d (SVY-R37)", len(recs))
 	}
-	if !reflect.DeepEqual(InstIDs(s.G.Players[0].Hand), hand) {
+	if !reflect.DeepEqual(InstIDs(s.G.Players[0].Hand...), hand) {
 		t.Errorf("the hand is unchanged by a search of an empty deck (SVY-R37)")
 	}
 	sh := EventsOfKind(s.G.Log, EventShuffle)
@@ -154,13 +154,13 @@ func TestFR_MOD_001_SearchTimeoutTakesTopCard(t *testing.T) {
 func TestFR_DEK_001_SearchShufflesTheRest(t *testing.T) {
 	s := NewScene(t)
 	insts := s.NamedDeck(0, 20)
-	before := InstIDs(insts)
+	before := InstIDs(insts...)
 	a := s.Searcher(0, SearchStep())
 	s.Script(0, Answer{Picks: []int{5}})
 	s.Do(Activate(a, 0))
 	p := s.G.Players[0]
 	rest := append(append([]int{}, before[:5]...), before[6:]...)
-	got := InstIDs(p.Deck)
+	got := InstIDs(p.Deck...)
 	if !reflect.DeepEqual(SortedCopy(got), SortedCopy(rest)) {
 		t.Fatalf("deck = %v, want the other 19 cards (FR-DEK-002)", got)
 	}

@@ -25,13 +25,6 @@ func sporeAlliedUnits() ability.Filter {
 	return ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit}
 }
 
-func sporeNoReplace(t *testing.T, s *Scene) {
-	t.Helper()
-	if n := len(EventsOfKind(s.G.Log, EventReplace)); n != 0 {
-		t.Errorf("the damage target is outside the Cloud's filter, so no replace event; got %d (FR-REP-004 Stage 1)", n)
-	}
-}
-
 func TestCard_AnimocepsSporeCloud_PrintedStats(t *testing.T) {
 	s := NewScene(t)
 	c := s.Card(sporeCloudName)
@@ -92,7 +85,7 @@ func TestCard_AnimocepsSporeCloud_UnitInAnotherZoneIsNotCovered(t *testing.T) {
 	s.EnactWith(nil, AllDamage(2, sporeAlliedUnits()))
 	s.WantDamage(u, 2)
 	s.WantDamage(cloud, 0)
-	sporeNoReplace(t, s)
+	s.WantNoReplace()
 }
 
 func TestCard_AnimocepsSporeCloud_EnemyUnitsAreNotCovered(t *testing.T) {
@@ -102,7 +95,7 @@ func TestCard_AnimocepsSporeCloud_EnemyUnitsAreNotCovered(t *testing.T) {
 	s.EnactWith(nil, AllDamage(2, ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindUnit}))
 	s.WantDamage(foe, 2)
 	s.WantDamage(cloud, 0)
-	sporeNoReplace(t, s)
+	s.WantNoReplace()
 }
 
 func TestCard_AnimocepsSporeCloud_AlliedStructuresAreNotCovered(t *testing.T) {
@@ -112,7 +105,7 @@ func TestCard_AnimocepsSporeCloud_AlliedStructuresAreNotCovered(t *testing.T) {
 	s.EnactWith(nil, AllDamage(2, ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindStructure}))
 	s.WantDamage(wall, 2)
 	s.WantDamage(cloud, 2) // its own damage as a structure, nothing redirected onto it
-	sporeNoReplace(t, s)
+	s.WantNoReplace()
 }
 
 // Covers: FR-REP-001
@@ -150,5 +143,5 @@ func TestCard_AnimocepsSporeCloud_FaceDownCloudRedirectsNothing(t *testing.T) {
 	s.EnactWith(nil, AllDamage(2, f))
 	s.WantDamage(u, 2)
 	s.WantDamage(down, 0)
-	sporeNoReplace(t, s)
+	s.WantNoReplace()
 }

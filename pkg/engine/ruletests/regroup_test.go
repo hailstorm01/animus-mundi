@@ -3,6 +3,7 @@ package ruletests
 import (
 	. "animus-mundi/pkg/engine"
 	. "animus-mundi/pkg/engine/enginetest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -31,7 +32,7 @@ func TestFR_KWD_002n_RegroupReadiesAnExhaustedAsset(t *testing.T) {
 	if a.Exhausted {
 		t.Errorf("unit is Exhausted, want Readied (FR-KWD-002n: Exhausted to Readied)")
 	}
-	if a.Zone != ZoneMainTheater || !InAssets(s.G.Theater, a) {
+	if a.Zone != ZoneMainTheater || !slices.Contains(s.G.Theater, a) {
 		t.Errorf("unit left the Main Theater (a regroup does not move it)")
 	}
 	if a.Damage != 2 || a.Armor != 1 {

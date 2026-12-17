@@ -4,6 +4,7 @@ import (
 	. "animus-mundi/pkg/engine"
 	"animus-mundi/pkg/engine/ability"
 	. "animus-mundi/pkg/engine/enginetest"
+	"slices"
 	"testing"
 )
 
@@ -222,17 +223,6 @@ func spScript(s *Scene, choose func(d Decision) int) {
 	})
 }
 
-// spPicks returns the DecidePick decisions asked of seat 0.
-func spPicks(s *Scene) []Decision {
-	var out []Decision
-	for _, d := range s.Asked(0) {
-		if d.Kind == DecidePick {
-			out = append(out, d)
-		}
-	}
-	return out
-}
-
 // spOptionFor returns the index of the option referring to asset a, or -1.
 func spOptionFor(d Decision, a *Asset) int {
 	for i, o := range d.Options {
@@ -251,7 +241,7 @@ func TestCard_AnimocepsSpores_ScratchesTwoThenReturnsThePickedOne(t *testing.T) 
 	inst := EnactFor(s, "Animoceps Spores")
 	s.Do(EnactAction(inst))
 	p := s.G.Players[0]
-	picks := spPicks(s)
+	picks := AskedKind(s, 0, DecidePick)
 	if len(picks) != 1 || picks[0].Player != 0 {
 		t.Fatalf("one DecidePick is asked of player 0 for the return, got %d (FR-TGT-001)", len(picks))
 	}
@@ -284,7 +274,7 @@ func TestCard_AnimocepsSpores_MayReturnAnOlderScratchCompany(t *testing.T) {
 	spScript(s, func(d Decision) int { return spOptionFor(d, old) })
 	s.Do(EnactAction(EnactFor(s, "Animoceps Spores")))
 	p := s.G.Players[0]
-	picks := spPicks(s)
+	picks := AskedKind(s, 0, DecidePick)
 	if len(picks) != 1 {
 		t.Fatalf("one pick question, got %d", len(picks))
 	}
@@ -324,7 +314,7 @@ func TestCard_AnimocepsSpores_OnlyAlliedScratchCompanyUnitsAreOffered(t *testing
 	plain := s.Put(0, ZoneMainTheater, Unit("Plain", 1, 1, ability.Keywords{}))
 	spScript(s, func(d Decision) int { return 0 })
 	s.Do(EnactAction(EnactFor(s, "Animoceps Spores")))
-	picks := spPicks(s)
+	picks := AskedKind(s, 0, DecidePick)
 	if len(picks) != 1 {
 		t.Fatalf("one pick question, got %d", len(picks))
 	}
@@ -350,7 +340,7 @@ func TestCard_AnimocepsSpores_OneCardDeckReturnsItWithoutAsking(t *testing.T) {
 	spScript(s, func(d Decision) int { return 0 })
 	s.Do(EnactAction(EnactFor(s, "Animoceps Spores")))
 	p := s.G.Players[0]
-	if got := spPicks(s); len(got) != 0 {
+	if got := AskedKind(s, 0, DecidePick); len(got) != 0 {
 		t.Errorf("a sole option is not asked of the Chooser, got %d pick questions (FR-TGT-001)", len(got))
 	}
 	if !InHand(p, top[0]) || len(spFaceDown(p)) != 0 {
@@ -434,7 +424,7 @@ func TestCard_RapturousSermon_MovesAlliedScratchCompanyToTheMainTheater(t *testi
 		if s.G.Asset(a.ID) != a {
 			t.Errorf("a moved unit is still the same asset (FR-ZON-002)")
 		}
-		if a.Zone != ZoneMainTheater || !containsAsset(s.G.TheaterOf(0), a) {
+		if a.Zone != ZoneMainTheater || !slices.Contains(s.G.TheaterOf(0), a) {
 			t.Errorf("every allied Scratch Company unit ends in player 0's Main Theater (FR-ZON-002)")
 		}
 	}
@@ -449,15 +439,6 @@ func TestCard_RapturousSermon_MovesAlliedScratchCompanyToTheMainTheater(t *testi
 	if n := rsMoveEventsNaming(s, m); n != 0 {
 		t.Errorf("a unit already in the Main Theater does not move: %d move events, want 0 (FR-ZON-002)", n)
 	}
-}
-
-func containsAsset(list []*Asset, a *Asset) bool {
-	for _, x := range list {
-		if x == a {
-			return true
-		}
-	}
-	return false
 }
 
 func TestCard_RapturousSermon_AlliedScratchCompanyGetPlusTwo(t *testing.T) {
@@ -478,10 +459,10 @@ func TestCard_RapturousSermon_OthersAreUntouched(t *testing.T) {
 	plain := s.Put(0, ZoneReserves, Unit("Plain", 2, 3, ability.Keywords{}))
 	foe := s.PutScratch(1)
 	s.Do(EnactAction(EnactFor(s, "Rapturous Sermon")))
-	if plain.Zone != ZoneReserves || !containsAsset(s.G.Players[0].Reserves, plain) {
+	if plain.Zone != ZoneReserves || !slices.Contains(s.G.Players[0].Reserves, plain) {
 		t.Errorf("an allied non-Scratch unit stays in the Reserves")
 	}
-	if foe.Zone != ZoneReserves || !containsAsset(s.G.Players[1].Reserves, foe) {
+	if foe.Zone != ZoneReserves || !slices.Contains(s.G.Players[1].Reserves, foe) {
 		t.Errorf("an opposing Scratch Company unit stays in its controller's Reserves")
 	}
 	if got := s.G.Power(plain); got != 2 {
@@ -598,10 +579,10 @@ func TestFR_TRN_003a_RhapsodysEmbrace(t *testing.T) {
 	KcScript(s, f2, a2)
 	s.Do(EnactAction(inst))
 	p0, p1 := s.G.Players[0], s.G.Players[1]
-	if s.Alive(a2) || !InDiscard(p0, a2.Inst) || !s.Alive(a1) {
+	if s.Alive(a2) || !InDiscardPile(p0, a2.Inst) || !s.Alive(a1) {
 		t.Errorf("the chosen allied unit is killed as the cost and no other (FR-TRN-003a)")
 	}
-	if s.Alive(f2) || !InDiscard(p1, f2.Inst) || !s.Alive(f1) {
+	if s.Alive(f2) || !InDiscardPile(p1, f2.Inst) || !s.Alive(f1) {
 		t.Errorf("the chosen opposing unit is killed and no other (printed effect)")
 	}
 	if LastDiscard(p0) != inst {
@@ -647,7 +628,7 @@ func TestFR_TRN_003a_FeedTheDespoiler(t *testing.T) {
 	hand, deck := len(p.Hand), len(p.Deck)
 	KcScript(s, nil, a1)
 	s.Do(EnactAction(inst))
-	if s.Alive(a1) || !InDiscard(p, a1.Inst) || !s.Alive(a2) {
+	if s.Alive(a1) || !InDiscardPile(p, a1.Inst) || !s.Alive(a2) {
 		t.Errorf("the chosen allied unit is killed as the cost and no other (FR-TRN-003a)")
 	}
 	if got := len(p.Hand) - (hand - 1); got != 2 {
@@ -668,7 +649,7 @@ func TestFR_TRN_003a_FeedTheDespoiler(t *testing.T) {
 			t.Fatalf("a face-down Scratch Company is an allied unit, so the cost is payable (FR-TRN-003a)")
 		}
 		s.Do(EnactAction(inst))
-		if s.Alive(sc) || !InDiscard(s.G.Players[0], sc.Inst) {
+		if s.Alive(sc) || !InDiscardPile(s.G.Players[0], sc.Inst) {
 			t.Errorf("the Scratch Company is killed as the cost (FR-TRN-003a)")
 		}
 	})
@@ -732,10 +713,10 @@ func TestCard_FuneralFungus_ExhaustsAndReturnsTheChosenUnitCard(t *testing.T) {
 	if ally.Exhausted {
 		t.Errorf("no other asset is exhausted: the unchosen Readied allied unit stays Readied (FR-TRN-003a)")
 	}
-	if !InHand(p, cards[0]) || InDiscard(p, cards[0]) {
+	if !InHand(p, cards[0]) || InDiscardPile(p, cards[0]) {
 		t.Errorf("the chosen (older) unit card returns to its controller's hand, not the top one")
 	}
-	if !InDiscard(p, cards[1]) || InHand(p, cards[1]) {
+	if !InDiscardPile(p, cards[1]) || InHand(p, cards[1]) {
 		t.Errorf("the unchosen unit card stays in the discard pile")
 	}
 	if LastDiscard(p) != inst {
@@ -1413,10 +1394,10 @@ func TestCard_EnsnaringMist_MovesOneUnitAndWeakensAnother(t *testing.T) {
 	inst := EnactFor(s, "Ensnaring Mist")
 	emChoose(s, a, b)
 	s.Do(EnactAction(inst))
-	if a.Zone != ZoneReserves || !containsAsset(s.G.Players[1].Reserves, a) || containsAsset(s.G.TheaterOf(1), a) {
+	if a.Zone != ZoneReserves || !slices.Contains(s.G.Players[1].Reserves, a) || slices.Contains(s.G.TheaterOf(1), a) {
 		t.Errorf("the first chosen unit moves to its controller's Reserves (FR-ZON-002)")
 	}
-	if b.Zone != ZoneMainTheater || !containsAsset(s.G.TheaterOf(1), b) {
+	if b.Zone != ZoneMainTheater || !slices.Contains(s.G.TheaterOf(1), b) {
 		t.Errorf("the second chosen unit is not moved (FR-MNV-001)")
 	}
 	if got := s.G.Power(b); got != 2 {
@@ -1440,7 +1421,7 @@ func TestCard_EnsnaringMist_SameUnitFillsBothSlots(t *testing.T) {
 	s.Put(1, ZoneMainTheater, Unit("Other", 3, 5, ability.Keywords{}))
 	emChoose(s, a, a)
 	s.Do(EnactAction(EnactFor(s, "Ensnaring Mist")))
-	if a.Zone != ZoneReserves || !containsAsset(s.G.Players[1].Reserves, a) {
+	if a.Zone != ZoneReserves || !slices.Contains(s.G.Players[1].Reserves, a) {
 		t.Errorf("a unit chosen in both slots is moved to its controller's Reserves (SVY-R35)")
 	}
 	if got := s.G.Power(a); got != 2 {
@@ -1478,7 +1459,7 @@ func TestCard_EnsnaringMist_MovesToItsControllersReserves(t *testing.T) {
 	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 2, 5, ability.Keywords{}))
 	emChoose(s, ally, foe)
 	s.Do(EnactAction(EnactFor(s, "Ensnaring Mist")))
-	if ally.Zone != ZoneReserves || !containsAsset(s.G.Players[0].Reserves, ally) || containsAsset(s.G.Players[1].Reserves, ally) {
+	if ally.Zone != ZoneReserves || !slices.Contains(s.G.Players[0].Reserves, ally) || slices.Contains(s.G.Players[1].Reserves, ally) {
 		t.Errorf("an allied unit goes to player 0's Reserves, its controller's (FR-ZON-002)")
 	}
 	if ally.Controller != 0 {
@@ -1493,7 +1474,7 @@ func TestCard_EnsnaringMist_UnitAlreadyInReservesStays(t *testing.T) {
 	b := s.Put(1, ZoneMainTheater, Unit("B", 2, 5, ability.Keywords{}))
 	emChoose(s, a, b)
 	s.Do(EnactAction(EnactFor(s, "Ensnaring Mist")))
-	if a.Zone != ZoneReserves || !containsAsset(s.G.Players[1].Reserves, a) {
+	if a.Zone != ZoneReserves || !slices.Contains(s.G.Players[1].Reserves, a) {
 		t.Errorf("a unit already in its controller's Reserves stays there (FR-ZON-002)")
 	}
 	if n := rsMoveEventsNaming(s, a); n != 0 {
@@ -1604,7 +1585,7 @@ func TestCard_EnsnaringMist_TargetTimeoutsTakeFixedOrder(t *testing.T) {
 	q := s.Put(1, ZoneMainTheater, Unit("Q", 3, 5, ability.Keywords{}))
 	emChoose(s)
 	s.Do(EnactAction(EnactFor(s, "Ensnaring Mist")))
-	if p.Zone != ZoneReserves || !containsAsset(s.G.Players[0].Reserves, p) {
+	if p.Zone != ZoneReserves || !slices.Contains(s.G.Players[0].Reserves, p) {
 		t.Errorf("a timed-out target takes the first legal entity in fixed order, the chooser's own unit P, which is moved to its Reserves (FR-MOD-001 6)")
 	}
 	if got := s.G.Power(p); got != 2 {

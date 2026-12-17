@@ -47,7 +47,7 @@ func TestFR_REP_003_ReplacementAppliesOncePerSweep(t *testing.T) {
 	u := s.Put(0, ZoneReserves, Unit("Victim", 1, 1, ability.Keywords{}))
 	s.Sweep(0, AlliedUnits)
 	WantReplaced(t, s, u)
-	if s.Alive(u) || !InDiscard(s.G.Players[0], u.Inst) {
+	if s.Alive(u) || !InDiscardPile(s.G.Players[0], u.Inst) {
 		t.Errorf("the replacement does not apply to the unit again, so the sweep's next pass destroys it (FR-REP-003, SVY-R24)")
 	}
 	s.WantDamage(src, 1)
@@ -72,7 +72,7 @@ func TestFR_REP_003_NextPassAppliesAnotherReplacement(t *testing.T) {
 	if got := ReplaceSources(s); len(got) != 2 || got[0] != b.ID || got[1] != a.ID {
 		t.Errorf("replace events' sources = %v, want [%d %d]: the chosen B first, then A in the next pass (SVY-R23, SVY-R24)", got, b.ID, a.ID)
 	}
-	if s.Alive(u) || !InDiscard(s.G.Players[0], u.Inst) {
+	if s.Alive(u) || !InDiscardPile(s.G.Players[0], u.Inst) {
 		t.Errorf("both replacements have applied, so the third pass destroys the unit (FR-REP-003, SVY-R24)")
 	}
 	s.WantDamage(a, 1)
@@ -113,7 +113,7 @@ func TestFR_REP_003_KillThenSweepAppliesAgain(t *testing.T) {
 	u := s.Put(0, ZoneReserves, Unit("Victim", 1, 1, ability.Keywords{}))
 	s.Killer(0, AllDamage(1, AlliedUnits), KillStep(AlliedUnits))
 	WantReplaced(t, s, u, u)
-	if s.Alive(u) || !InDiscard(s.G.Players[0], u.Inst) {
+	if s.Alive(u) || !InDiscardPile(s.G.Players[0], u.Inst) {
 		t.Errorf("the unit is destroyed in the sweep's next pass after both applications (FR-REP-003, SVY-R24)")
 	}
 	s.WantDamage(src, 2)

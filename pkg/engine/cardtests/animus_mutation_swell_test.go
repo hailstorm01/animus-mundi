@@ -34,7 +34,7 @@ func msScene(t *testing.T, n int, cards ...*Card) (*Scene, *Instance, []*Asset, 
 }
 
 func msSortedRefs(d Decision) []int {
-	r := KcRefs(d)
+	r := Refs(d)
 	sort.Ints(r)
 	return r
 }

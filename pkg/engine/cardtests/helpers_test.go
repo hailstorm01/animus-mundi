@@ -45,10 +45,6 @@ func AmalgamDeployLegal(s *Scene, inst *Instance) bool {
 	return false
 }
 
-func AmalgamDeploy(inst *Instance) Action {
-	return Action{Kind: ActDeploy, Player: 0, Card: inst.ID, Zone: ZoneReserves}
-}
-
 // ActivateChoosing activates a's first activated ability, player 0 choosing
 // target for every decision it asks (ChooseAsset).
 func ActivateChoosing(s *Scene, a, target *Asset) {
@@ -255,17 +251,6 @@ func CardWithTrigger(s *Scene, name string, trig ability.Trigger) *Card {
 	d.Triggers = append(append([]ability.Trigger(nil), d.Triggers...), trig)
 	c.Ability = &d
 	return c
-}
-
-// TargetAsks returns the DecideTarget questions in ds, in order.
-func TargetAsks(ds []Decision) []Decision {
-	var out []Decision
-	for _, d := range ds {
-		if d.Kind == DecideTarget {
-			out = append(out, d)
-		}
-	}
-	return out
 }
 
 // PicksOf turns assets into scripted picks, one answer each.

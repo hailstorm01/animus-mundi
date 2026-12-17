@@ -58,10 +58,10 @@ func TestFR_MOD_001_LookPartsListedInPrintedOrder(t *testing.T) {
 		// A to the Main Theater (1), B into hand (4), C on the bottom (7).
 		s, insts, _ := lpScene(t, 3, parts, deck(), Answer{Picks: []int{1, 4, 7}})
 		check(t, s)
-		if a := LtAsset(s, insts[0]); a == nil || a.Zone != ZoneMainTheater || a.Controller != 0 || a.FaceDown {
+		if a := OnField(s.G, insts[0]); a == nil || a.Zone != ZoneMainTheater || a.Controller != 0 || a.FaceDown {
 			t.Errorf("A is deployed for free into the Main Theater: %v (FR-TRN-003a 1)", a)
 		}
-		if !LpInHand(s, insts[1]) {
+		if !InHand(s.G.Players[0], insts[1]) {
 			t.Errorf("B is put into player 0's hand (FR-MOD-001 4)")
 		}
 		LtWantDeck(t, s, insts, "C went on the bottom, so the deck is D, C", 3, 2)
@@ -69,10 +69,10 @@ func TestFR_MOD_001_LookPartsListedInPrintedOrder(t *testing.T) {
 	t.Run("TimedOut", func(t *testing.T) {
 		s, insts, _ := lpScene(t, 3, parts, deck(), Answer{Timeout: true})
 		check(t, s)
-		if a := LtAsset(s, insts[0]); a != nil {
+		if a := OnField(s.G, insts[0]); a != nil {
 			t.Errorf("an optional deploy takes none on a timeout, but A is on the battlefield (SVY-R41)")
 		}
-		if !LpInHand(s, insts[0]) {
+		if !InHand(s.G.Players[0], insts[0]) {
 			t.Errorf("a timed-out required hand pick takes the top card it may, A (SVY-R41)")
 		}
 		LtWantDeck(t, s, insts, "the rest go to the bottom in the order seen, so the deck is D, B, C (SVY-R42)", 3, 1, 2)
@@ -85,13 +85,13 @@ func TestFR_ZON_004_LookPutsACardIntoTheDiscardPile(t *testing.T) {
 	// B hand (0), B discard (1), A hand (2), A discard (3): B into hand, A into the discard pile.
 	s, insts, _ := lpScene(t, 2, parts, []*Card{LtOther("B"), EdMonk("A"), LtOther("D")}, Answer{Picks: []int{0, 3}})
 	LpParts(t, s, []Part{{Label: "Into your hand", Min: 1, Max: 1}, {Label: "Into your discard pile", Min: 1, Max: 1}})
-	if !LpInHand(s, insts[0]) {
+	if !InHand(s.G.Players[0], insts[0]) {
 		t.Errorf("B is put into player 0's hand (FR-MOD-001 4)")
 	}
-	if !LpInDiscard(s, insts[1]) {
+	if !InDiscardPile(s.G.Players[0], insts[1]) {
 		t.Errorf("A is put into player 0's discard pile (FR-MOD-001 4)")
 	}
-	if !LpInHand(s, insts[2]) {
+	if !InHand(s.G.Players[0], insts[2]) {
 		t.Errorf("A's enter-discard trigger fires when the look puts it into the discard pile, drawing D (FR-ZON-004)")
 	}
 	LtWantDeck(t, s, insts, "D was drawn, so the deck is empty (FR-ZON-004)")
@@ -111,24 +111,24 @@ func TestFR_MOD_001_LookTooFewCardsFillsPartsInPrintedOrder(t *testing.T) {
 		if rec := LtLookEvent(s); rec == nil || rec.How != "answer" {
 			t.Errorf("a deck inspection takes no fast path even with one option: want How answer, got %v (FR-MOD-001 1)", rec)
 		}
-		if !LpInHand(s, insts[0]) {
+		if !InHand(s.G.Players[0], insts[0]) {
 			t.Errorf("A is put into hand, the first destination (SVY-R60)")
 		}
 	})
 	t.Run("TimedOut", func(t *testing.T) {
 		s, insts, _ := lpScene(t, 2, []ability.LookPart{LpHandOne, LpBottom}, []*Card{LtOther("A")}, Answer{Timeout: true})
 		LpParts(t, s, []Part{hand, bottom})
-		if !LpInHand(s, insts[0]) {
+		if !InHand(s.G.Players[0], insts[0]) {
 			t.Errorf("a timeout puts A into hand, the first destination (SVY-R60, SVY-R41)")
 		}
 	})
 	t.Run("HandBeforeDiscardNoTrigger", func(t *testing.T) {
 		s, insts, before := lpScene(t, 2, []ability.LookPart{LpHandOne, LpDiscOne}, []*Card{EdMonk("A")}, Answer{Timeout: true})
 		LpParts(t, s, []Part{hand, disc})
-		if !LpInHand(s, insts[0]) {
+		if !InHand(s.G.Players[0], insts[0]) {
 			t.Errorf("A is put into hand, the first destination (SVY-R60)")
 		}
-		if LpInDiscard(s, insts[0]) {
+		if InDiscardPile(s.G.Players[0], insts[0]) {
 			t.Errorf("no looked card entered the discard pile (SVY-R60)")
 		}
 		if got := len(s.G.Players[0].Hand) - before; got != 0 {
@@ -138,14 +138,14 @@ func TestFR_MOD_001_LookTooFewCardsFillsPartsInPrintedOrder(t *testing.T) {
 	t.Run("ThreePartsTwoCards", func(t *testing.T) {
 		s, insts, _ := lpScene(t, 2, []ability.LookPart{LpHandOne, LpDiscOne, LpBottom}, []*Card{LtOther("A"), LtOther("B")}, Answer{Timeout: true})
 		LpParts(t, s, []Part{hand, {Label: "Into your discard pile", Min: 1, Max: 1}, bottom})
-		if !LpInHand(s, insts[0]) || !LpInDiscard(s, insts[1]) {
+		if !InHand(s.G.Players[0], insts[0]) || !InDiscardPile(s.G.Players[0], insts[1]) {
 			t.Errorf("A is in hand and B in the discard pile (SVY-R60, SVY-R41)")
 		}
 	})
 	t.Run("ThreePartsOneCard", func(t *testing.T) {
 		s, insts, _ := lpScene(t, 2, []ability.LookPart{LpHandOne, LpDiscOne, LpBottom}, []*Card{LtOther("A")}, Answer{Timeout: true})
 		LpParts(t, s, []Part{hand, disc, bottom})
-		if !LpInHand(s, insts[0]) {
+		if !InHand(s.G.Players[0], insts[0]) {
 			t.Errorf("A is in hand, the first destination (SVY-R60)")
 		}
 	})
@@ -167,7 +167,7 @@ func TestFR_MOD_001_LookOptionalPartsTimeOutTakingNone(t *testing.T) {
 			t.Errorf("10 options (A and B: two zones, hand, bottom; C: hand, bottom), got %d (FR-MOD-001 4)", len(d.Options))
 		}
 		for i := 0; i < 3; i++ {
-			if LtAsset(s, insts[i]) != nil || LpInHand(s, insts[i]) {
+			if OnField(s.G, insts[i]) != nil || InHand(s.G.Players[0], insts[i]) {
 				t.Errorf("a timeout takes none of the optional picks, but card %d left the deck (SVY-R41)", i)
 			}
 		}
@@ -180,13 +180,13 @@ func TestFR_MOD_001_LookOptionalPartsTimeOutTakingNone(t *testing.T) {
 		// A: Reserves 0, Main Theater 1, hand 2, bottom 3; B: 4-7; C: hand 8, bottom 9.
 		s, insts, _ := lpScene(t, 3, parts, deck(), Answer{Picks: []int{0, 5, 8}})
 		LpParts(t, s, wantParts)
-		if a := LtAsset(s, insts[0]); a == nil || a.Zone != ZoneReserves {
+		if a := OnField(s.G, insts[0]); a == nil || a.Zone != ZoneReserves {
 			t.Errorf("A is an asset in Reserves: %v", a)
 		}
-		if a := LtAsset(s, insts[1]); a == nil || a.Zone != ZoneMainTheater {
+		if a := OnField(s.G, insts[1]); a == nil || a.Zone != ZoneMainTheater {
 			t.Errorf("B is an asset in the Main Theater: %v", a)
 		}
-		if !LpInHand(s, insts[2]) {
+		if !InHand(s.G.Players[0], insts[2]) {
 			t.Errorf("C is put into hand")
 		}
 		LtWantDeck(t, s, insts, "only D is left in the deck", 3)

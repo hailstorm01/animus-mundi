@@ -31,7 +31,7 @@ func TestFR_REP_001_ReplacedKillReturnsTheUnitToItsOwnersHand(t *testing.T) {
 	if !InHand(s.G.Players[0], u.Inst) {
 		t.Errorf("a unit whose kill is replaced is returned to its owner's hand (FR-REP-001)")
 	}
-	if InDiscard(s.G.Players[0], u.Inst) {
+	if InDiscardPile(s.G.Players[0], u.Inst) {
 		t.Errorf("a replaced kill does not put the unit into the discard pile (FR-REP-001)")
 	}
 	s.WantDamage(src, 1)
@@ -76,11 +76,11 @@ func TestFR_REP_001_OneKillStepsDeathsAreAllReplaced(t *testing.T) {
 	s.Killer(0, KillStep(AlliedUnits))
 	WantReplaced(t, s, a, b)
 	for _, u := range []*Asset{a, b} {
-		if s.Alive(u) || !InHand(s.G.Players[0], u.Inst) || InDiscard(s.G.Players[0], u.Inst) {
+		if s.Alive(u) || !InHand(s.G.Players[0], u.Inst) || InDiscardPile(s.G.Players[0], u.Inst) {
 			t.Errorf("%s is replaced and returns to hand although the source is lethal after the first kill (SVY-R21)", u)
 		}
 	}
-	if s.Alive(src) || !InDiscard(s.G.Players[0], src.Inst) {
+	if s.Alive(src) || !InDiscardPile(s.G.Players[0], src.Inst) {
 		t.Errorf("the lethal source is destroyed at the sweep after the item (SVY-R21, FR-LAY-002)")
 	}
 	last := max(EventSeq(s, "leave", a.ID), EventSeq(s, "leave", b.ID))
@@ -99,7 +99,7 @@ func TestFR_REP_001_KillStepDestroysWhatNoReplacementAppliesTo(t *testing.T) {
 	if s.Alive(ally) || !InHand(s.G.Players[0], ally.Inst) {
 		t.Errorf("the allied unit's kill is replaced and it returns to hand (FR-REP-001)")
 	}
-	if s.Alive(foe) || !InDiscard(s.G.Players[1], foe.Inst) {
+	if s.Alive(foe) || !InDiscardPile(s.G.Players[1], foe.Inst) {
 		t.Errorf("an opposing unit is outside the allied filter, so the kill destroys it into the discard pile (FR-REP-001)")
 	}
 	WantReplaced(t, s, ally)
@@ -122,7 +122,7 @@ func TestFR_REP_001_SourceKilledByTheSameStepReplacesTheOthersFirst(t *testing.T
 			t.Errorf("%s is replaced and returns to hand though the source is killed by the same step (SVY-R21)", u)
 		}
 	}
-	if s.Alive(src) || !InDiscard(s.G.Players[0], src.Inst) {
+	if s.Alive(src) || !InDiscardPile(s.G.Players[0], src.Inst) {
 		t.Errorf("the source, killed by the same step, is destroyed (FR-REP-001)")
 	}
 	last := max(EventSeq(s, "leave", a.ID), EventSeq(s, "leave", b.ID))
@@ -162,7 +162,7 @@ func TestFR_REP_001_KillStepAsksForEachKill(t *testing.T) {
 	}
 	WantReplaced(t, s, u1, u2)
 	for _, u := range []*Asset{u1, u2} {
-		if s.Alive(u) || !InHand(s.G.Players[0], u.Inst) || InDiscard(s.G.Players[0], u.Inst) {
+		if s.Alive(u) || !InHand(s.G.Players[0], u.Inst) || InDiscardPile(s.G.Players[0], u.Inst) {
 			t.Errorf("%s's kill is replaced and it returns to hand (FR-REP-001)", u)
 		}
 	}

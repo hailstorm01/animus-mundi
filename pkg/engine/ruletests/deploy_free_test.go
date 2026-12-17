@@ -32,16 +32,6 @@ func dfScene(t *testing.T, c *Card, to ability.Zone, answers ...Answer) (*Scene,
 	return s, inst, man
 }
 
-func dfZoneAsks(s *Scene) []Decision {
-	var out []Decision
-	for _, d := range s.Asked(0) {
-		if d.Kind == DecideZone {
-			out = append(out, d)
-		}
-	}
-	return out
-}
-
 func TestFR_TRN_003a_DeployFreeEntersFromDiscardWithoutCosts(t *testing.T) {
 	// Covers: FR-CST-001, FR-ZON-003
 	c := DfUnit("Costly", ZoneReserves)
@@ -65,7 +55,7 @@ func TestFR_TRN_003a_DeployFreeEntersFromDiscardWithoutCosts(t *testing.T) {
 			t.Errorf("a free deploy puts no stack item for the deployed card: %+v (FR-TRN-003a)", e)
 		}
 	}
-	if n := len(dfZoneAsks(s)); n != 0 {
+	if n := len(AskedKind(s, 0, DecideZone)); n != 0 {
 		t.Errorf("a single printed zone is asked of nobody: %d DecideZone (FR-TRN-003a 1)", n)
 	}
 }
@@ -77,7 +67,7 @@ func TestFR_TRN_003a_DeployFreeAsksZoneWhenBothPrinted(t *testing.T) {
 	if n := len(s.Asked(0)); n != 1 {
 		t.Errorf("the DecideZone is the only decision player 0 was asked, got %d", n)
 	}
-	asks := dfZoneAsks(s)
+	asks := AskedKind(s, 0, DecideZone)
 	if len(asks) != 1 {
 		t.Fatalf("player 0 is asked one DecideZone, got %d (FR-TRN-003a 1)", len(asks))
 	}
@@ -98,7 +88,7 @@ func TestFR_MOD_001_DeployFreeZoneTimeoutEntersReserves(t *testing.T) {
 	// Covers: SVY-R43, FR-TRN-003a
 	c := DfUnit("Either", ZoneMainTheater, ZoneReserves)
 	s, _, _ := dfScene(t, c, ability.ZoneAny, Answer{Timeout: true})
-	if n := len(dfZoneAsks(s)); n != 1 {
+	if n := len(AskedKind(s, 0, DecideZone)); n != 1 {
 		t.Fatalf("player 0 is asked one DecideZone, got %d", n)
 	}
 	if n := len(s.Asked(0)); n != 1 {
@@ -119,7 +109,7 @@ func TestFR_TRN_003a_DeployFreeExplicitZoneOverridesPrinted(t *testing.T) {
 		if a := AssetOf(s.G, c); a == nil || a.Zone != ZoneMainTheater {
 			t.Errorf("a step naming the Main Theater overrides the printed zones (FR-TRN-003a 2): %v", a)
 		}
-		if n := len(dfZoneAsks(s)); n != 0 {
+		if n := len(AskedKind(s, 0, DecideZone)); n != 0 {
 			t.Errorf("an explicit zone asks nobody: %d DecideZone", n)
 		}
 	})
@@ -129,7 +119,7 @@ func TestFR_TRN_003a_DeployFreeExplicitZoneOverridesPrinted(t *testing.T) {
 		if a := AssetOf(s.G, c); a == nil || a.Zone != ZoneReserves {
 			t.Errorf("a step naming Reserves overrides the printed choice (FR-TRN-003a 2): %v", a)
 		}
-		if n := len(dfZoneAsks(s)); n != 0 {
+		if n := len(AskedKind(s, 0, DecideZone)); n != 0 {
 			t.Errorf("an explicit zone asks nobody: %d DecideZone", n)
 		}
 	})

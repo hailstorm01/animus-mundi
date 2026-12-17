@@ -139,10 +139,10 @@ func TestCard_Samsara_AttackAsksTheTargetOnPlacementThenTheLook(t *testing.T) {
 			t.Errorf("option %d = %q, want %q", i, o.Label, wantLabels[i])
 		}
 	}
-	if !LpInHand(sm.Scene, insts[1]) {
+	if !InHand(sm.Scene.G.Players[0], insts[1]) {
 		t.Errorf("B is in player 0's hand (FR-MOD-001 4)")
 	}
-	if !LpInDiscard(sm.Scene, insts[0]) {
+	if !InDiscardPile(sm.Scene.G.Players[0], insts[0]) {
 		t.Errorf("A is in player 0's discard pile (FR-MOD-001 4)")
 	}
 	LtWantDeck(t, sm.Scene, insts, "C is left on top", 2)
@@ -159,7 +159,7 @@ func TestCard_Samsara_OnlyADiscardedManeuverDealsDamage(t *testing.T) {
 	t.Run("UnitDiscarded", func(t *testing.T) {
 		sm, insts := smSetup(t, nil, Answer{Picks: []int{0, 3}}, LtOther("A"), IfdUnit("B"), LtOther("C"))
 		sm.attack()
-		if !LpInHand(sm.Scene, insts[0]) || !LpInDiscard(sm.Scene, insts[1]) {
+		if !InHand(sm.Scene.G.Players[0], insts[0]) || !InDiscardPile(sm.Scene.G.Players[0], insts[1]) {
 			t.Errorf("A (maneuver) is in hand and B (unit) in the discard pile")
 		}
 		sm.WantDamage(sm.x, 0)
@@ -170,7 +170,7 @@ func TestCard_Samsara_OnlyADiscardedManeuverDealsDamage(t *testing.T) {
 	t.Run("AlliedTarget", func(t *testing.T) {
 		sm, insts := smSetup(t, smHQ(0), Answer{Picks: []int{1, 2}}, LtOther("A"), IfdUnit("B"), LtOther("C"))
 		sm.attack()
-		if !LpInDiscard(sm.Scene, insts[0]) || !LpInHand(sm.Scene, insts[1]) {
+		if !InDiscardPile(sm.Scene.G.Players[0], insts[0]) || !InHand(sm.Scene.G.Players[0], insts[1]) {
 			t.Errorf("A (maneuver) is in the discard pile and B in hand")
 		}
 		sm.WantDamage(sm.G.Players[0].HQ, 2)
@@ -183,7 +183,7 @@ func TestCard_Samsara_TimeoutPutsTheTopCardIntoHand(t *testing.T) {
 	t.Run("ManeuverOnTop", func(t *testing.T) {
 		sm, insts := smSetup(t, nil, Answer{Timeout: true}, LtOther("A"), IfdUnit("B"))
 		sm.attack()
-		if !LpInHand(sm.Scene, insts[0]) || !LpInDiscard(sm.Scene, insts[1]) {
+		if !InHand(sm.Scene.G.Players[0], insts[0]) || !InDiscardPile(sm.Scene.G.Players[0], insts[1]) {
 			t.Errorf("a timeout puts the top card A into hand and B into the discard pile (SVY-R41)")
 		}
 		sm.WantDamage(sm.x, 0)
@@ -191,7 +191,7 @@ func TestCard_Samsara_TimeoutPutsTheTopCardIntoHand(t *testing.T) {
 	t.Run("UnitOnTop", func(t *testing.T) {
 		sm, insts := smSetup(t, nil, Answer{Timeout: true}, IfdUnit("B"), LtOther("A"))
 		sm.attack()
-		if !LpInHand(sm.Scene, insts[0]) || !LpInDiscard(sm.Scene, insts[1]) {
+		if !InHand(sm.Scene.G.Players[0], insts[0]) || !InDiscardPile(sm.Scene.G.Players[0], insts[1]) {
 			t.Errorf("a timeout puts the top card B into hand and A into the discard pile (SVY-R41)")
 		}
 		sm.WantDamage(sm.x, 2)
@@ -204,7 +204,7 @@ func TestCard_Samsara_OneCardLeftGoesIntoHandAndDealsNothing(t *testing.T) {
 		sm, insts := smSetup(t, nil, ans, LtOther("A"))
 		discBefore := slices.Clone(sm.G.Players[0].Discard)
 		sm.attack()
-		looks := LtLooks(sm.Scene)
+		looks := AskedKind(sm.Scene, 0, DecideLook)
 		if len(looks) != 1 {
 			t.Fatalf("player 0 is asked one DecideLook, got %d (FR-MOD-001 1)", len(looks))
 		}
@@ -220,7 +220,7 @@ func TestCard_Samsara_OneCardLeftGoesIntoHandAndDealsNothing(t *testing.T) {
 				t.Errorf("a deck inspection takes no fast path even with one option: want How %q, got %v (FR-MOD-001 1)", wantHow, rec)
 			}
 		}
-		if !LpInHand(sm.Scene, insts[0]) {
+		if !InHand(sm.Scene.G.Players[0], insts[0]) {
 			t.Errorf("with one card left it goes into hand (SVY-R60)")
 		}
 		LtWantDeck(t, sm.Scene, insts, "the deck is empty")
@@ -254,10 +254,10 @@ func TestCard_Samsara_DiscardedCardFiresItsEnterDiscardTrigger(t *testing.T) {
 	// Covers: FR-ZON-004
 	sm, insts := smSetup(t, nil, Answer{Picks: []int{0, 3}}, LtOther("B"), EdMonk("A"), LtOther("D"))
 	sm.attack()
-	if !LpInHand(sm.Scene, insts[0]) || !LpInDiscard(sm.Scene, insts[1]) {
+	if !InHand(sm.Scene.G.Players[0], insts[0]) || !InDiscardPile(sm.Scene.G.Players[0], insts[1]) {
 		t.Errorf("B is in hand and A in the discard pile")
 	}
-	if !LpInHand(sm.Scene, insts[2]) {
+	if !InHand(sm.Scene.G.Players[0], insts[2]) {
 		t.Errorf("A's enter-discard trigger fires and draws D (FR-ZON-004)")
 	}
 	LtWantDeck(t, sm.Scene, insts, "D was drawn, so the deck is empty")

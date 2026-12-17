@@ -20,12 +20,12 @@ func placedItems(s *Scene) int { return len(EventsOfKind(s.G.Log, "place")) }
 func TestFR_DEK_002_ShuffleKeepsEveryCardInTheDeck(t *testing.T) {
 	s := NewScene(t)
 	insts := s.NamedDeck(0, 12)
-	before := InstIDs(insts)
+	before := InstIDs(insts...)
 	a := s.Searcher(0, SearchStep())
 	s.Script(0, Answer{Picks: []int{3}})
 	s.Do(Activate(a, 0))
 	rest := append(append([]int{}, before[:3]...), before[4:]...)
-	got := InstIDs(s.G.Players[0].Deck)
+	got := InstIDs(s.G.Players[0].Deck...)
 	if !reflect.DeepEqual(SortedCopy(got), SortedCopy(rest)) {
 		t.Errorf("deck after the search = %v, want the same cards as before minus the chosen one, in any order (FR-DEK-002)", got)
 	}
@@ -66,11 +66,11 @@ func TestFR_DEK_002_ShuffleTouchesOnlyTheSearchedDeck(t *testing.T) {
 	s := NewScene(t)
 	s.NamedDeck(0, 10)
 	foe := s.NamedDeck(1, 10)
-	foeBefore := InstIDs(foe)
+	foeBefore := InstIDs(foe...)
 	a := s.Searcher(0, SearchStep())
 	s.Script(0, Answer{Picks: []int{0}})
 	s.Do(Activate(a, 0))
-	if got := InstIDs(s.G.Players[1].Deck); !reflect.DeepEqual(got, foeBefore) {
+	if got := InstIDs(s.G.Players[1].Deck...); !reflect.DeepEqual(got, foeBefore) {
 		t.Errorf("opposing deck order changed: %v -> %v; a shuffle randomizes only the searched deck (FR-DEK-002)", foeBefore, got)
 	}
 	for _, e := range EventsOfKind(s.G.Log, EventShuffle) {
@@ -128,7 +128,7 @@ func TestFR_REP_002_ReplacedDeathFiresNoEntersDiscardTrigger(t *testing.T) {
 	if s.Alive(u) || !InHand(s.G.Players[0], u.Inst) {
 		t.Fatalf("precondition: the unit's death is replaced and it is in its owner's hand (FR-REP-002)")
 	}
-	if InDiscard(s.G.Players[0], u.Inst) {
+	if InDiscardPile(s.G.Players[0], u.Inst) {
 		t.Errorf("the replaced death never occurs, so the unit is not in the discard pile (FR-REP-002)")
 	}
 	if got := len(s.G.Players[0].Deck); got != deck {

@@ -61,7 +61,7 @@ func TestCard_BoneyardAmalgam_CostClampsAtZero(t *testing.T) {
 	if !AmalgamDeployLegal(s, inst) {
 		t.Fatalf("a Deploy costing R0 is legal with an empty pool (FR-CST-001)")
 	}
-	s.Do(AmalgamDeploy(inst))
+	s.Do(DcDeployToReserves(inst))
 	if p := s.G.Players[0]; p.Req != 0 || p.Tac != 0 {
 		t.Errorf("the pool stays R0 T0, got R%d T%d (FR-CST-001)", p.Req, p.Tac)
 	}
@@ -75,7 +75,7 @@ func TestCard_BoneyardAmalgam_DeployPaysTheLowerCost(t *testing.T) {
 		if !AmalgamDeployLegal(s, inst) {
 			t.Fatalf("a Deploy costing R7 is legal with R7 (FR-CST-001)")
 		}
-		s.Do(AmalgamDeploy(inst))
+		s.Do(DcDeployToReserves(inst))
 		if p := s.G.Players[0]; p.Req != 0 || p.Tac != 0 {
 			t.Errorf("the lower cost R7 is paid: pool R%d T%d, want R0 T0 (FR-CST-001)", p.Req, p.Tac)
 		}
@@ -87,7 +87,7 @@ func TestCard_BoneyardAmalgam_DeployPaysTheLowerCost(t *testing.T) {
 		if AmalgamDeployLegal(s, inst) {
 			t.Errorf("a Deploy costing R7 is not offered with R6 (FR-CST-001)")
 		}
-		s.Reject(AmalgamDeploy(inst))
+		s.Reject(DcDeployToReserves(inst))
 	})
 }
 

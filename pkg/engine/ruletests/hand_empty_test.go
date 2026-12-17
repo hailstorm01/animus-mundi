@@ -72,7 +72,7 @@ func TestFR_MNV_001_HandEmptyReadAfterEarlierSteps(t *testing.T) {
 		s, inst, o := handEmptyScene(t, 1, DiscardN(1), handEmpty(HqPing()))
 		s.Script(0, Answer{Picks: []int{0}})
 		s.Do(EnactAction(inst))
-		if !InDiscard(s.G.Players[0], o[0]) {
+		if !InDiscardPile(s.G.Players[0], o[0]) {
 			t.Fatalf("the first step discarded the other card")
 		}
 		if got := PingCount(s); got != 1 {

@@ -3,6 +3,7 @@ package ruletests
 import (
 	. "animus-mundi/pkg/engine"
 	. "animus-mundi/pkg/engine/enginetest"
+	"slices"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -24,7 +25,7 @@ func TestFR_ZON_004_DeathTriggerReturnsItselfToOwnersHand(t *testing.T) {
 	if !InHand(p, inst) {
 		t.Errorf("'return it to its owner's hand' puts the killed card in its owner's hand (FR-ZON-004)")
 	}
-	if InZone(p.Discard, inst) {
+	if slices.Contains(p.Discard, inst) {
 		t.Errorf("the returned card has left the discard pile (FR-ZON-004)")
 	}
 	if len(s.G.Stack) != 0 {
@@ -39,7 +40,7 @@ func TestFR_ZON_004_DeathTriggerPutsItselfOnBottomOfOwnersDeck(t *testing.T) {
 	if n := len(p.Deck); n == 0 || p.Deck[n-1] != inst {
 		t.Errorf("'put it on the bottom of its owner's deck' makes the card the last card of the deck (FR-ZON-004)")
 	}
-	if InZone(p.Discard, inst) || InHand(p, inst) {
+	if slices.Contains(p.Discard, inst) || InHand(p, inst) {
 		t.Errorf("the card is only in the deck, not in discard or hand (FR-ZON-004)")
 	}
 }
@@ -51,7 +52,7 @@ func TestFR_ZON_004_DeathTriggerPutsItselfOnTopOfOwnersDeck(t *testing.T) {
 	if len(p.Deck) == 0 || p.Deck[0] != inst {
 		t.Errorf("putting the card on its owner's deck without 'bottom' makes it the top card (FR-ZON-004)")
 	}
-	if InZone(p.Discard, inst) {
+	if slices.Contains(p.Discard, inst) {
 		t.Errorf("the card has left the discard pile (FR-ZON-004)")
 	}
 }
@@ -84,7 +85,7 @@ func TestFR_ZON_004_ReturnResolvingFirstFizzlesThePutOnBottom(t *testing.T) {
 	if !InHand(p, inst) {
 		t.Errorf("the return trigger resolves first and moves the card to hand (FR-ZON-004)")
 	}
-	if InZone(p.Deck, inst) || InZone(p.Discard, inst) {
+	if slices.Contains(p.Deck, inst) || slices.Contains(p.Discard, inst) {
 		t.Errorf("the put-on-bottom trigger fizzles because the card already left the discard pile (FR-ZON-004)")
 	}
 	if !InHand(p, cards[0]) || !InHand(p, cards[1]) {
@@ -102,7 +103,7 @@ func TestFR_ZON_004_PutOnBottomResolvingFirstFizzlesTheReturn(t *testing.T) {
 	if n := len(p.Deck); n == 0 || p.Deck[n-1] != inst {
 		t.Errorf("the put-on-bottom trigger resolves first and puts the card last in the deck (FR-ZON-004)")
 	}
-	if InHand(p, inst) || InZone(p.Discard, inst) {
+	if InHand(p, inst) || slices.Contains(p.Discard, inst) {
 		t.Errorf("the return trigger fizzles because the card already left the discard pile (FR-ZON-004)")
 	}
 	if !InHand(p, cards[0]) || !InHand(p, cards[1]) {
@@ -122,10 +123,10 @@ func TestFR_ZON_004_AnotherCopyInDiscardIsNeverMoved(t *testing.T) {
 		s.G.Players[1].Discard = append(s.G.Players[1].Discard, other)
 		inst := KillOnP1(s, card)
 		p := s.G.Players[1]
-		if !InZone(p.Discard, other) || InHand(p, other) || InZone(p.Deck, other) {
+		if !slices.Contains(p.Discard, other) || InHand(p, other) || slices.Contains(p.Deck, other) {
 			t.Errorf("picks %v: another copy of the same card in discard is never moved (FR-TRG-006)", picks)
 		}
-		if !InHand(p, inst) && !InZone(p.Deck, inst) {
+		if !InHand(p, inst) && !slices.Contains(p.Deck, inst) {
 			t.Errorf("picks %v: the dead card itself is moved (FR-ZON-004)", picks)
 		}
 	}
@@ -139,7 +140,7 @@ func TestFR_ZON_004_SingleTriggerMovesOnlyTheDeadInstanceNotASameNamedCopy(t *te
 	s.G.Players[1].Discard = append(s.G.Players[1].Discard, other)
 	inst := KillOnP1(s, card)
 	p := s.G.Players[1]
-	if !InHand(p, inst) || InHand(p, other) || !InZone(p.Discard, other) {
+	if !InHand(p, inst) || InHand(p, other) || !slices.Contains(p.Discard, other) {
 		t.Errorf("only the exact dead instance returns to hand; the same-named copy stays in discard (FR-TRG-006)")
 	}
 }
@@ -154,13 +155,13 @@ func TestFR_ZON_004_EachPlayersCardGoesToItsOwnersZone(t *testing.T) {
 		t.Fatalf("precondition: both units die together")
 	}
 	p0, p1 := s.G.Players[0], s.G.Players[1]
-	if !InHand(p0, ai) || InHand(p1, ai) || InZone(p1.Deck, ai) {
+	if !InHand(p0, ai) || InHand(p1, ai) || slices.Contains(p1.Deck, ai) {
 		t.Errorf("player 0's card returns to player 0's hand (FR-ZON-004)")
 	}
-	if n := len(p1.Deck); n == 0 || p1.Deck[n-1] != di || InZone(p0.Deck, di) || InHand(p0, di) {
+	if n := len(p1.Deck); n == 0 || p1.Deck[n-1] != di || slices.Contains(p0.Deck, di) || InHand(p0, di) {
 		t.Errorf("player 1's card goes to the bottom of player 1's own deck (FR-ZON-004)")
 	}
-	if InZone(p0.Discard, ai) || InZone(p1.Discard, di) {
+	if slices.Contains(p0.Discard, ai) || slices.Contains(p1.Discard, di) {
 		t.Errorf("neither card is left in the discard pile (FR-ZON-004)")
 	}
 }

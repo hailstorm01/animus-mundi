@@ -60,7 +60,7 @@ func TestCard_FrostfireBreath_KillsAnExhaustedEnemyUnitAndDraws(t *testing.T) {
 	}
 	s.Fx.SetObserver(r)
 	hand, deck, from := fbEnact(s, m)
-	if len(TargetAsks(s.Asked(0))) != 1 {
+	if len(AskedKind(s, 0, DecideTarget)) != 1 {
 		t.Errorf("two legal units, so the target is asked once (FR-MOD-001)")
 	}
 	WantDrew(t, s, top, hand, deck, true)

@@ -123,7 +123,7 @@ func TestDecisionSource_ResolvingLook(t *testing.T) {
 
 func TestDecisionSource_FreeDeployZone(t *testing.T) {
 	s, _, _ := RrGuerrillas(t, "Reaver's Rush", "Devilhorn Guerrillas", Answer{Timeout: true})
-	wantSourceNamed(t, RrZoneAsks(s), "Reaver's Rush")
+	wantSourceNamed(t, AskedKind(s, 0, DecideZone), "Reaver's Rush")
 }
 
 func TestDecisionSource_TriggerOrderNamesNone(t *testing.T) {

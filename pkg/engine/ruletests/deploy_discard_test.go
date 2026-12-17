@@ -34,16 +34,16 @@ func TestFR_TRN_003_DiscardDeployPaysItsKillCostAfterThePush(t *testing.T) {
 	s.SetPool(0, 2, 1)
 	KcScript(s, nil, martyr)
 	s.Do(DdDeploy(inst))
-	if s.Alive(martyr) || !InDiscard(p, martyr.Inst) {
+	if s.Alive(martyr) || !InDiscardPile(p, martyr.Inst) {
 		t.Errorf("the allied unit chosen for the cost is killed into its owner's discard pile (FR-TRN-003a)")
 	}
 	if !s.Alive(bystander) {
 		t.Errorf("only the chosen allied unit is killed; the other is untouched (FR-TRN-003a)")
 	}
-	if a := DcAssetOf(s.G, inst); a == nil || a.Zone != ZoneReserves || a.Controller != 0 {
+	if a := OnField(s.G, inst); a == nil || a.Zone != ZoneReserves || a.Controller != 0 {
 		t.Errorf("the deployed card is an asset in player 0's Reserves once the Deploy resolves (FR-TRN-003)")
 	}
-	if InDiscard(p, inst) {
+	if InDiscardPile(p, inst) {
 		t.Errorf("the deployed card left the discard pile (FR-TRN-003)")
 	}
 	if p.Req != 0 || p.Tac != 0 {
@@ -82,7 +82,7 @@ func TestFR_TRN_003_DiscardDeployPaysItsKillCostAfterThePush(t *testing.T) {
 		t.Fatalf("the death trigger's up-to-1 target slot is asked as a DecideTarget (FR-TRN-003)")
 	}
 	var sawMartyr, sawDeployed bool
-	for _, r := range PpRefs(*targetAsk) {
+	for _, r := range Refs(*targetAsk) {
 		sawMartyr = sawMartyr || r == martyr.Inst.ID
 		sawDeployed = sawDeployed || r == inst.ID
 	}
@@ -107,11 +107,11 @@ func TestFR_TRN_003a_DiscardDeployReplacedKillStaysPaid(t *testing.T) {
 	p := s.G.Players[0]
 	s.ScriptRefs(0, nil, sc)
 	s.Do(DdDeploy(inst))
-	if s.Alive(sc) || !InHand(p, sc.Inst) || InDiscard(p, sc.Inst) {
+	if s.Alive(sc) || !InHand(p, sc.Inst) || InDiscardPile(p, sc.Inst) {
 		t.Errorf("the Scratch Company killed to pay the cost is returned to its owner's hand instead (FR-REP-001)")
 	}
 	s.WantDamage(si, 1)
-	if a := DcAssetOf(s.G, inst); a == nil || a.Zone != ZoneReserves {
+	if a := OnField(s.G, inst); a == nil || a.Zone != ZoneReserves {
 		t.Errorf("the replaced kill still pays the cost, so the deploy resolves: the card is an asset in Reserves (SVY-R15)")
 	}
 }
@@ -131,7 +131,7 @@ func TestFR_TRN_003_DiscardDeployNeedsThePermission(t *testing.T) {
 			t.Errorf("%s has no discard-active deploy permission: %d discard deploys offered, want 0 (FR-TRN-003)", c.Name, n)
 		}
 		s.Reject(DdDeploy(inst))
-		if !InDiscard(p, inst) {
+		if !InDiscardPile(p, inst) {
 			t.Errorf("%s stays in the discard pile after a rejected Deploy (FR-TRN-003)", c.Name)
 		}
 	}
@@ -149,7 +149,7 @@ func TestFR_TRN_003_DiscardDeployOnlyFromYourOwnPile(t *testing.T) {
 		t.Errorf("a card in the opponent's discard pile is never offered: %d offers (FR-TRN-003)", n)
 	}
 	s.Reject(DdDeploy(inst))
-	if !InDiscard(s.G.Players[1], inst) {
+	if !InDiscardPile(s.G.Players[1], inst) {
 		t.Errorf("the card stays in player 1's discard pile (FR-TRN-003)")
 	}
 }
@@ -168,7 +168,7 @@ func TestFR_TRN_003_DiscardDeployNeedsAnEmptyStack(t *testing.T) {
 	if n := DdOffers(s.G, inst); n != 0 {
 		t.Errorf("no discard deploy is offered with an item on the stack: %d (FR-TRN-003, FR-QUE-001)", n)
 	}
-	if !InDiscard(s.G.Players[0], inst) {
+	if !InDiscardPile(s.G.Players[0], inst) {
 		t.Errorf("the card stays in the discard pile (FR-TRN-003)")
 	}
 }
@@ -183,8 +183,8 @@ func TestFR_TRN_003a_DiscardDeployCostsMustBePayable(t *testing.T) {
 		t.Errorf("with no allied unit to kill, the discard deploy is not offered: %d (SVY-R29, FR-TRN-003a)", n)
 	}
 	s.Reject(DdDeploy(inst))
-	if !InDiscard(p, inst) || p.Req != 5 || p.Tac != 5 {
-		t.Errorf("a rejected Deploy changes nothing: in discard %v, pool R%d T%d, want true, R5 T5 (SVY-R29)", InDiscard(p, inst), p.Req, p.Tac)
+	if !InDiscardPile(p, inst) || p.Req != 5 || p.Tac != 5 {
+		t.Errorf("a rejected Deploy changes nothing: in discard %v, pool R%d T%d, want true, R5 T5 (SVY-R29)", InDiscardPile(p, inst), p.Req, p.Tac)
 	}
 	ally := s.Put(0, ZoneMainTheater, Unit("Ally", 1, 5, ability.Keywords{}))
 	s.SetPool(0, 1, 0)
@@ -192,7 +192,7 @@ func TestFR_TRN_003a_DiscardDeployCostsMustBePayable(t *testing.T) {
 		t.Errorf("one Requisition short of R2, the discard deploy is not offered: %d (FR-TRN-003)", n)
 	}
 	s.Reject(DdDeploy(inst))
-	if !s.Alive(ally) || !InDiscard(p, inst) || p.Req != 1 {
+	if !s.Alive(ally) || !InDiscardPile(p, inst) || p.Req != 1 {
 		t.Errorf("a rejected Deploy kills nothing and spends nothing (FR-TRN-003)")
 	}
 	s.SetPool(0, 2, 0)
@@ -215,7 +215,7 @@ func TestFR_CST_001_HandReductionDoesNotApplyInThePile(t *testing.T) {
 	}
 	s.SetPool(0, 1, 1)
 	s.Reject(DdDeploy(inst))
-	if !InDiscard(p, inst) || p.Req != 1 || p.Tac != 1 {
+	if !InDiscardPile(p, inst) || p.Req != 1 || p.Tac != 1 {
 		t.Errorf("a pile deploy with one Requisition less than printed is illegal and changes nothing (FR-CST-001)")
 	}
 	s.SetPool(0, 2, 1)
@@ -239,7 +239,7 @@ func TestFR_TRN_003_HandDeployIgnoresThePermission(t *testing.T) {
 	if !s.Alive(ally) {
 		t.Errorf("a hand Deploy kills nothing (FR-TRN-003)")
 	}
-	if a := DcAssetOf(s.G, inst); a == nil || a.Zone != ZoneReserves {
+	if a := OnField(s.G, inst); a == nil || a.Zone != ZoneReserves {
 		t.Errorf("the card is an asset in Reserves (FR-TRN-003)")
 	}
 	if p := s.G.Players[0]; p.Req != 0 || p.Tac != 0 {
@@ -269,7 +269,7 @@ func TestFR_TRN_003_DiscardDeployOfferedForEachZone(t *testing.T) {
 	}
 	s.Script(0)
 	s.Do(Action{Kind: ActDeploy, Player: 0, Card: inst.ID, Zone: ZoneMainTheater, From: ZoneDiscard})
-	if a := DcAssetOf(s.G, inst); a == nil || a.Zone != ZoneMainTheater {
+	if a := OnField(s.G, inst); a == nil || a.Zone != ZoneMainTheater {
 		t.Errorf("deploying to the Main Theater puts the card there (FR-TRN-003)")
 	}
 }
@@ -294,7 +294,7 @@ func TestFR_CST_001_FreeDeployWaivesThePermissionCost(t *testing.T) {
 	s.SetPool(0, 3, 3)
 	s.Script(0) // any decision asked is an error
 	s.Do(EnactAction(man))
-	if a := DcAssetOf(s.G, inst); a == nil || a.Zone != ZoneReserves {
+	if a := OnField(s.G, inst); a == nil || a.Zone != ZoneReserves {
 		t.Fatalf("the free deploy puts the card into Reserves (FR-TRN-003a)")
 	}
 	if !s.Alive(a1) || !s.Alive(a2) {

@@ -35,11 +35,6 @@ func grantAlliedManeuver(ss ...ability.Step) *Card {
 	return Maneuver("Grant", 0, 0, ability.Effect{Targets: []ability.Target{gkAlliedUnit}, Steps: ss})
 }
 
-func gkEnact(s *Scene, c *Card) {
-	s.T.Helper()
-	s.Do(EnactAction(s.Give(0, c)))
-}
-
 // gkLater is a free Maneuver whose one target is a unit card in the
 // controller's discard pile, with the given steps.
 func gkLater(ss ...ability.Step) *Card {
@@ -56,7 +51,7 @@ func TestFR_LAY_001_GrantedKeywordIsEffective(t *testing.T) {
 	s := NewScene(t)
 	u := s.Put(0, ZoneMainTheater, Unit("Rider", 1, 9, ability.Keywords{}))
 	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 3, 20, ability.Keywords{}))
-	gkEnact(s, grantAlliedManeuver(grantStep(0, ability.Keywords{Stalwart: true})))
+	MorphEnact(s, grantAlliedManeuver(grantStep(0, ability.Keywords{Stalwart: true})))
 	if !s.G.Keywords(u).Stalwart {
 		t.Errorf("the granted unit effectively has Stalwart (FR-LAY-001 Layer 3)")
 	}
@@ -74,7 +69,7 @@ func TestFR_LAY_001_GrantedKeywordAddsToCornered(t *testing.T) {
 	u := s.Put(0, ZoneMainTheater, card)
 	s.Put(1, ZoneMainTheater, Unit("Foe", 1, 5, ability.Keywords{}))
 	s.Put(1, ZoneMainTheater, Unit("Second Foe", 1, 5, ability.Keywords{}))
-	gkEnact(s, grantAlliedManeuver(grantStep(0, ability.Keywords{Stalwart: true})))
+	MorphEnact(s, grantAlliedManeuver(grantStep(0, ability.Keywords{Stalwart: true})))
 	if got, want := s.G.Keywords(u), (ability.Keywords{Resistant: 1, Stalwart: true}); got != want {
 		t.Errorf("a Cornered unit granted Stalwart has its Cornered keyword and Stalwart: %+v, want %+v (FR-LAY-001 Layer 3)", got, want)
 	}
@@ -84,7 +79,7 @@ func TestFR_LAY_003_GrantedKeywordExpiresInSubPhase4c(t *testing.T) {
 	// Covers: FR-TRN-001, SVY-R39
 	s := NewScene(t)
 	u := s.Put(0, ZoneMainTheater, Unit("Rider", 2, 9, ability.Keywords{}))
-	gkEnact(s, grantAlliedManeuver(grantStep(0, ability.Keywords{Stalwart: true}), ModifyTarget(2, 0)))
+	MorphEnact(s, grantAlliedManeuver(grantStep(0, ability.Keywords{Stalwart: true}), ModifyTarget(2, 0)))
 	if !s.G.Keywords(u).Stalwart || s.G.Power(u) != 4 {
 		t.Fatalf("until the turn ends the unit has Stalwart and power 4: Stalwart %v, power %d (SVY-R39)", s.G.Keywords(u).Stalwart, s.G.Power(u))
 	}
@@ -103,7 +98,7 @@ func TestFR_LAY_003_GrantedKeywordExpiresInSubPhase4c(t *testing.T) {
 func TestFR_LAY_001_GrantedKeywordKeptThroughMove(t *testing.T) {
 	s := NewScene(t)
 	u := s.Put(0, ZoneReserves, Unit("Rider", 2, 9, ability.Keywords{}))
-	gkEnact(s, grantAlliedManeuver(grantStep(0, ability.Keywords{Stalwart: true}),
+	MorphEnact(s, grantAlliedManeuver(grantStep(0, ability.Keywords{Stalwart: true}),
 		MoveStep(ability.SubjectTarget, 0, ability.Filter{}, ability.ZoneMainTheater)))
 	if a := s.G.Asset(u.ID); a == nil || a.Zone != ZoneMainTheater {
 		t.Fatalf("the unit moved to the Main Theater: %v", a)
@@ -116,7 +111,7 @@ func TestFR_LAY_001_GrantedKeywordKeptThroughMove(t *testing.T) {
 func TestFR_ENT_103_FaceDownUnitKeepsGrantedKeyword(t *testing.T) {
 	s := NewScene(t)
 	u := s.Put(0, ZoneMainTheater, Unit("Rider", 2, 9, ability.Keywords{}))
-	gkEnact(s, grantAlliedManeuver(grantStep(0, ability.Keywords{Stalwart: true}),
+	MorphEnact(s, grantAlliedManeuver(grantStep(0, ability.Keywords{Stalwart: true}),
 		ability.Step{Op: ability.OpMorphScratch, Subject: ability.SubjectTarget}))
 	if !u.FaceDown {
 		t.Fatalf("the unit is face down")
@@ -130,7 +125,7 @@ func TestFR_LAY_001_EmptyGrantGrantsNothing(t *testing.T) {
 	s := NewScene(t)
 	u := s.Put(0, ZoneMainTheater, Unit("Rider", 2, 9, ability.Keywords{}))
 	from := len(s.G.Log)
-	gkEnact(s, grantAlliedManeuver(grantStep(0, ability.Keywords{})))
+	MorphEnact(s, grantAlliedManeuver(grantStep(0, ability.Keywords{})))
 	if got, want := s.G.Keywords(u), u.Printed().Keywords; got != want {
 		t.Errorf("an empty grant gives no keyword: %+v, want the printed %+v (FR-LAY-001)", got, want)
 	}
@@ -147,7 +142,7 @@ func TestFR_LAY_001_GrantedKeywordSetIsEffective(t *testing.T) {
 	s := NewScene(t)
 	u := s.Put(0, ZoneMainTheater, Unit("Rider", 1, 9, ability.Keywords{Resistant: 1}))
 	from := len(s.G.Log)
-	gkEnact(s, grantAlliedManeuver(grantStep(0, ability.Keywords{Ward: true, Resistant: 2})))
+	MorphEnact(s, grantAlliedManeuver(grantStep(0, ability.Keywords{Ward: true, Resistant: 2})))
 	if got, want := s.G.Keywords(u), (ability.Keywords{Ward: true, Resistant: 3}); got != want {
 		t.Errorf("the granted set adds to the printed one: %+v, want %+v (FR-LAY-001 Layer 3)", got, want)
 	}
@@ -170,7 +165,7 @@ func TestEffectEvents_KeywordGrant(t *testing.T) {
 	all := Maneuver("Mass Grant", 0, 0, Steps(ability.Step{Op: ability.OpGrantKeyword, Subject: ability.SubjectAll,
 		Filter: ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit}, Keywords: ability.Keywords{Stalwart: true}}))
 	from := len(s.G.Log)
-	gkEnact(s, all)
+	MorphEnact(s, all)
 	ev := EffectEvents(s.G, from, EventKeyword)
 	if len(ev) != len(want) || len(want) != 2 {
 		t.Fatalf("one keyword event per unit granted, in order: %d events for %d units: %+v", len(ev), len(want), ev)
@@ -187,7 +182,7 @@ func TestEffectEvents_KeywordGrantFaceDownStaysHidden(t *testing.T) {
 	s := NewScene(t)
 	fd := s.PutScratch(0)
 	from := len(s.G.Log)
-	gkEnact(s, grantAlliedManeuver(grantStep(0, ability.Keywords{Stalwart: true})))
+	MorphEnact(s, grantAlliedManeuver(grantStep(0, ability.Keywords{Stalwart: true})))
 	ev := EffectEvents(s.G, from, EventKeyword)
 	if len(ev) != 1 {
 		t.Fatalf("one keyword event for the face-down unit, got %d", len(ev))
@@ -204,7 +199,7 @@ func TestFR_TRN_003a_LaterStepActsOnTheDeployedCard(t *testing.T) {
 	s.InDiscard(0, c)
 	s.Script(0)
 	from := len(s.G.Log)
-	gkEnact(s, gkLater(gkLaterSteps(gkDeploy)...))
+	MorphEnact(s, gkLater(gkLaterSteps(gkDeploy)...))
 	a := AssetOf(s.G, c)
 	if a == nil || a.Zone != ZoneMainTheater {
 		t.Fatalf("the card is deployed into the Main Theater (FR-TRN-003a): %v", a)
@@ -271,7 +266,7 @@ func TestFR_TGT_003_LaterStepWithoutTheDeployDoesNothing(t *testing.T) {
 		s.InDiscard(0, c)
 		s.Script(0)
 		from := len(s.G.Log)
-		gkEnact(s, gkLater(gkLaterSteps(gkDeploy)...))
+		MorphEnact(s, gkLater(gkLaterSteps(gkDeploy)...))
 		if AssetOf(s.G, c) != nil {
 			t.Errorf("an unsupported card is never deployed")
 		}
@@ -284,7 +279,7 @@ func TestFR_TGT_003_LaterStepWithoutTheDeployDoesNothing(t *testing.T) {
 		inst := s.InDiscard(0, c)[0]
 		s.Script(0)
 		from := len(s.G.Log)
-		gkEnact(s, gkLater(gkLaterSteps(ability.Step{Op: ability.OpReturnToHand, Subject: ability.SubjectTarget})...))
+		MorphEnact(s, gkLater(gkLaterSteps(ability.Step{Op: ability.OpReturnToHand, Subject: ability.SubjectTarget})...))
 		if !InHand(s.G.Players[0], inst) {
 			t.Errorf("the card is in hand")
 		}

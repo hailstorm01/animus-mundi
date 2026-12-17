@@ -4,6 +4,7 @@ import (
 	. "animus-mundi/pkg/engine"
 	"animus-mundi/pkg/engine/ability"
 	. "animus-mundi/pkg/engine/enginetest"
+	"slices"
 	"testing"
 )
 
@@ -29,13 +30,6 @@ func irregularsScene(t *testing.T, hand, deck []string) (*Scene, *Asset, []*Inst
 	ds := s.OnTop(1, Vanilla(deck...)...)
 	a := s.Put(1, ZoneMainTheater, s.Card("Chainbreaker Irregulars"))
 	return s, a, hs, ds
-}
-
-func topOfDiscard(p *Player) *Instance {
-	if len(p.Discard) == 0 {
-		return nil
-	}
-	return p.Discard[len(p.Discard)-1]
 }
 
 // Control: a 2/5 that enters Reserves for 3 Requisition and does nothing on deploy.
@@ -88,7 +82,7 @@ func TestCard_ChainbreakerIrregulars_DamageDrawsThenDiscardsTheCardTheController
 		t.Errorf("the damaging player is never asked: asked %d times", len(s.Asked(0)))
 	}
 	p := s.G.Players[1]
-	if topOfDiscard(p) != hand[1] {
+	if LastDiscard(p) != hand[1] {
 		t.Errorf("the picked card B is discarded (FR-KWD-002a)")
 	}
 	if len(p.Hand) != 2 || p.Hand[0] != hand[0] || p.Hand[1] != deck[0] {
@@ -103,7 +97,7 @@ func TestCard_ChainbreakerIrregulars_MayDiscardTheCardJustDrawn(t *testing.T) {
 	s.Script(1, Answer{Picks: []int{2}})
 	s.Do(s.Attack(att, def))
 	p := s.G.Players[1]
-	if topOfDiscard(p) != deck[0] {
+	if LastDiscard(p) != deck[0] {
 		t.Errorf("the card just drawn is a legal discard (FR-KWD-002a)")
 	}
 	if len(p.Hand) != 2 || p.Hand[0] != hand[0] || p.Hand[1] != hand[1] {
@@ -119,7 +113,7 @@ func TestCard_ChainbreakerIrregulars_TimeoutDiscardsTheCardJustDrawn(t *testing.
 	s.Script(1, Answer{Timeout: true})
 	s.Do(s.Attack(att, def))
 	p := s.G.Players[1]
-	if topOfDiscard(p) != deck[0] {
+	if LastDiscard(p) != deck[0] {
 		t.Errorf("a timeout discards the card just drawn (SVY-R16)")
 	}
 	if len(p.Hand) != 2 || p.Hand[0] != hand[0] || p.Hand[1] != hand[1] {
@@ -138,7 +132,7 @@ func TestCard_ChainbreakerIrregulars_EmptyHandDiscardsTheDrawnCardWithoutAsking(
 		t.Errorf("the drawn card is the only option, so nothing is asked: asked %d times (FR-MOD-001 §1, SVY-R16)", n)
 	}
 	p := s.G.Players[1]
-	if topOfDiscard(p) != deck[0] || len(p.Hand) != 0 {
+	if LastDiscard(p) != deck[0] || len(p.Hand) != 0 {
 		t.Errorf("the drawn card is discarded and the hand ends empty, got hand %d (SVY-R16)", len(p.Hand))
 	}
 }
@@ -150,14 +144,14 @@ func TestCard_ChainbreakerIrregulars_LethalDamageStillDrawsAndDiscardsAfterTheDe
 	s.Script(0)
 	s.Script(1, Answer{Picks: []int{0}})
 	s.Do(s.Attack(att, def))
-	if s.Alive(def) || !InZone(s.G.Players[1].Discard, inst) {
+	if s.Alive(def) || !slices.Contains(s.G.Players[1].Discard, inst) {
 		t.Fatalf("precondition: 5 damage destroys the 2/5 Irregulars into its owner's Discard")
 	}
 	p := s.G.Players[1]
 	if len(s.Asked(1)) != 1 {
 		t.Fatalf("lethal damage still fires Unbowed: the controller is asked once for the discard, asked %d times (SVY-R13)", len(s.Asked(1)))
 	}
-	if !InZone(p.Discard, hand[0]) {
+	if !slices.Contains(p.Discard, hand[0]) {
 		t.Errorf("the picked card A is discarded when the trigger resolves after the death sweep (SVY-R13)")
 	}
 	if len(p.Hand) != 2 || p.Hand[0] != hand[1] || p.Hand[1] != deck[0] {

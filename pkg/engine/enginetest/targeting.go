@@ -4,6 +4,7 @@ import (
 	"animus-mundi/pkg/engine"
 	"animus-mundi/pkg/engine/ability"
 	"reflect"
+	"slices"
 	"sort"
 	"testing"
 )
@@ -153,29 +154,28 @@ func AssetOf(g *engine.Game, c *engine.Card) *engine.Asset {
 	return nil
 }
 
+// Refs returns d's option refs in option order (SortedCopy sorts them).
 func Refs(d engine.Decision) []int {
 	out := make([]int, len(d.Options))
 	for i, o := range d.Options {
 		out[i] = o.Ref
 	}
-	sort.Ints(out)
 	return out
 }
 
+// Ids returns the IDs of as in the order given (SortedCopy sorts them).
 func Ids(as ...*engine.Asset) []int {
 	out := make([]int, len(as))
 	for i, a := range as {
 		out[i] = a.ID
 	}
-	sort.Ints(out)
 	return out
 }
 
-// WantOptions checks that d offers exactly the given assets, in any order
-// (refs and ids both sort).
+// WantOptions checks that d offers exactly the given assets, in any order.
 func WantOptions(t *testing.T, d engine.Decision, what string, want ...*engine.Asset) {
 	t.Helper()
-	if got, w := Refs(d), Ids(want...); !reflect.DeepEqual(got, w) {
+	if got, w := SortedCopy(Refs(d)), SortedCopy(Ids(want...)); !reflect.DeepEqual(got, w) {
 		t.Errorf("%s: options got %v, want %v", what, got, w)
 	}
 }
@@ -362,14 +362,9 @@ func MdChosenMove() ability.Step {
 // TargetAsk returns the one DecideTarget question put to seat 0.
 func TargetAsk(t *testing.T, s *Scene) engine.Decision {
 	t.Helper()
-	var out []engine.Decision
-	for _, d := range s.Asked(0) {
-		if d.Kind == engine.DecideTarget {
-			out = append(out, d)
-		}
-	}
+	out := AskedKind(s, 0, engine.DecideTarget)
 	if len(out) != 1 {
-		t.Fatalf("the chosen mode has one target slot, so exactly one target question: asked %d", len(out))
+		t.Fatalf("expected exactly one target question, got %d (%v)", len(out), KindsOf(s.Asked(0)))
 	}
 	return out[0]
 }
@@ -413,12 +408,5 @@ func CountKind(ds []engine.Decision, k engine.DecisionKind) int {
 	return n
 }
 
-func RrZoneAsks(s *Scene) []engine.Decision {
-	var out []engine.Decision
-	for _, d := range s.Asked(0) {
-		if d.Kind == engine.DecideZone {
-			out = append(out, d)
-		}
-	}
-	return out
-}
+// Offers reports whether d has an option that refers to a.
+func Offers(d engine.Decision, a *engine.Asset) bool { return slices.Contains(Refs(d), a.ID) }

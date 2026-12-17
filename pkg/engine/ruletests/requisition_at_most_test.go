@@ -43,9 +43,9 @@ func TestFR_TGT_001_RequisitionAtMostOffersPileCardsByPrintedCost(t *testing.T) 
 	pile := ability.Target{Filter: raMax3(PpAllyUnitCards)}
 	s.Script(0, Answer{Picks: []int{0}})
 	s.IydDeploy(IydTrigger(false, []ability.Target{pile}, PtStep(ability.OpReturnToHand, 0)))
-	d := PaTargetAsk(t, s)
-	want := PpInstIDs(mine[0], mine[1])
-	if got := PpRefs(d); !slices.Equal(PaSorted(got), PaSorted(want)) {
+	d := TargetAsk(t, s)
+	want := InstIDs(mine[0], mine[1])
+	if got := Refs(d); !slices.Equal(SortedCopy(got), SortedCopy(want)) {
 		t.Errorf("'Requisition cost 3 or less' offers exactly your unit cards of printed cost 2 and 3 (inclusive bound; kind and allegiance still apply; cost, not power): got %v, want %v (FR-TGT-001, FR-ZON-004, FR-CRD-101)", got, want)
 	}
 }
@@ -58,12 +58,12 @@ func TestFR_TGT_001_RequisitionAtMostPilePickReadsPrintedCost(t *testing.T) {
 	s.InDiscard(1, raUnit("Theirs1", 1, 1))
 	s.PpScript(Answer{Picks: []int{0}})
 	s.IydDeploy(IydTrigger(false, nil, PpPick(ability.OpReturnToHand, raMax3(PpAllyUnitCards), 0)))
-	asks := PpPicks(s)
+	asks := AskedKind(s, 0, DecidePick)
 	if len(asks) != 1 {
 		t.Fatalf("two cards match, so one pick question: got %d", len(asks))
 	}
-	want := PpInstIDs(mine[0], mine[1])
-	if got := PpRefs(asks[0]); !slices.Equal(PaSorted(got), PaSorted(want)) {
+	want := InstIDs(mine[0], mine[1])
+	if got := Refs(asks[0]); !slices.Equal(SortedCopy(got), SortedCopy(want)) {
 		t.Errorf("the pick offers exactly your unit cards of printed Requisition cost 3 or less: got %v, want %v (SVY-R3, FR-ZON-004)", got, want)
 	}
 }
@@ -79,9 +79,9 @@ func TestFR_TGT_001_RequisitionAtMostReadsAnAssetsPrintedCost(t *testing.T) {
 	slot := ability.Target{Filter: raMax3(ability.Filter{Kinds: ability.KindUnit, Other: true})}
 	s.Script(0, Answer{Picks: []int{0}})
 	s.IydDeploy(IydTrigger(false, []ability.Target{slot}, ArmorStep(1, 0)))
-	d := PaTargetAsk(t, s)
+	d := TargetAsk(t, s)
 	want := Ids(c2, c3)
-	if got := Refs(d); !slices.Equal(PaSorted(got), PaSorted(want)) {
+	if got := Refs(d); !slices.Equal(SortedCopy(got), SortedCopy(want)) {
 		t.Errorf("'unit with Requisition cost 3 or less' offers the cost-2 and cost-3 units (a power modifier does not change a cost), not the cost-4 unit; the Source is kept out by Other: got %v, want %v (FR-TGT-001, FR-CRD-101)", got, want)
 	}
 }

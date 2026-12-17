@@ -3,6 +3,7 @@ package cardtests
 import (
 	. "animus-mundi/pkg/engine"
 	. "animus-mundi/pkg/engine/enginetest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -250,10 +251,10 @@ func TestCard_Saboteur_LethalDamageDestroysBothChosenUnits(t *testing.T) {
 	eInst, aInst := e.Inst, a.Inst
 	s.ScriptRefs(0, nil, e, a)
 	DeployPath(s, "Saboteur", 3)
-	if s.Alive(e) || !InZone(s.G.Players[1].Discard, eInst) {
+	if s.Alive(e) || !slices.Contains(s.G.Players[1].Discard, eInst) {
 		t.Errorf("the 1/2 opposing unit takes 2 and is destroyed into its owner's Discard")
 	}
-	if s.Alive(a) || !InZone(s.G.Players[0].Discard, aInst) {
+	if s.Alive(a) || !slices.Contains(s.G.Players[0].Discard, aInst) {
 		t.Errorf("the 1/1 allied unit takes 1 and is destroyed into its owner's Discard")
 	}
 	if len(s.G.Stack) != 0 {
@@ -389,7 +390,7 @@ func TestCard_ChainbreakerSappers_LethalDamageDestroysAOneHealthStructure(t *tes
 	inst := w.Inst
 	s.ScriptRefs(0, nil, w)
 	deploySappers(s)
-	if s.Alive(w) || !InZone(s.G.Players[1].Discard, inst) {
+	if s.Alive(w) || !slices.Contains(s.G.Players[1].Discard, inst) {
 		t.Errorf("a structure taking lethal damage from the trigger is destroyed into its owner's Discard")
 	}
 }
@@ -510,7 +511,7 @@ func TestCard_DevilhornGuerrillas_ScratchCompanyIsALegalTargetAndDies(t *testing
 	if n := len(s.Asked(0)); n != 0 {
 		t.Errorf("a Scratch Company is the sole legal target and is selected automatically: asked %d times", n)
 	}
-	if s.Alive(sc) || !InZone(s.G.Players[1].Discard, inst) {
+	if s.Alive(sc) || !slices.Contains(s.G.Players[1].Discard, inst) {
 		t.Errorf("2 damage destroys the 1/1 Scratch Company into its owner's Discard (FR-ZON-002)")
 	}
 }
@@ -634,7 +635,7 @@ func TestCard_DevilhornGuerrillas_LethalDamageDestroysTheUnit(t *testing.T) {
 	inst := e.Inst
 	s.ScriptRefs(0, nil, e)
 	deployGuerrillas(s, ZoneMainTheater)
-	if s.Alive(e) || !InZone(s.G.Players[1].Discard, inst) {
+	if s.Alive(e) || !slices.Contains(s.G.Players[1].Discard, inst) {
 		t.Errorf("the 1/2 opposing unit takes 2 and is destroyed into its owner's Discard")
 	}
 	if len(s.G.Stack) != 0 {
@@ -900,7 +901,7 @@ func TestCard_NecropolisHunt_KilledAttackingOffersEveryUnitAndStructureButNotHea
 	if n := OptionalAsks(s.Asked(0)); n != 1 {
 		t.Fatalf("the Hunt's controller is asked its \"you may\" once: asked %d times", n)
 	}
-	asked := TargetAsks(s.Asked(0))
+	asked := AskedKind(s, 0, DecideTarget)
 	if len(asked) != 1 {
 		t.Fatalf("one target question for the Hunt's controller after the \"yes\": asked %d times", len(asked))
 	}
@@ -944,7 +945,7 @@ func TestCard_NecropolisHunt_KilledOnOpponentsTurnStillTriggersAndItsControllerC
 	ally := s.Put(0, ZoneMainTheater, Unit("Ally", 1, 9, ability.Keywords{}))
 	e := s.Put(1, ZoneMainTheater, Unit("Enemy", 1, 9, ability.Keywords{}))
 	_, hit := huntDefends(s, e)
-	asked := TargetAsks(s.Asked(0))
+	asked := AskedKind(s, 0, DecideTarget)
 	if len(asked) != 1 || OptionalAsks(s.Asked(0)) != 1 {
 		t.Fatalf("no turn gate: the Hunt's controller is asked its \"you may\" and then the target once on the opponent's turn: %+v", s.Asked(0))
 	}
@@ -988,7 +989,7 @@ func TestCard_NecropolisHunt_FiveDamageDestroysAFiveHealthUnit(t *testing.T) {
 	frail := s.Put(1, ZoneMainTheater, Unit("Frail", 0, 5, ability.Keywords{}))
 	inst := frail.Inst
 	huntDefends(s, frail)
-	if s.Alive(frail) || !InZone(s.G.Players[1].Discard, inst) {
+	if s.Alive(frail) || !slices.Contains(s.G.Players[1].Discard, inst) {
 		t.Errorf("5 damage destroys a 5-health unit into its owner's Discard")
 	}
 }
@@ -1017,7 +1018,7 @@ func TestCard_NecropolisHunt_SoleLegalTargetIsNotAsked(t *testing.T) {
 	if n := OptionalAsks(s.Asked(0)); n != 1 {
 		t.Errorf("the \"you may\" is asked once: asked %d times", n)
 	}
-	if n := len(TargetAsks(s.Asked(0))); n != 0 {
+	if n := len(AskedKind(s, 0, DecideTarget)); n != 0 {
 		t.Errorf("a single legal option is chosen without a target question (FR-MOD-001 sec. 1): asked %d times", n)
 	}
 	s.WantDamage(wall, 5)
@@ -1181,7 +1182,7 @@ func TestCard_HammerhandBrigands_LethalCombatDamageAsDefenderScratchesFromDiscar
 	def := putBrigands(s, 1, ZoneMainTheater, 0)
 	inst := def.Inst
 	s.Do(s.Attack(att, def))
-	if s.Alive(def) || !InZone(s.G.Players[1].Discard, inst) {
+	if s.Alive(def) || !slices.Contains(s.G.Players[1].Discard, inst) {
 		t.Fatalf("precondition: the 2/1 Brigands is destroyed into its owner's Discard")
 	}
 	s.WantScratches(1, 1, "lethal damage still fires Unbowed and Scratch 1 resolves in full from the discard pile (FR-KWD-002a)")
@@ -1204,7 +1205,7 @@ func TestCard_HammerhandBrigands_LethalRetaliationAsAttackerScratchesFromDiscard
 	def := s.Put(1, ZoneMainTheater, Unit("Wall", 2, 9, ability.Keywords{}))
 	inst := att.Inst
 	s.Do(s.Attack(att, def))
-	if s.Alive(att) || !InZone(s.G.Players[0].Discard, inst) {
+	if s.Alive(att) || !slices.Contains(s.G.Players[0].Discard, inst) {
 		t.Fatalf("precondition: the attacking Brigands takes 2 retaliation on 1 Health and is destroyed")
 	}
 	s.WantScratches(0, 1, "retaliation is damage taken: Unbowed fires for the attacker and Scratches 1 (FR-REP-004 Stage 5)")
@@ -1233,7 +1234,7 @@ func TestCard_HammerhandBrigands_SaboteurDamageToAlliedBrigandsInReservesScratch
 	inst := b.Inst
 	s.ScriptRefs(0, nil, e1, b)
 	DeployPath(s, "Saboteur", 3)
-	if s.Alive(b) || !InZone(s.G.Players[0].Discard, inst) {
+	if s.Alive(b) || !slices.Contains(s.G.Players[0].Discard, inst) {
 		t.Fatalf("precondition: Saboteur's 1 damage destroys the allied 2/1 Brigands in Reserves")
 	}
 	s.WantScratches(0, 1, "non-combat damage to a Brigands in Reserves fires Unbowed for its controller (FR-KWD-002a)")

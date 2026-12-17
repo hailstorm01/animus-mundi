@@ -324,7 +324,7 @@ func TestCard_ArmoredCharge_OneLegalUnitIsTakenUnasked(t *testing.T) {
 	inst := GivePaid(s, 0, s.Card("Armored Charge"), 0, 3)
 	s.Script(0)
 	s.Do(EnactAction(inst))
-	if n := len(TargetAsks(s.Asked(0))); n != 0 {
+	if n := len(AskedKind(s, 0, DecideTarget)); n != 0 {
 		t.Errorf("%d target questions asked, want 0 (FR-MOD-001 section 1: a single legal option is taken)", n)
 	}
 	if u.Exhausted || u.Damage != 0 || u.Armor != 2 {
@@ -613,7 +613,7 @@ func TestCard_VisionarysInsight_EnactableWithNoExhaustedAllyAndAsksNothing(t *te
 	}
 	s.Script(0)
 	s.Do(EnactAction(inst))
-	if n := len(TargetAsks(s.Asked(0))); n != 0 {
+	if n := len(AskedKind(s, 0, DecideTarget)); n != 0 {
 		t.Errorf("%d target questions asked, want 0 when no option is legal (SVY-R11)", n)
 	}
 	if !foe.Exhausted {

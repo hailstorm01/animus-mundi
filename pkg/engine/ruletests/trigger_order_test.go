@@ -27,7 +27,7 @@ import (
 
 // pingedBowed is a unit with 9 Health printing one Unbowed trigger.
 func pingedBowed(name string) *Card {
-	return Bowed(name, 1, 9, ability.Keywords{}, Unbowed(nil, ScratchN(1)))
+	return Striker(name, 1, 9, ability.Keywords{}, Unbowed(nil, ScratchN(1)))
 }
 
 // allySweeper is a Reserves unit whose deploy trigger deals 1 damage to every

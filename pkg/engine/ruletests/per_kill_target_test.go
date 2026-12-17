@@ -240,7 +240,7 @@ func TestFR_TGT_001_PerKilledSlotOnTriggerChoosesNothing(t *testing.T) {
 			t.Errorf("a trigger pays no counted kill cost, so a per-kill slot has zero repetitions and asks nothing (FR-TGT-003)")
 		}
 	}
-	if !InDiscard(s.G.Players[0], pile[0]) || !InDiscard(s.G.Players[0], pile[1]) {
+	if !InDiscardPile(s.G.Players[0], pile[0]) || !InDiscardPile(s.G.Players[0], pile[1]) {
 		t.Errorf("no repetitions, so no pile card is deployed (FR-TGT-003)")
 	}
 }

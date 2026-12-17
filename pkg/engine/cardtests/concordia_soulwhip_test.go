@@ -32,26 +32,6 @@ func newSWBoard(t *testing.T) *swBoard {
 	}
 }
 
-// swTargetAsks are the DecideTarget decisions seat 0 was asked, in order.
-func swTargetAsks(s *Scene) []Decision {
-	var out []Decision
-	for _, d := range s.Asks[0] {
-		if d.Kind == DecideTarget {
-			out = append(out, d)
-		}
-	}
-	return out
-}
-
-func swOffers(d Decision, a *Asset) bool {
-	for _, o := range d.Options {
-		if o.Ref == a.ID {
-			return true
-		}
-	}
-	return false
-}
-
 func TestCard_SoulWhip_ChosenAllyDealsItsPower(t *testing.T) {
 	// Covers: FR-TGT-003, SVY-R27, FR-MNV-001
 	b := newSWBoard(t)
@@ -90,21 +70,21 @@ func TestCard_SoulWhip_TwoTargetQuestions(t *testing.T) {
 	inst := EnactFor(s, "Soul Whip")
 	s.ScriptModal(0, nil, nil, nil, Pick(a1), Pick(f1))
 	s.Do(EnactAction(inst))
-	asks := swTargetAsks(s)
+	asks := AskedKind(s, 0, DecideTarget)
 	if len(asks) != 2 {
 		t.Fatalf("two target questions are asked, got %d (FR-TGT-001)", len(asks))
 	}
-	if got, want := Refs(asks[0]), SortedCopy(Ids(a1, a2, aSc)); !reflect.DeepEqual(got, want) {
+	if got, want := SortedCopy(Refs(asks[0])), SortedCopy(Ids(a1, a2, aSc)); !reflect.DeepEqual(got, want) {
 		t.Errorf("the first question offers exactly player 0's units: got %v, want %v (FR-TGT-001)", got, want)
 	}
-	if got, want := Refs(asks[1]), SortedCopy(Ids(f1, f2, fSc)); !reflect.DeepEqual(got, want) {
+	if got, want := SortedCopy(Refs(asks[1])), SortedCopy(Ids(f1, f2, fSc)); !reflect.DeepEqual(got, want) {
 		t.Errorf("the second question offers exactly player 1's units: got %v, want %v (FR-TGT-001)", got, want)
 	}
 	for _, d := range asks {
 		if d.Min != 1 || d.Max != 1 {
 			t.Errorf("each question takes exactly one pick: Min %d, Max %d (FR-TGT-001)", d.Min, d.Max)
 		}
-		if swOffers(d, aStruct) || swOffers(d, fStruct) {
+		if Offers(d, aStruct) || Offers(d, fStruct) {
 			t.Errorf("structures are never offered (FR-TGT-001)")
 		}
 		for _, o := range d.Options {
@@ -239,7 +219,7 @@ func TestCard_SoulWhip_UnbowedTriggers(t *testing.T) {
 	// Covers: FR-KWD-002a
 	s := NewScene(t)
 	dealer := s.Put(0, ZoneMainTheater, Unit("Dealer", 2, 30, ability.Keywords{}))
-	foe := s.Put(1, ZoneMainTheater, Bowed("Bowed", 1, 30, ability.Keywords{}, Unbowed(nil, ScratchN(1))))
+	foe := s.Put(1, ZoneMainTheater, Striker("Bowed", 1, 30, ability.Keywords{}, Unbowed(nil, ScratchN(1))))
 	inst := EnactFor(s, "Soul Whip")
 	s.ScriptModal(0, nil, nil, nil, Pick(dealer), Pick(foe))
 	s.Do(EnactAction(inst))
@@ -259,14 +239,14 @@ func TestCard_SoulWhip_WardedOpposingUnitNotOffered(t *testing.T) {
 	inst := EnactFor(s, "Soul Whip")
 	s.ScriptModal(0, nil, nil, nil, Pick(allyWard), Pick(foe))
 	s.Do(EnactAction(inst))
-	asks := swTargetAsks(s)
+	asks := AskedKind(s, 0, DecideTarget)
 	if len(asks) != 2 {
 		t.Fatalf("two target questions are asked, got %d", len(asks))
 	}
-	if !swOffers(asks[0], allyWard) || !swOffers(asks[0], ally2) {
+	if !Offers(asks[0], allyWard) || !Offers(asks[0], ally2) {
 		t.Errorf("an allied Ward unit is offered as the dealer (FR-KWD-002h)")
 	}
-	if got, want := Refs(asks[1]), SortedCopy(Ids(foe, foe2)); !reflect.DeepEqual(got, want) || swOffers(asks[1], foeWard) {
+	if got, want := SortedCopy(Refs(asks[1])), SortedCopy(Ids(foe, foe2)); !reflect.DeepEqual(got, want) || Offers(asks[1], foeWard) {
 		t.Errorf("the second question offers exactly the two opposing units without Ward: options %v (FR-KWD-002h)", Labels(asks[1]))
 	}
 

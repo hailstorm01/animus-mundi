@@ -132,7 +132,7 @@ func TestFR_KWD_002e_ACorneredFiringTheGateStoppedDoesNotUseUpMaxPerTurn(t *test
 	h0 := s.Put(0, ZoneMainTheater, Unit("Hitter A", 1, 9, ability.Keywords{}))
 	h1 := s.Put(0, ZoneMainTheater, Unit("Hitter B", 1, 9, ability.Keywords{}))
 	trig := cornered(Limited(1, Unbowed(nil, ScratchN(1))))
-	def := s.Put(1, ZoneMainTheater, Bowed("Rager", 0, 9, ability.Keywords{}, trig))
+	def := s.Put(1, ZoneMainTheater, Striker("Rager", 0, 9, ability.Keywords{}, trig))
 	ally := s.Put(1, ZoneMainTheater, wall("Ally"))
 	s.Do(s.Attack(h0, def))
 	s.WantScratches(1, 0, "not Cornered at 2 against 2, so the gate stops the first firing")

@@ -57,7 +57,7 @@ func TestFR_MOD_001_ModalTriggerAsksForItsModeBeforeItsTargets(t *testing.T) {
 	if want := "Modal Unit: trigger 1: choose one"; m.Prompt != want {
 		t.Errorf("mode prompt = %q, want %q", m.Prompt, want)
 	}
-	if want := Ids(b.A1, b.A2, src); !reflect.DeepEqual(Refs(asked[1]), want) {
+	if want := SortedCopy(Ids(b.A1, b.A2, src)); !reflect.DeepEqual(SortedCopy(Refs(asked[1])), want) {
 		t.Errorf("the target question is mode 2's (allied non-Scratch units): options %v, want %v", Refs(asked[1]), want)
 	}
 	for i, n := range *places {

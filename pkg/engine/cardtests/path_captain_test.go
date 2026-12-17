@@ -3,6 +3,7 @@ package cardtests
 import (
 	. "animus-mundi/pkg/engine"
 	. "animus-mundi/pkg/engine/enginetest"
+	"slices"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -118,7 +119,7 @@ func TestCard_DevilhornCaptain_CanChooseItselfAndItsOwnDamageFiresUnbowedAgain(t
 	s.ScriptPlan(1, nil, []Answer{Yes, Yes}, Pick(b.Cap), Pick(b.U1))
 	s.Do(s.Attack(hitter, b.Cap))
 	asked := s.Asked(1)
-	if len(asked) != 4 || OptionalAsks(asked) != 2 || len(TargetAsks(asked)) != 2 {
+	if len(asked) != 4 || OptionalAsks(asked) != 2 || CountKind(asked, DecideTarget) != 2 {
 		t.Fatalf("combat damage fires Unbowed, and the 1 damage it deals to itself fires it again: %d questions, want 4 (two \"you may\", two targets) (FR-KWD-002a)", len(asked))
 	}
 	s.WantDamage(b.Cap, 2) // 1 from combat, 1 from its own Unbowed
@@ -136,7 +137,7 @@ func TestCard_DevilhornCaptain_LethalDamageResolvesFromDiscardAndTheDeadCaptainI
 	inst := b.Cap.Inst
 	s.ScriptPlan(1, nil, []Answer{Yes}, Pick(b.U1))
 	s.Do(s.Attack(hitter, b.Cap))
-	if s.Alive(b.Cap) || !InZone(s.G.Players[1].Discard, inst) {
+	if s.Alive(b.Cap) || !slices.Contains(s.G.Players[1].Discard, inst) {
 		t.Fatalf("precondition: 5 damage destroys the 2/3 Captain into its owner's Discard")
 	}
 	asked := s.Asked(1)
@@ -283,7 +284,7 @@ func TestCard_DevilhornCaptain_ChoosingAnAlliedUnbowedUnitFiresItsUnbowed(t *tes
 	s.Script(0)
 	s.Do(s.Attack(hitter, first))
 	asked := s.Asked(1)
-	if len(asked) != 3 || OptionalAsks(asked) != 2 || len(TargetAsks(asked)) != 1 {
+	if len(asked) != 3 || OptionalAsks(asked) != 2 || CountKind(asked, DecideTarget) != 1 {
 		t.Fatalf("a \"you may\" and a target for the hit Captain, then the hit second Captain's own \"you may\": %+v", asked)
 	}
 	s.WantDamage(second, 1)

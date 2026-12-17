@@ -3,6 +3,7 @@ package ruletests
 import (
 	. "animus-mundi/pkg/engine"
 	. "animus-mundi/pkg/engine/enginetest"
+	"slices"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -429,7 +430,7 @@ func TestFR_CBT_002_AttackHealOfTheAttackerDoesNotSaveItFromLethalRetaliation(t 
 	def := s.Put(1, ZoneMainTheater, Unit("Defender", 4, 20, ability.Keywords{}))
 	s.ScriptRefs(0, nil, att)
 	s.Do(s.Attack(att, def))
-	if s.Alive(att) || !InZone(s.G.Players[0].Discard, inst) {
+	if s.Alive(att) || !slices.Contains(s.G.Players[0].Discard, inst) {
 		t.Errorf("heal leaves 1 damage, and 4 retaliation is still lethal on 5 health: the attacker is destroyed (FR-CBT-002)")
 	}
 }

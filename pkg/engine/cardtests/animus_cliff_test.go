@@ -16,14 +16,14 @@ import (
 func TestCard_CliffOfPortents_PutsTheChosenCardIntoHand(t *testing.T) {
 	// Covers: FR-ACT-001, FR-DEK-001
 	s, a, insts := CliffScene(t, "Cliff of Portents", 3)
-	oppDeck, oppHand := InstIDs(s.G.Players[1].Deck), InstIDs(s.G.Players[1].Hand)
+	oppDeck, oppHand := InstIDs(s.G.Players[1].Deck...), InstIDs(s.G.Players[1].Hand...)
 	s.Script(0, Answer{Picks: []int{1}})
 	s.Do(Activate(a, 0))
 	p := s.G.Players[0]
 	if !InHand(p, insts[1]) {
 		t.Errorf("the chosen (second) card goes into hand (FR-DEK-001)")
 	}
-	if got := InstIDs(p.Deck); !reflect.DeepEqual(SortedCopy(got), SortedCopy([]int{insts[0].ID, insts[2].ID})) {
+	if got := InstIDs(p.Deck...); !reflect.DeepEqual(SortedCopy(got), SortedCopy([]int{insts[0].ID, insts[2].ID})) {
 		t.Errorf("deck = %v, want only the two cards not chosen (FR-DEK-001)", got)
 	}
 	if p.Req != 2 || p.Tac != 1 {
@@ -35,7 +35,7 @@ func TestCard_CliffOfPortents_PutsTheChosenCardIntoHand(t *testing.T) {
 	if sh := EventsOfKind(s.G.Log, EventShuffle); len(sh) != 1 || sh[0].Player != 0 {
 		t.Errorf("shuffle events = %v, want exactly one naming player 0 (FR-DEK-001)", sh)
 	}
-	if !reflect.DeepEqual(InstIDs(s.G.Players[1].Deck), oppDeck) || !reflect.DeepEqual(InstIDs(s.G.Players[1].Hand), oppHand) {
+	if !reflect.DeepEqual(InstIDs(s.G.Players[1].Deck...), oppDeck) || !reflect.DeepEqual(InstIDs(s.G.Players[1].Hand...), oppHand) {
 		t.Errorf("the opponent's deck and hand are unchanged (FR-DEK-001)")
 	}
 }
@@ -110,7 +110,7 @@ func TestCard_CliffOfPortents_EmptyDeckStillActivatesAndShuffles(t *testing.T) {
 	// Covers: SVY-R36, SVY-R37, FR-DEK-001
 	s, a, _ := CliffScene(t, "Cliff of Portents", 0)
 	s.Script(0)
-	hand := InstIDs(s.G.Players[0].Hand)
+	hand := InstIDs(s.G.Players[0].Hand...)
 	if !OffersActivate(s.G, a, 0) {
 		t.Fatalf("with an empty deck the ability is offered: it has no target slot (SVY-R36)")
 	}
@@ -122,7 +122,7 @@ func TestCard_CliffOfPortents_EmptyDeckStillActivatesAndShuffles(t *testing.T) {
 	if n := len(s.Asked(0)); n != 0 {
 		t.Errorf("an empty deck asks nothing, asked %d times (SVY-R37)", n)
 	}
-	if !reflect.DeepEqual(InstIDs(p.Hand), hand) {
+	if !reflect.DeepEqual(InstIDs(p.Hand...), hand) {
 		t.Errorf("the hand is unchanged (SVY-R37)")
 	}
 	if sh := EventsOfKind(s.G.Log, EventShuffle); len(sh) != 1 || sh[0].Player != 0 {

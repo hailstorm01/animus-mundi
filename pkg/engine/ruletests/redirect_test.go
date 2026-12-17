@@ -20,13 +20,6 @@ import (
 // DamageEvents returns the log's damage events, in order.
 func redirectDamageEvents(s *Scene) []Event { return EventsOfKind(s.G.Log, EventDamage) }
 
-func wantNoReplace(t *testing.T, s *Scene) {
-	t.Helper()
-	if n := len(EventsOfKind(s.G.Log, EventReplace)); n != 0 {
-		t.Errorf("the damage target is outside the redirection's filter, so no replace event; got %d (FR-REP-004 Stage 1)", n)
-	}
-}
-
 func TestFR_REP_004_RedirectDealsEffectDamageToTheSource(t *testing.T) {
 	s := NewScene(t)
 	red := s.Put(0, ZoneMainTheater, Redirector("Cloud", 9, ability.Keywords{}))
@@ -156,7 +149,7 @@ func TestFR_REP_004_RedirectAppliesOnlyToWhatItsFilterMatches(t *testing.T) {
 		s.EnactWith(nil, AllDamage(2, ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindUnit}))
 		s.WantDamage(foe, 2)
 		s.WantDamage(red, 0)
-		wantNoReplace(t, s)
+		s.WantNoReplace()
 	})
 	t.Run("another allied structure", func(t *testing.T) {
 		s := NewScene(t)
@@ -165,7 +158,7 @@ func TestFR_REP_004_RedirectAppliesOnlyToWhatItsFilterMatches(t *testing.T) {
 		s.EnactWith(nil, AllDamage(2, ability.Filter{Kinds: ability.KindStructure}))
 		s.WantDamage(wall, 2)
 		s.WantDamage(red, 2) // its own damage as a structure, nothing redirected onto it
-		wantNoReplace(t, s)
+		s.WantNoReplace()
 	})
 	t.Run("the allied Headquarters", func(t *testing.T) {
 		s := NewScene(t)
@@ -173,7 +166,7 @@ func TestFR_REP_004_RedirectAppliesOnlyToWhatItsFilterMatches(t *testing.T) {
 		s.EnactWith(nil, AllDamage(2, ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindHeadquarters}))
 		s.WantDamage(s.G.Players[0].HQ, 2)
 		s.WantDamage(red, 0)
-		wantNoReplace(t, s)
+		s.WantNoReplace()
 	})
 }
 
@@ -256,5 +249,5 @@ func TestFR_REP_004_KillIsNotRedirected(t *testing.T) {
 		t.Errorf("a kill is not damage, so the allied unit is destroyed (FR-REP-004 Stage 1 redirects damage only)")
 	}
 	s.WantDamage(red, 0)
-	wantNoReplace(t, s)
+	s.WantNoReplace()
 }

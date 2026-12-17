@@ -16,7 +16,7 @@ import (
 
 func sctWantScratch(t *testing.T, s *Scene, inst *Instance, why string) {
 	t.Helper()
-	a := LtAsset(s, inst)
+	a := OnField(s.G, inst)
 	if a == nil || a.Controller != 0 || !a.FaceDown || a.Zone != ZoneReserves {
 		t.Errorf("%s: want a face-down Scratch Company in player 0's Reserves (FR-KWD-002m), got %v", why, a)
 	}
@@ -29,7 +29,7 @@ func TestCard_DevilhornScoutingParty_DeploysAUnitCostingThreeForFree(t *testing.
 	// The Irregulars (Reserves only) deploy or bottom, the Guerrillas and the Sanction bottom: 4.
 	LtOneLook(t, s, 3, 4)
 	SctNoZoneAsked(t, s)
-	a := LtAsset(s, insts[0])
+	a := OnField(s.G, insts[0])
 	if a == nil || a.Controller != 0 || a.Zone != ZoneReserves || a.FaceDown {
 		t.Fatalf("the Irregulars are an asset in player 0's Reserves (FR-TRN-003a): %v", a)
 	}
@@ -84,7 +84,7 @@ func TestCard_DevilhornScoutingParty_TimeoutDeploysNothingAndStillScratches(t *t
 	s, insts, _ := SctScene(t, "Devilhorn Scouting Party", SctReal("Chainbreaker Irregulars", "Chainbreaker Sneak", "Devilhorn Guerrillas", "X"), nil, nil)
 	LtOneLook(t, s, 3, 5) // the Irregulars and the Sneak (1 zone each) deploy or bottom; the Guerrillas (R4) bottom
 	for _, i := range []int{0, 1} {
-		if a := LtAsset(s, insts[i]); a != nil {
+		if a := OnField(s.G, insts[i]); a != nil {
 			t.Errorf("a timed-out look deploys nothing, but card %d is on the battlefield (SVY-R41)", i)
 		}
 	}
@@ -119,7 +119,7 @@ func TestCard_DevilhornScoutingParty_ZoneIsPartOfTheLook(t *testing.T) {
 		}
 	}
 	SctNoZoneAsked(t, s)
-	a := LtAsset(s, insts[0])
+	a := OnField(s.G, insts[0])
 	if a == nil || a.Controller != 0 || a.Zone != ZoneMainTheater {
 		t.Errorf("the unit is an asset in player 0's Main Theater: %v", a)
 	}
@@ -134,7 +134,7 @@ func TestCard_DevilhornScoutingParty_DeployTriggerFires(t *testing.T) {
 		enemy = s.Put(1, ZoneMainTheater, Unit("Enemy", 1, 5, ability.Keywords{}))
 		s.Put(0, ZoneReserves, Unit("Ally", 1, 5, ability.Keywords{}))
 	})
-	sab := LtAsset(s, insts[0])
+	sab := OnField(s.G, insts[0])
 	if sab == nil || sab.Zone != ZoneReserves {
 		t.Fatalf("Saboteur is deployed into Reserves: %v", sab)
 	}
@@ -154,7 +154,7 @@ func TestCard_DevilhornScoutingParty_DeployTriggerFires(t *testing.T) {
 func TestCard_DevilhornScoutingParty_EmptyDeck(t *testing.T) {
 	// Covers: FR-KWD-002m, FR-MOD-001
 	s, _, man := SctScene(t, "Devilhorn Scouting Party", SctReal(), nil, nil)
-	if n := len(LtLooks(s)); n != 0 {
+	if n := len(AskedKind(s, 0, DecideLook)); n != 0 {
 		t.Errorf("an empty deck asks no DecideLook, got %d", n)
 	}
 	for _, a := range s.G.Assets() {

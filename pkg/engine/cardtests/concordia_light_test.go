@@ -73,7 +73,7 @@ func lwScript(s *Scene, looks ...[]string) {
 				}
 			}
 			if !found {
-				s.T.Errorf("no DecideLook option is labelled %q; options: %v", l, SctLabels(d))
+				s.T.Errorf("no DecideLook option is labelled %q; options: %v", l, Labels(d))
 				return Answer{Timeout: true}
 			}
 		}
@@ -124,7 +124,7 @@ func lwWantPool(t *testing.T, s *Scene, why string) {
 
 func lwWantAsset(t *testing.T, g *lwGame, idx int, zone Zone, why string) {
 	t.Helper()
-	a := LtAsset(g.s, g.insts[idx])
+	a := OnField(g.s.G, g.insts[idx])
 	if a == nil || a.Controller != 0 || a.Zone != zone {
 		t.Errorf("%s: want an asset controlled by player 0 in %v (FR-TRN-003a), got %v", why, zone, a)
 	}
@@ -177,7 +177,7 @@ func TestCard_LightOfTheWorldSoul_OneLookOfSevenInThreeParts(t *testing.T) {
 		wantPart = append(wantPart, 1, 2)
 	}
 	if len(d.Options) != len(want) {
-		t.Fatalf("exactly %d options (the 7 looked cards; M5 is not offered), got %v", len(want), SctLabels(d))
+		t.Fatalf("exactly %d options (the 7 looked cards; M5 is not offered), got %v", len(want), Labels(d))
 	}
 	for i, o := range d.Options {
 		if o.Label != want[i] || o.Part != wantPart[i] {
@@ -195,7 +195,7 @@ func TestCard_LightOfTheWorldSoul_DeploysTwoForFreeOneIntoHandRestInTheOrderName
 	})
 	lwWantAsset(t, g, lwU1, ZoneReserves, "U1")
 	lwWantAsset(t, g, lwU2, ZoneMainTheater, "U2")
-	if !LpInHand(g.s, g.insts[lwM2]) {
+	if !InHand(g.s.G.Players[0], g.insts[lwM2]) {
 		t.Errorf("M2 is in player 0's hand")
 	}
 	LtWantDeck(t, g.s, g.insts, "M5 stays on top, then the bottom in the order named (first named ends highest)", lwM5, lwM4, lwU3, lwM1, lwM3)
@@ -209,7 +209,7 @@ func TestCard_LightOfTheWorldSoul_HandTakesAnyCardNotDeployed(t *testing.T) {
 	// Covers: SVY-R61, FR-MOD-001
 	t.Run("EveryLookedCardHasAHandOption", func(t *testing.T) {
 		g := lwPlay(t, lwStd())
-		looks := LtLooks(g.s)
+		looks := AskedKind(g.s, 0, DecideLook)
 		if len(looks) != 1 {
 			t.Fatalf("one DecideLook, got %d", len(looks))
 		}
@@ -230,7 +230,7 @@ func TestCard_LightOfTheWorldSoul_HandTakesAnyCardNotDeployed(t *testing.T) {
 			SctDeploy(1, "U1", ZoneReserves), SctDeploy(3, "U2", ZoneReserves), lwHand(5, "U3"),
 			SctBottom(2, "M1"), SctBottom(4, "M2"), SctBottom(6, "M3"), SctBottom(7, "M4"),
 		})
-		if !LpInHand(g.s, g.insts[lwU3]) || LtAsset(g.s, g.insts[lwU3]) != nil {
+		if !InHand(g.s.G.Players[0], g.insts[lwU3]) || OnField(g.s.G, g.insts[lwU3]) != nil {
 			t.Errorf("U3 is in hand and not an asset (SVY-R61)")
 		}
 		lwWantAsset(t, g, lwU1, ZoneReserves, "U1")
@@ -241,7 +241,7 @@ func TestCard_LightOfTheWorldSoul_HandTakesAnyCardNotDeployed(t *testing.T) {
 			lwHand(1, "U1"), SctBottom(2, "M1"), SctBottom(3, "U2"), SctBottom(4, "M2"),
 			SctBottom(5, "U3"), SctBottom(6, "M3"), SctBottom(7, "M4"),
 		})
-		if !LpInHand(g.s, g.insts[lwU1]) {
+		if !InHand(g.s.G.Players[0], g.insts[lwU1]) {
 			t.Errorf("U1 is in hand (SVY-R61)")
 		}
 		if n := lwAssets0(g.s); n != g.assetsBefore {
@@ -261,7 +261,7 @@ func TestCard_LightOfTheWorldSoul_OnlyUnitCardsDeploy(t *testing.T) {
 		SctDeploy(4, "Samsara, Living Tempest", ZoneMainTheater),
 		SctBottom(1, "U1"), SctBottom(2, "S"), SctBottom(3, "M1"), SctBottom(5, "M2"), SctBottom(6, "M3"), SctBottom(7, "M4"),
 	})
-	d := LtLooks(g.s)
+	d := AskedKind(g.s, 0, DecideLook)
 	if len(d) != 1 {
 		t.Fatalf("one DecideLook, got %d", len(d))
 	}
@@ -330,11 +330,11 @@ func TestCard_LightOfTheWorldSoul_FewerThanSevenCards(t *testing.T) {
 		SctDeploy(1, "U1", ZoneReserves), SctDeploy(1, "U1", ZoneMainTheater), lwHand(1, "U1"), SctBottom(1, "U1"),
 		lwHand(2, "M1"), SctBottom(2, "M1"),
 	}
-	if got := SctLabels(d); !slices.Equal(got, want) {
+	if got := Labels(d); !slices.Equal(got, want) {
 		t.Errorf("options = %v, want %v", got, want)
 	}
 	lwWantAsset(t, g, 0, ZoneMainTheater, "U1")
-	if !LpInHand(g.s, g.insts[1]) {
+	if !InHand(g.s.G.Players[0], g.insts[1]) {
 		t.Errorf("M1 is in hand")
 	}
 	if len(g.s.G.Players[0].Deck) != 0 {
@@ -348,7 +348,7 @@ func TestCard_LightOfTheWorldSoul_FewerThanSevenCards(t *testing.T) {
 func TestCard_LightOfTheWorldSoul_EmptyDeckAsksNothing(t *testing.T) {
 	// Covers: FR-MOD-001
 	g := lwPlay(t, nil)
-	if n := len(LtLooks(g.s)); n != 0 {
+	if n := len(AskedKind(g.s, 0, DecideLook)); n != 0 {
 		t.Errorf("an empty deck asks no DecideLook, got %d", n)
 	}
 	if !InDiscardPile(g.s.G.Players[0], g.man) {
@@ -366,11 +366,11 @@ func TestCard_LightOfTheWorldSoul_DeployTriggerFires(t *testing.T) {
 	g := lwPlay(t, cards,
 		[]string{SctDeploy(1, "Hourglass Diviner", ZoneReserves), SctBottom(2, "M1"), SctBottom(3, "M2"), SctBottom(4, "M3"), SctBottom(5, "M4"), SctBottom(6, "M5"), SctBottom(7, "M6")},
 		[]string{lwHand(1, "A"), SctBottom(2, "B")})
-	if n := len(LtLooks(g.s)); n != 2 {
+	if n := len(AskedKind(g.s, 0, DecideLook)); n != 2 {
 		t.Fatalf("Light's look and the Diviner's deploy trigger look: want 2 DecideLooks, got %d (SVY-R1)", n)
 	}
 	lwWantAsset(t, g, 0, ZoneReserves, "the Diviner")
-	if !LpInHand(g.s, g.insts[7]) {
+	if !InHand(g.s.G.Players[0], g.insts[7]) {
 		t.Errorf("A is in hand")
 	}
 	LtWantDeck(t, g.s, g.insts, "M1 to M6 as chosen, then B on the bottom", 1, 2, 3, 4, 5, 6, 8)

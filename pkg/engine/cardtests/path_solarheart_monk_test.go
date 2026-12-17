@@ -4,6 +4,7 @@ import (
 	. "animus-mundi/pkg/engine"
 	. "animus-mundi/pkg/engine/enginetest"
 	"reflect"
+	"slices"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -37,15 +38,6 @@ func monkPicker(t *testing.T, prefer ...int) func(Decision) Answer {
 		t.Errorf("none of the wanted targets %v is among the options %+v", prefer, d.Options)
 		return Answer{Timeout: true}
 	}
-}
-
-func hasOptionRef(d Decision, ref int) bool {
-	for _, o := range d.Options {
-		if o.Ref == ref {
-			return true
-		}
-	}
-	return false
 }
 
 func hurtUnit(s *Scene, p PlayerID, z Zone, name string) *Asset {
@@ -91,7 +83,7 @@ func TestCard_SolarheartMonk_DiscardedFromHandHealsChosenAsset(t *testing.T) {
 	s.ByKind(0, monkPicker(t, enemy.ID))
 	s.ByKind(1, YesAndTimeouts)
 	insts := s.EnactWith([]*Card{s.Card(monkName)}, DiscardN(1))
-	if !InZone(s.G.Players[0].Discard, insts[0]) {
+	if !slices.Contains(s.G.Players[0].Discard, insts[0]) {
 		t.Fatalf("the discarded Monk is in player 0's discard pile (FR-ZON-004)")
 	}
 	got := AskedKind(s, 0, DecideTarget)
@@ -100,7 +92,7 @@ func TestCard_SolarheartMonk_DiscardedFromHandHealsChosenAsset(t *testing.T) {
 	}
 	for name, ref := range map[string]int{"the allied damaged unit": allied.ID, "the enemy damaged unit": enemy.ID,
 		"player 0's Headquarters": s.G.Players[0].HQ.ID, "player 1's Headquarters": s.G.Players[1].HQ.ID} {
-		if !hasOptionRef(got[0], ref) {
+		if !slices.Contains(Refs(got[0]), ref) {
 			t.Errorf("%s is a legal target of 'chosen asset' (FR-TGT-001): %+v", name, got[0].Options)
 		}
 	}
@@ -116,7 +108,7 @@ func TestCard_SolarheartMonk_DestroyedOnTheBattlefieldHeals(t *testing.T) {
 	s.ByKind(0, monkPicker(t, monk.ID, hurt.ID))
 	s.ByKind(1, YesAndTimeouts)
 	s.EnactAlliedStep(KillTarget())
-	if s.Alive(monk) || !InZone(s.G.Players[0].Discard, monk.Inst) {
+	if s.Alive(monk) || !slices.Contains(s.G.Players[0].Discard, monk.Inst) {
 		t.Fatalf("the killed Monk is in its owner's discard pile (FR-ZON-002)")
 	}
 	if got := PileLogPlaces(s, monkName); got != 1 {
@@ -140,7 +132,7 @@ func TestCard_SolarheartMonk_DestroyedScratchCompanyHeals(t *testing.T) {
 		t.Fatalf("precondition: the Scratch Company is destroyed by the attack")
 	}
 	p1 := s.G.Players[1]
-	if !InZone(p1.Discard, down.Inst) || down.Inst.Card.Name != monkName {
+	if !slices.Contains(p1.Discard, down.Inst) || down.Inst.Card.Name != monkName {
 		t.Fatalf("the destroyed Scratch Company's Monk is revealed in player 1's discard pile (FR-ZON-005)")
 	}
 	if got := PileLogPlaces(s, monkName); got != 1 {
@@ -164,14 +156,14 @@ func TestCard_SolarheartMonk_ControlledMonkIsItsOwnersTrigger(t *testing.T) {
 	if s.Alive(monk) {
 		t.Fatalf("precondition: the controlled Monk is killed")
 	}
-	if !InZone(s.G.Players[1].Discard, monk.Inst) || InZone(s.G.Players[0].Discard, monk.Inst) {
+	if !slices.Contains(s.G.Players[1].Discard, monk.Inst) || slices.Contains(s.G.Players[0].Discard, monk.Inst) {
 		t.Fatalf("a destroyed asset goes to its owner's pile, player 1's (FR-ZON-002)")
 	}
 	if got := AskedKind(s, 1, DecideTarget); len(got) != 1 {
 		t.Errorf("the owner, player 1, picks the heal's target once, got %d decisions (FR-ZON-003)", len(got))
 	}
 	for _, d := range AskedKind(s, 0, DecideTarget) {
-		if hasOptionRef(d, hurt.ID) {
+		if Offers(d, hurt) {
 			t.Errorf("the controller, player 0, is not asked the heal's target (FR-ZON-003): %+v", d.Options)
 		}
 	}

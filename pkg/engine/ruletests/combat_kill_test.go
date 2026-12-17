@@ -3,6 +3,7 @@ package ruletests
 import (
 	. "animus-mundi/pkg/engine"
 	. "animus-mundi/pkg/engine/enginetest"
+	"slices"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -158,7 +159,7 @@ func TestFR_CBT_002_CombatKillTriggerFiresWhenTheAttackerDiesInTheSameSweep(t *t
 	if n := len(s.Asked(1)); n != 0 {
 		t.Errorf("player 1 is asked nothing, got %d decisions", n)
 	}
-	if mine.Zone != ZoneReserves || !InAssets(s.G.Players[0].Reserves, mine) {
+	if mine.Zone != ZoneReserves || !slices.Contains(s.G.Players[0].Reserves, mine) {
 		t.Errorf("the chosen unit moves to player 0's Reserves (SVY-R56)")
 	}
 	if theirs.Zone != ZoneMainTheater {

@@ -3,6 +3,7 @@ package cardtests
 import (
 	. "animus-mundi/pkg/engine"
 	. "animus-mundi/pkg/engine/enginetest"
+	"slices"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -20,7 +21,7 @@ import (
 func rbStays(t *testing.T, s *Scene, c *Card, why string) {
 	t.Helper()
 	a := AssetOf(s.G, c)
-	if a == nil || a.Zone != ZoneReserves || !InAssets(s.G.Players[0].Reserves, a) || InAssets(s.G.Theater, a) {
+	if a == nil || a.Zone != ZoneReserves || !slices.Contains(s.G.Players[0].Reserves, a) || slices.Contains(s.G.Theater, a) {
 		t.Errorf("the Brawler stays in player 0's Reserves: %s (SVY-R14)", why)
 	}
 	if n := len(EventsOfKind(s.G.Log, EventMove)); n != 0 {
@@ -59,7 +60,7 @@ func TestCard_RedlinedBrawler_DeploysToReservesAsSevenSix(t *testing.T) {
 	c := s.Card("Redlined Brawler")
 	DeployPaid(s, 0, c, ZoneReserves, 6, 0)
 	a := AssetOf(s.G, c)
-	if a == nil || a.Zone != ZoneReserves || a.Controller != 0 || !InAssets(s.G.Players[0].Reserves, a) {
+	if a == nil || a.Zone != ZoneReserves || a.Controller != 0 || !slices.Contains(s.G.Players[0].Reserves, a) {
 		t.Fatalf("the Brawler is in player 0's Reserves after deploying (FR-TRN-003)")
 	}
 	if p := a.Printed(); p.Power != 7 || p.Health != 6 || p.Type != TypeUnit {
@@ -104,7 +105,7 @@ func TestCard_RedlinedBrawler_DiscardsTwoAndMovesToTheMainTheater(t *testing.T) 
 		t.Errorf("the hand is empty: %d cards (SVY-R63)", len(p.Hand))
 	}
 	a := AssetOf(s.G, c)
-	if a == nil || a.Zone != ZoneMainTheater || !InAssets(s.G.Theater, a) || InAssets(p.Reserves, a) {
+	if a == nil || a.Zone != ZoneMainTheater || !slices.Contains(s.G.Theater, a) || slices.Contains(p.Reserves, a) {
 		t.Fatalf("the Brawler is in the Main Theater and not in Reserves (SVY-R14, FR-ZON-002)")
 	}
 	if a.Exhausted {
@@ -123,10 +124,10 @@ func TestCard_RedlinedBrawler_DiscardsTwoAndMovesToTheMainTheater(t *testing.T) 
 			t.Errorf("both discards happen before the move: discard seq %d, move seq %d (SVY-R14)", d.Seq, moves[0].Seq)
 		}
 	}
-	if allyRes.Zone != ZoneReserves || !InAssets(p.Reserves, allyRes) || allyRes.Exhausted {
+	if allyRes.Zone != ZoneReserves || !slices.Contains(p.Reserves, allyRes) || allyRes.Exhausted {
 		t.Errorf("another allied unit in Reserves stays there, Readied: 'move this unit' moves only its source (SVY-R14)")
 	}
-	if allyMain.Zone != ZoneMainTheater || !InAssets(s.G.Theater, allyMain) || allyMain.Exhausted {
+	if allyMain.Zone != ZoneMainTheater || !slices.Contains(s.G.Theater, allyMain) || allyMain.Exhausted {
 		t.Errorf("another allied unit in the Main Theater stays there, Readied: 'move this unit' moves only its source (SVY-R14)")
 	}
 }

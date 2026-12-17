@@ -3,6 +3,7 @@ package ruletests
 import (
 	. "animus-mundi/pkg/engine"
 	. "animus-mundi/pkg/engine/enginetest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -30,7 +31,7 @@ func TestFR_ZON_002_GainControlTakesOpposingUnit(t *testing.T) {
 	foe.Modifiers = []Modifier{{Layer: 5, Power: 1}}
 	GainOpposing(s)
 	got := s.G.Asset(foe.ID)
-	if got != foe || !InAssets(s.G.Theater, got) {
+	if got != foe || !slices.Contains(s.G.Theater, got) {
 		t.Fatalf("the unit is not the same asset still in the Main Theater (FR-ZON-002: a control change keeps its zone)")
 	}
 	if got.Controller != 0 {
@@ -85,10 +86,10 @@ func TestFR_ZON_002_GainedUnitMarchesToNewControllersReserves(t *testing.T) {
 	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 3, 5, ability.Keywords{}))
 	GainOpposing(s)
 	s.Do(Action{Kind: ActMarch, Player: 0, Asset: foe.ID})
-	if !InAssets(s.G.Players[0].Reserves, foe) {
+	if !slices.Contains(s.G.Players[0].Reserves, foe) {
 		t.Errorf("the unit is not in player 0's Reserves (a March goes to the current controller's Reserves, FR-ZON-002)")
 	}
-	if InAssets(s.G.Players[1].Reserves, foe) {
+	if slices.Contains(s.G.Players[1].Reserves, foe) {
 		t.Errorf("the unit is in player 1's Reserves, want the new controller's only")
 	}
 	if !foe.Exhausted {
@@ -151,7 +152,7 @@ func TestFR_ZON_002_GainControlOnlyMainTheaterUnits(t *testing.T) {
 	if mt.Controller != 0 {
 		t.Errorf("the Main Theater unit's controller is %d, want 0", mt.Controller)
 	}
-	if res.Controller != 1 || !InAssets(s.G.Players[1].Reserves, res) {
+	if res.Controller != 1 || !slices.Contains(s.G.Players[1].Reserves, res) {
 		t.Errorf("the Reserves unit changed controller or zone (FR-ZON-002: Main Theater only)")
 	}
 	if st.Controller != 1 || hq1.Controller != 1 {

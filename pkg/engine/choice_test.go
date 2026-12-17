@@ -4,7 +4,6 @@ import (
 	. "animus-mundi/pkg/engine"
 	. "animus-mundi/pkg/engine/enginetest"
 	"reflect"
-	"sort"
 	"strings"
 	"testing"
 )
@@ -13,12 +12,6 @@ import (
 // The tests below call
 // export_test.go names, directly or through harness_whitebox_test.go, so they
 // are white-box and stay in pkg/engine (ADR 0011).
-
-func sorted(in []int) []int {
-	out := append([]int{}, in...)
-	sort.Ints(out)
-	return out
-}
 
 // --- FR-MOD-001 §1: single-option fast path ---
 
@@ -38,7 +31,7 @@ func TestFR_MOD_001_FastPathTakeEverythingNotAsked(t *testing.T) {
 	s := NewScene(t)
 	s.Script(0)
 	got := s.G.Choose(Decision{Player: 0, Kind: DecideMode, Prompt: "modes", Options: Opts(3), Min: 3, Max: 3})
-	if !reflect.DeepEqual(sorted(got), []int{0, 1, 2}) {
+	if !reflect.DeepEqual(SortedCopy(got), []int{0, 1, 2}) {
 		t.Errorf("when the choice must take every option, all are selected automatically: got %v", got)
 	}
 	if n := len(s.Asked(0)); n != 0 {

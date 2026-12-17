@@ -25,16 +25,16 @@ func TestCard_Blindside_LastsThroughOpponentsTurn(t *testing.T) {
 	s := NewScene(t)
 	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 4, 9, ability.Keywords{}))
 	s.Do(EnactAction(blindside(s)))
-	WantPower(t, s, foe, 1, "right after Blindside resolves (printed 4 -3)")
+	s.WantPower(foe, 1, "right after Blindside resolves (printed 4 -3)")
 	s.EndTurn()
 	if s.G.Active != 1 || s.G.Phase != PhaseMain {
 		t.Fatalf("precondition: player 1's Main Phase, got active %d phase %v", s.G.Active, s.G.Phase)
 	}
-	WantPower(t, s, foe, 1, "through the opponent's turn (it does not expire in player 0's Sub-Phase 4c)")
+	s.WantPower(foe, 1, "through the opponent's turn (it does not expire in player 0's Sub-Phase 4c)")
 	s.EndTurn()
-	WantPower(t, s, foe, 4, "after the opponent's turn ended (expires in its Sub-Phase 4c)")
+	s.WantPower(foe, 4, "after the opponent's turn ended (expires in its Sub-Phase 4c)")
 	s.EndTurn()
-	WantPower(t, s, foe, 4, "after player 0's following turn ended")
+	s.WantPower(foe, 4, "after player 0's following turn ended")
 }
 
 func TestCard_Blindside_ReducedPowerInOpponentsAttack(t *testing.T) {
@@ -53,11 +53,11 @@ func TestCard_Blindside_ClampsAtZero(t *testing.T) {
 	s := NewScene(t)
 	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 2, 9, ability.Keywords{}))
 	s.Do(EnactAction(blindside(s)))
-	WantPower(t, s, foe, 0, "printed 2 -3 is clamped at 0 (FR-LAY-001 Layer 6), not negative")
+	s.WantPower(foe, 0, "printed 2 -3 is clamped at 0 (FR-LAY-001 Layer 6), not negative")
 	s.EndTurn()
-	WantPower(t, s, foe, 0, "through the opponent's turn")
+	s.WantPower(foe, 0, "through the opponent's turn")
 	s.EndTurn()
-	WantPower(t, s, foe, 2, "after the opponent's turn ended")
+	s.WantPower(foe, 2, "after the opponent's turn ended")
 }
 
 func TestCard_Blindside_AlliedUnitIsNotATarget(t *testing.T) {
@@ -77,7 +77,7 @@ func TestCard_Blindside_AlliedUnitIsNotATarget(t *testing.T) {
 			}
 		}
 	}
-	WantPower(t, s, foe, 1, "the opposing unit gets -3")
+	s.WantPower(foe, 1, "the opposing unit gets -3")
 	if got := s.G.Power(ally); got != 3 {
 		t.Errorf("the allied unit is unchanged: power %d, want 3 (FR-TGT-001)", got)
 	}

@@ -192,13 +192,13 @@ func TestFR_TRN_003a_KillCountCostPaidAfterTargets(t *testing.T) {
 	s.Do(EnactAction(inst))
 	for _, d := range s.Asked(0) {
 		if d.Kind == DecideTarget {
-			if refs := KcRefs(d); len(refs) != 1 || refs[0] != x.ID {
+			if refs := Refs(d); len(refs) != 1 || refs[0] != x.ID {
 				t.Errorf("the target options are only the unit card already in the pile, not the cost-killed units' cards: got %v, want [%d] (SVY-R2)", refs, x.ID)
 			}
 		}
 	}
 	p := s.G.Players[0]
-	if s.Alive(a) || s.Alive(b) || !InDiscard(p, a.Inst) || !InDiscard(p, b.Inst) {
+	if s.Alive(a) || s.Alive(b) || !InDiscardPile(p, a.Inst) || !InDiscardPile(p, b.Inst) {
 		t.Errorf("both cost-killed units' cards are in their owner's discard pile after the Maneuver resolves (SVY-R53)")
 	}
 	if LastDiscard(p) != inst {
@@ -262,7 +262,7 @@ func TestFR_TRN_003a_ReplacedKillCountCostStaysPaid(t *testing.T) {
 	s.Script(0) // both Scratch Companies are taken without a decision
 	s.Do(EnactAction(inst))
 	for _, sc := range []*Asset{a, b} {
-		if s.Alive(sc) || !InHand(p, sc.Inst) || InDiscard(p, sc.Inst) {
+		if s.Alive(sc) || !InHand(p, sc.Inst) || InDiscardPile(p, sc.Inst) {
 			t.Errorf("each Scratch Company killed to pay the cost is returned to its owner's hand instead (FR-REP-001)")
 		}
 	}

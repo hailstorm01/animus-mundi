@@ -65,7 +65,7 @@ func TestCard_Enclave_DiscardsExhaustsAndRegroupsTwoChosenAlliedUnits(t *testing
 	if !e.Exhausted {
 		t.Errorf("Enclave is Exhausted by its cost (FR-ACT-001)")
 	}
-	if !InDiscard(p, c2) || !InHand(p, c1) {
+	if !InDiscardPile(p, c2) || !InHand(p, c1) {
 		t.Errorf("the chosen card C2 is discarded and C1 stays in hand (FR-TRN-003a)")
 	}
 	if n := len(EffectEvents(s.G, from, EventReady)); n != 2 {
@@ -103,7 +103,7 @@ func TestCard_Enclave_MayBeActivatedWithNoUnitToChoose(t *testing.T) {
 	s.Script(0)
 	from := len(s.G.Log)
 	s.Do(Activate(e, 0))
-	if !InDiscard(p, c) || !e.Exhausted {
+	if !InDiscardPile(p, c) || !e.Exhausted {
 		t.Errorf("the costs are paid: the card is discarded and Enclave is Exhausted (FR-ACT-001)")
 	}
 	if n := len(EffectEvents(s.G, from, EventReady)); n != 0 {

@@ -36,7 +36,7 @@ func TestCard_ReaversRush_DeploysChosenUnitCardForFree(t *testing.T) {
 	if p.Req != 0 || p.Tac != 0 {
 		t.Errorf("only the Maneuver's own T3 is paid, the deploy is free: pool R%d T%d, want R0 T0 (FR-CST-001)", p.Req, p.Tac)
 	}
-	if n := len(RrZoneAsks(s)); n != 0 {
+	if n := len(AskedKind(s, 0, DecideZone)); n != 0 {
 		t.Errorf("a single printed zone is asked of nobody: %d DecideZone (FR-TRN-003a 1)", n)
 	}
 	if !InDiscardPile(p, rush) {
@@ -62,9 +62,9 @@ func TestCard_ReaversRush_OffersOnlyUnitCardsPowerThreeOrLess(t *testing.T) {
 	})
 	s.Asks = map[PlayerID][]Decision{}
 	s.Do(EnactAction(rush))
-	d := PaTargetAsk(t, s)
-	want := PpInstIDs(mine[0], mine[1])
-	if got := PpRefs(d); !slices.Equal(PaSorted(got), PaSorted(want)) {
+	d := TargetAsk(t, s)
+	want := InstIDs(mine[0], mine[1])
+	if got := Refs(d); !slices.Equal(SortedCopy(got), SortedCopy(want)) {
 		t.Errorf("offers exactly the power-3 and power-2 unit cards of its controller's pile: got %v, want %v (FR-TGT-001, FR-ZON-004)", got, want)
 	}
 	p := s.G.Players[0]

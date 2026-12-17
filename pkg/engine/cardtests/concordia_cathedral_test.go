@@ -193,7 +193,7 @@ func cathDamagedAtPlace(t *testing.T, dmg, resistant, preDamage, wantAmount int)
 	if !placed {
 		t.Fatalf("setup: the ability was never placed on the stack")
 	}
-	if s.Alive(cat) || !InDiscard(s.G.Players[0], cat.Inst) {
+	if s.Alive(cat) || !InDiscardPile(s.G.Players[0], cat.Inst) {
 		t.Errorf("the Cathedral is destroyed by the sweep after resolution and is in player 0's discard pile (alive %v) (FR-LAY-002)", s.Alive(cat))
 	}
 	s.WantDamage(foe, preDamage+wantAmount)

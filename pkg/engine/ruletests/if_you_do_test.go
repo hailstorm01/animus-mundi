@@ -43,11 +43,11 @@ func TestFR_TGT_001_UntargetedPickIsMadeOnResolutionFromWhatMatchesThen(t *testi
 	if got := KindsOf(asks); !slices.Equal(got, want) {
 		t.Fatalf("'you may' and the chosen target are asked on placement, the pick later as X resolves: got %v, want %v (SVY-R14)", got, want)
 	}
-	if got := Refs(asks[1]); !slices.Equal(got, Ids(a, b, c)) {
+	if got := SortedCopy(Refs(asks[1])); !slices.Equal(got, SortedCopy(Ids(a, b, c))) {
 		t.Errorf("on placement all three allied units are legal for the chosen target, got %v", got)
 	}
 	pk := asks[2]
-	if got := Refs(pk); !slices.Equal(got, Ids(b, c)) {
+	if got := SortedCopy(Refs(pk)); !slices.Equal(got, SortedCopy(Ids(b, c))) {
 		t.Errorf("the pick offers what matches when X resolves: %v, want %v; A left earlier in the effect (SVY-R3)", got, Ids(b, c))
 	}
 	if pk.Player != 0 || pk.Min != 1 || pk.Max != 1 {
@@ -69,7 +69,7 @@ func TestFR_TGT_001_UntargetedPickIgnoresWard(t *testing.T) {
 	if len(asks) != 1 {
 		t.Fatalf("one pick question, got %d decisions", len(asks))
 	}
-	if got := Refs(asks[0]); !slices.Equal(got, Ids(w, p)) {
+	if got := SortedCopy(Refs(asks[0])); !slices.Equal(got, SortedCopy(Ids(w, p))) {
 		t.Errorf("Ward does not apply to an untargeted selection: options %v, want %v", got, Ids(w, p))
 	}
 	iydWantDead(s, "the Ward unit was picked and killed", w)

@@ -50,9 +50,31 @@ type Scene struct {
 // both decks hold 20 vanilla 1/1 fillers.
 func NewScene(t *testing.T) *Scene {
 	t.Helper()
+	return sceneWith(t, Hq(3, 20), Hq(3, 20))
+}
+
+// HqScene starts a match like NewScene, but with the named real
+// Headquarters cards in seats 0 and 1. It sets state and asserts nothing.
+func HqScene(t *testing.T, hq0, hq1 string) *Scene {
+	t.Helper()
+	var hqs [2]*engine.Card
+	for i, name := range []string{hq0, hq1} {
+		c, err := RealCard(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		hqs[i] = c
+	}
+	return sceneWith(t, hqs[0], hqs[1])
+}
+
+// sceneWith starts the match of NewScene and HqScene with the given
+// Headquarters cards in seats 0 and 1.
+func sceneWith(t *testing.T, hq0, hq1 *engine.Card) *Scene {
+	t.Helper()
 	g, err := engine.NewGame(engine.Config{
 		Seed:      1,
-		Decks:     [2]engine.DeckList{{HQ: Hq(3, 20), Main: Filler(20)}, {HQ: Hq(3, 20), Main: Filler(20)}},
+		Decks:     [2]engine.DeckList{{HQ: hq0, Main: Filler(20)}, {HQ: hq1, Main: Filler(20)}},
 		PlayFirst: func(decider engine.PlayerID) bool { return decider == 0 },
 	})
 	if err != nil {
@@ -269,7 +291,7 @@ func RrGuerrillas(t *testing.T, rush, guerrillas string, ans engine.Answer) (*Sc
 	foe := s.Put(1, engine.ZoneMainTheater, Unit("Foe", 1, 9, ability.Keywords{}))
 	s.Script(0, ans)
 	s.Do(EnactAction(r))
-	if n := len(s.Asked(0)); n != 1 || len(RrZoneAsks(s)) != 1 {
+	if n := len(s.Asked(0)); n != 1 || len(AskedKind(s, 0, engine.DecideZone)) != 1 {
 		t.Fatalf("the one decision player 0 is asked is a DecideZone: %v (FR-TRN-003a 1)", KindsOf(s.Asked(0)))
 	}
 	return s, g, foe
@@ -284,29 +306,6 @@ func DeployPath(s *Scene, name string, req int) *engine.Card {
 	s.G.Players[0].Req = req
 	s.Do(engine.Action{Kind: engine.ActDeploy, Player: 0, Card: inst.ID, Zone: engine.ZoneReserves})
 	return c
-}
-
-// HqScene starts a match like NewScene, but with the named real
-// Headquarters cards in seats 0 and 1. It sets state and asserts nothing.
-func HqScene(t *testing.T, hq0, hq1 string) *Scene {
-	t.Helper()
-	var hqs [2]*engine.Card
-	for i, name := range []string{hq0, hq1} {
-		c, err := RealCard(name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		hqs[i] = c
-	}
-	g, err := engine.NewGame(engine.Config{
-		Seed:      1,
-		Decks:     [2]engine.DeckList{{HQ: hqs[0], Main: Filler(20)}, {HQ: hqs[1], Main: Filler(20)}},
-		PlayFirst: func(decider engine.PlayerID) bool { return decider == 0 },
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return &Scene{T: t, G: g, Fx: g.Fixture(access.Key{})}
 }
 
 // WantSettled fails unless the stack is empty and the invariants hold.

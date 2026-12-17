@@ -20,27 +20,27 @@ func TestFR_LAY_003_OpponentTurnPowerLastsThroughOpponentsTurn(t *testing.T) {
 	s := NewScene(t)
 	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 4, 9, ability.Keywords{}))
 	EnactOn(s, ability.AllegianceOpposing, PowerFor(-3, ability.UntilEndOfOpponentTurn))
-	WantPower(t, s, foe, 1, "right after the Maneuver")
+	s.WantPower(foe, 1, "right after the Maneuver")
 	s.EndTurn()
 	if s.G.Active != 1 || s.G.Phase != PhaseMain {
 		t.Fatalf("precondition: player 1's Main Phase, got active %d phase %v", s.G.Active, s.G.Phase)
 	}
-	WantPower(t, s, foe, 1, "through the opponent's turn (it did not expire in player 0's Sub-Phase 4c)")
+	s.WantPower(foe, 1, "through the opponent's turn (it did not expire in player 0's Sub-Phase 4c)")
 	s.EndTurn()
-	WantPower(t, s, foe, 4, "after the opponent's turn ended (expires in its Sub-Phase 4c)")
+	s.WantPower(foe, 4, "after the opponent's turn ended (expires in its Sub-Phase 4c)")
 	s.EndTurn()
-	WantPower(t, s, foe, 4, "after player 0's next turn ended")
+	s.WantPower(foe, 4, "after player 0's next turn ended")
 }
 
 func TestFR_LAY_003_OpponentTurnPowerOnAnAlliedUnit(t *testing.T) {
 	s := NewScene(t)
 	ally := s.Put(0, ZoneMainTheater, Unit("Ally", 1, 9, ability.Keywords{}))
 	EnactOn(s, ability.AllegianceAllied, PowerFor(2, ability.UntilEndOfOpponentTurn))
-	WantPower(t, s, ally, 3, "right after the Maneuver")
+	s.WantPower(ally, 3, "right after the Maneuver")
 	s.EndTurn()
-	WantPower(t, s, ally, 3, "through player 1's turn")
+	s.WantPower(ally, 3, "through player 1's turn")
 	s.EndTurn()
-	WantPower(t, s, ally, 1, "after player 1's turn ended")
+	s.WantPower(ally, 1, "after player 1's turn ended")
 }
 
 func TestFR_LAY_003_OpponentTurnIsTheAbilityControllersOpponent(t *testing.T) {
@@ -50,11 +50,11 @@ func TestFR_LAY_003_OpponentTurnIsTheAbilityControllersOpponent(t *testing.T) {
 	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 3, 9, ability.Keywords{}))
 	EnactOn(s, ability.AllegianceOpposing, PowerFor(2, ability.UntilEndOfOpponentTurn))
 	s.EndTurn() // player 0's turn ends: not the end of the ability controller's opponent's turn
-	WantPower(t, s, foe, 5, "after the ability controller's own turn ended")
+	s.WantPower(foe, 5, "after the ability controller's own turn ended")
 	s.EndTurn() // player 1's turn ends
-	WantPower(t, s, foe, 3, "after the ability controller's opponent's turn ended")
+	s.WantPower(foe, 3, "after the ability controller's opponent's turn ended")
 	s.EndTurn()
-	WantPower(t, s, foe, 3, "after player 0's next turn ended")
+	s.WantPower(foe, 3, "after player 0's next turn ended")
 }
 
 func TestFR_TRN_001_OpponentTurnModifierMadeOffTurnExpiresThatTurn(t *testing.T) {
@@ -71,9 +71,9 @@ func TestFR_TRN_001_OpponentTurnModifierMadeOffTurnExpiresThatTurn(t *testing.T)
 	if s.G.Active != 1 || s.G.Phase != PhaseMain {
 		t.Fatalf("precondition: player 1's Main Phase, got active %d phase %v", s.G.Active, s.G.Phase)
 	}
-	WantPower(t, s, foe, 3, "during player 1's Main Phase, after the trigger resolved at their turn start")
+	s.WantPower(foe, 3, "during player 1's Main Phase, after the trigger resolved at their turn start")
 	s.EndTurn()
-	WantPower(t, s, foe, 3, "in player 0's turn: the first modifier expired in player 1's 4c, the second was just made, not -2")
+	s.WantPower(foe, 3, "in player 0's turn: the first modifier expired in player 1's 4c, the second was just made, not -2")
 	if n := len(foe.Modifiers); n != 1 {
 		t.Errorf("the enemy unit has %d modifiers, want exactly 1 (FR-TRN-001 4c)", n)
 	}
@@ -106,12 +106,12 @@ func TestFR_LAY_003_UntilEndOfTurnUnchanged(t *testing.T) {
 	ally := s.Put(0, ZoneMainTheater, Unit("Ally", 1, 9, ability.Keywords{}))
 	EnactOn(s, ability.AllegianceAllied, ability.Step{Op: ability.OpModifyStat, Amount: ability.Value{N: 2}, Subject: ability.SubjectTarget, Target: 0})
 	EnactOn(s, ability.AllegianceAllied, ability.Step{Op: ability.OpGrantKeyword, Subject: ability.SubjectTarget, Target: 0, Keywords: ability.Keywords{Stalwart: true}})
-	WantPower(t, s, ally, 3, "during the turn it was made")
+	s.WantPower(ally, 3, "during the turn it was made")
 	if !s.G.Keywords(ally).Stalwart {
 		t.Errorf("Stalwart is granted during the turn it was made")
 	}
 	s.EndTurn()
-	WantPower(t, s, ally, 1, "after the turn it was made in ended (no Until: until end of turn)")
+	s.WantPower(ally, 1, "after the turn it was made in ended (no Until: until end of turn)")
 	if s.G.Keywords(ally).Stalwart {
 		t.Errorf("a grant with no Until expires at the end of the turn it was made in (FR-TRN-001 4c)")
 	}
@@ -122,11 +122,11 @@ func TestFR_LAY_003_MixedDurationsExpireSeparately(t *testing.T) {
 	ally := s.Put(0, ZoneMainTheater, Unit("Ally", 1, 9, ability.Keywords{}))
 	EnactOn(s, ability.AllegianceAllied, PowerFor(1, ability.UntilEndOfTurn))
 	EnactOn(s, ability.AllegianceAllied, PowerFor(2, ability.UntilEndOfOpponentTurn))
-	WantPower(t, s, ally, 4, "right after both Maneuvers")
+	s.WantPower(ally, 4, "right after both Maneuvers")
 	s.EndTurn()
-	WantPower(t, s, ally, 3, "after player 0's turn ended: only the until-end-of-turn +1 is gone")
+	s.WantPower(ally, 3, "after player 0's turn ended: only the until-end-of-turn +1 is gone")
 	s.EndTurn()
-	WantPower(t, s, ally, 1, "after player 1's turn ended")
+	s.WantPower(ally, 1, "after player 1's turn ended")
 }
 
 func TestFR_LAY_003_OpponentTurnModifierLeavesWithTheAsset(t *testing.T) {
@@ -154,7 +154,7 @@ func TestFR_LAY_003_OpponentTurnModifierLeavesWithTheAsset(t *testing.T) {
 	if back == nil {
 		t.Fatalf("precondition: the card redeployed")
 	}
-	WantPower(t, s, back, 4, "the redeployed unit has printed power: leaving the battlefield cleared the modifier (FR-ZON-004)")
+	s.WantPower(back, 4, "the redeployed unit has printed power: leaving the battlefield cleared the modifier (FR-ZON-004)")
 	if len(back.Modifiers) != 0 {
 		t.Errorf("the redeployed unit has no modifiers, got %+v (FR-ZON-004)", back.Modifiers)
 	}

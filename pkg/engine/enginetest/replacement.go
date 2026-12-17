@@ -207,13 +207,6 @@ func Unbowed(targets []ability.Target, steps ...ability.Step) ability.Trigger {
 	return ability.Trigger{Hook: ability.HookDamaged, Effect: ability.Effect{Targets: targets, Steps: steps}}
 }
 
-// Bowed is a unit printing the given Unbowed triggers.
-func Bowed(name string, power, health int, kw ability.Keywords, trigs ...ability.Trigger) *engine.Card {
-	c := Unit(name, power, health, kw)
-	c.Ability = &ability.Def{Triggers: trigs}
-	return c
-}
-
 // HealSelf is "this unit heals n". ArmorSelf is "this unit gains n armor".
 func HealSelf(n int) ability.Step {
 	return ability.Step{Op: ability.OpHeal, Amount: ability.Value{N: n}, Subject: ability.SubjectSelf}
@@ -235,5 +228,14 @@ func (s *Scene) WantScratches(p engine.PlayerID, want int, why string) {
 	s.T.Helper()
 	if got := FaceDownCount(s.G.Players[p]); got != want {
 		s.T.Errorf("player %d Scratch Companies = %d, want %d: %s", p, got, want, why)
+	}
+}
+
+// WantNoReplace fails if the log holds a replace event: the damage target was
+// outside the replacement's filter.
+func (s *Scene) WantNoReplace() {
+	s.T.Helper()
+	if n := len(EventsOfKind(s.G.Log, engine.EventReplace)); n != 0 {
+		s.T.Errorf("the damage target is outside the filter, so no replace event; got %d (FR-REP-004 Stage 1)", n)
 	}
 }

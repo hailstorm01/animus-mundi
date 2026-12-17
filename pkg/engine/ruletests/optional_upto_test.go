@@ -350,7 +350,7 @@ func TestFR_KWD_002h_UpToOptionsExcludeOpposingWardAssets(t *testing.T) {
 	a.S.ScriptPlan(0, nil, nil, Pick(a.E1, a.E2))
 	a.Attack()
 	d := a.S.Asked(0)[0]
-	if want := Ids(a.Dummy, a.E1, a.E2); !reflect.DeepEqual(Refs(d), want) {
+	if want := SortedCopy(Ids(a.Dummy, a.E1, a.E2)); !reflect.DeepEqual(SortedCopy(Refs(d)), want) {
 		t.Errorf("an opposing Ward unit is not an option of an 'up to' clause: options %v, want %v (FR-KWD-002h)", Refs(d), want)
 	}
 	if d.Max != 2 {
@@ -410,11 +410,11 @@ func TestFR_TGT_001_OtherExcludesTheSourceFromChosenOptionsAndOnlyThat(t *testin
 		if len(asked) != 1 {
 			t.Fatalf("%s: one target question: %d", tc.name, len(asked))
 		}
-		want := Ids(a.Hero, a.Dummy, a.E1, a.E2, a.A1, a.Hq(0), a.Hq(1))
+		want := SortedCopy(Ids(a.Hero, a.Dummy, a.E1, a.E2, a.A1, a.Hq(0), a.Hq(1)))
 		if tc.other {
-			want = Ids(a.Dummy, a.E1, a.E2, a.A1, a.Hq(0), a.Hq(1))
+			want = SortedCopy(Ids(a.Dummy, a.E1, a.E2, a.A1, a.Hq(0), a.Hq(1)))
 		}
-		if got := Refs(asked[0]); !reflect.DeepEqual(got, want) {
+		if got := SortedCopy(Refs(asked[0])); !reflect.DeepEqual(got, want) {
 			t.Errorf("%s: options = %v, want %v ('other' removes the source and nothing else; without it the source is an option, FR-TGT-001)", tc.name, got, want)
 		}
 	}
@@ -471,8 +471,8 @@ func TestFR_TGT_002_CompositeYesWithTwoAssetsDealsPowerToEach(t *testing.T) {
 	if d := asked[1]; d.Min != 0 || d.Max != 2 {
 		t.Errorf("up to 2 of the 6 other assets: Min 0, Max 2, got Min %d, Max %d", d.Min, d.Max)
 	}
-	wantOpts := Ids(a.Hq(0), a.Hq(1), a.Dummy, a.E1, a.E2, a.A1)
-	if got := Refs(asked[1]); !reflect.DeepEqual(got, wantOpts) {
+	wantOpts := SortedCopy(Ids(a.Hq(0), a.Hq(1), a.Dummy, a.E1, a.E2, a.A1))
+	if got := SortedCopy(Refs(asked[1])); !reflect.DeepEqual(got, wantOpts) {
 		t.Errorf("options = %v, want %v: both Headquarters are legal (any asset), Hero itself is not", got, wantOpts)
 	}
 	WantDealt(t, a.S.G, a.Hq(0), 1, 4, "Hero's own Headquarters took damage equal to Hero's power")

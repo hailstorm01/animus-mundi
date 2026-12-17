@@ -4,6 +4,7 @@ import (
 	. "animus-mundi/pkg/engine"
 	"animus-mundi/pkg/engine/ability"
 	. "animus-mundi/pkg/engine/enginetest"
+	"slices"
 	"testing"
 )
 
@@ -53,7 +54,7 @@ func TestCard_EerieRemnant_ImprovisedOrdersDiscardDeploysItExhausted(t *testing.
 	if len(p.Hand) != 3 || p.Hand[0] != deck[0] || p.Hand[1] != deck[1] || p.Hand[2] != deck[2] {
 		t.Errorf("the three drawn cards are in hand, got %d cards", len(p.Hand))
 	}
-	if !InZone(p.Discard, orders) {
+	if !slices.Contains(p.Discard, orders) {
 		t.Errorf("Improvised Orders is in the discard pile (FR-MNV-001)")
 	}
 	if len(s.G.Stack) != 0 {
@@ -135,7 +136,7 @@ func TestCard_EerieRemnant_DeclinedStaysInThePile(t *testing.T) {
 	if OnField(s.G, rem) != nil {
 		t.Errorf("a declined trigger deploys nothing: Remnant is not an asset (FR-MOD-001 sec. 7)")
 	}
-	if !InZone(s.G.Players[0].Discard, rem) {
+	if !slices.Contains(s.G.Players[0].Discard, rem) {
 		t.Errorf("Remnant stays in player 0's discard pile (FR-ZON-004)")
 	}
 }
@@ -149,7 +150,7 @@ func TestCard_EerieRemnant_TimeoutStaysInThePile(t *testing.T) {
 	if OnField(s.G, rem) != nil {
 		t.Errorf("an optional trigger that times out is declined: Remnant is not an asset (FR-MOD-001 sec. 6, SVY-R9)")
 	}
-	if !InZone(s.G.Players[0].Discard, rem) {
+	if !slices.Contains(s.G.Players[0].Discard, rem) {
 		t.Errorf("Remnant stays in player 0's discard pile (FR-ZON-004)")
 	}
 }
@@ -169,7 +170,7 @@ func TestCard_EerieRemnant_KilledOnTheBattlefieldFiresNothing(t *testing.T) {
 	if n := len(AskedKind(s, 0, DecideOptional)) + len(AskedKind(s, 1, DecideOptional)); n != 0 {
 		t.Errorf("a card put into the discard pile from the battlefield, not the hand, fires no trigger: %d optional questions (FR-ZON-004)", n)
 	}
-	if !InZone(s.G.Players[0].Discard, inst) {
+	if !slices.Contains(s.G.Players[0].Discard, inst) {
 		t.Errorf("the killed Remnant is in player 0's discard pile (FR-ZON-004)")
 	}
 	if OnField(s.G, inst) != nil {

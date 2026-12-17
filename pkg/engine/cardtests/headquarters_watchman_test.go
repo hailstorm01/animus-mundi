@@ -51,7 +51,7 @@ func TestCard_EternalWatchman_KillingAUnitReturnsTheChosenUnitCardToHand(t *test
 	if len(asks) != 1 || asks[0].Kind != DecideTarget {
 		t.Fatalf("the controller is asked one Target decision, got %+v", asks)
 	}
-	if got, want := PpRefs(asks[0]), PpInstIDs(cards...); !slices.Equal(got, want) {
+	if got, want := Refs(asks[0]), InstIDs(cards...); !slices.Equal(got, want) {
 		t.Errorf("both unit cards in the pile are offered: got %v, want %v", got, want)
 	}
 	if places != 1 || atPlace != 1 {
@@ -101,7 +101,7 @@ func TestCard_EternalWatchman_OnlyYourUnitCardsAreOffered(t *testing.T) {
 	if len(asks) != 1 {
 		t.Fatalf("one Target decision, got %d", len(asks))
 	}
-	if got, want := PpRefs(asks[0]), PpInstIDs(mine[0], mine[2]); !slices.Equal(got, want) {
+	if got, want := Refs(asks[0]), InstIDs(mine[0], mine[2]); !slices.Equal(got, want) {
 		t.Errorf("only unit cards in your own pile are offered, not a structure card, the opponent's card or the killed Victim: got %v, want %v", got, want)
 	}
 	if !InDiscardPile(s.G.Players[1], theirs[0]) || !InDiscardPile(s.G.Players[1], victim) {
