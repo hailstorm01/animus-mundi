@@ -5,7 +5,7 @@
 - **Design note:** [`docs/architecture/m3-full-catalog.md`](../../../docs/architecture/m3-full-catalog.md) (written 2026-11-23), on top of the [M2 design note](../../../docs/architecture/m2-ability-model.md). Tasks follow its Deliverables order.
 - **Scope:** every card in `data/cards/` without a `needsRework` flag: the 67 cards outside the Animus and Path set that don't execute yet, including the *Rift* and *Encampment* Headquarters, deck cards first (Concordia and Soulless starter decks in `data/decks/`).
 - **Last directive:** `#224` (applied directives live in [`archive/directives/directive_archive.md`](archive/directives/directive_archive.md); numbers continue from M2. Number new rows with `go tool task next-directive`)
-- **Last task:** `T-0375` (done tasks and their files live in [`archive/tasks/`](archive/tasks/task_archive.md); ids continue from M2)
+- **Last task:** `T-0376` (done tasks and their files live in [`archive/tasks/`](archive/tasks/task_archive.md); ids continue from M2)
 
 Task files are the source of truth. This board is an index of active and waiting work.
 
@@ -41,4 +41,5 @@ Active and queued tasks only. When a task reaches `done`, the lead moves its fil
 
 | id | title | status |
 | :--- | :--- | :--- |
+| [T-0376](T-0376-one-name-per-helper.md) | One name for each harness helper written twice (#220, harness, sonnet) | ready |
 | [T-0360](T-0360-play-partition-hint.md) | cardtown play says what a partition answer is (harness, flash) | queued |
