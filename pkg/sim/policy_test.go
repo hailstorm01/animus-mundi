@@ -9,6 +9,7 @@ import (
 
 	"animus-mundi/pkg/engine"
 	"animus-mundi/pkg/engine/ability"
+	"animus-mundi/pkg/engine/enginetest"
 )
 
 // Tests for T-0022: ProgressPolicy and SimOptions.Policy. Each
@@ -51,35 +52,35 @@ func TestProgress_Case1_LegalOnly(t *testing.T) {
 func TestProgress_Case2_Preferences(t *testing.T) {
 	for seed := uint64(1); seed <= 8; seed++ {
 		// An affordable card and a readied asset: Deploy.
-		s := newScene(t)
-		s.g.Players[0].Hand = nil
-		s.give(0, unit("Free", 1, 1, ability.Keywords{}))
-		s.put(0, engine.ZoneReserves, unit("Worker", 1, 1, ability.Keywords{}))
-		if got := ProgressPolicy(seed)(s.g, s.g.LegalActions()); got.Kind != engine.ActDeploy {
+		s := enginetest.NewScene(t)
+		s.G.Players[0].Hand = nil
+		s.Give(0, enginetest.Unit("Free", 1, 1, ability.Keywords{}))
+		s.Put(0, engine.ZoneReserves, enginetest.Unit("Worker", 1, 1, ability.Keywords{}))
+		if got := ProgressPolicy(seed)(s.G, s.G.LegalActions()); got.Kind != engine.ActDeploy {
 			t.Errorf("seed %d: affordable card in hand, got %s, want Deploy", seed, got.Kind)
 		}
 
 		// Nothing affordable, a 2R card in hand, pool 0: Generate Requisition.
-		s = newScene(t)
-		s.g.Players[0].Hand = nil
-		costly := unit("Costly", 1, 1, ability.Keywords{})
+		s = enginetest.NewScene(t)
+		s.G.Players[0].Hand = nil
+		costly := enginetest.Unit("Costly", 1, 1, ability.Keywords{})
 		costly.ReqCost = 2
-		s.give(0, costly)
-		s.g.Players[0].Req, s.g.Players[0].Tac = 0, 0
-		s.put(0, engine.ZoneReserves, unit("Worker", 1, 1, ability.Keywords{}))
-		got := ProgressPolicy(seed)(s.g, s.g.LegalActions())
+		s.Give(0, costly)
+		s.G.Players[0].Req, s.G.Players[0].Tac = 0, 0
+		s.Put(0, engine.ZoneReserves, enginetest.Unit("Worker", 1, 1, ability.Keywords{}))
+		got := ProgressPolicy(seed)(s.G, s.G.LegalActions())
 		if got.Kind != engine.ActGenerate || got.Resource != engine.Requisition {
 			t.Errorf("seed %d: short on engine.Requisition, got %+v, want Generate Requisition", seed, got)
 		}
 
 		// Empty hand, every asset exhausted: EndTurn.
-		s = newScene(t)
-		s.g.Players[0].Hand = nil
-		s.g.Players[0].Req, s.g.Players[0].Tac = 0, 0
-		for _, a := range s.g.Assets() {
+		s = enginetest.NewScene(t)
+		s.G.Players[0].Hand = nil
+		s.G.Players[0].Req, s.G.Players[0].Tac = 0, 0
+		for _, a := range s.G.Assets() {
 			a.Exhausted = true
 		}
-		if got := ProgressPolicy(seed)(s.g, s.g.LegalActions()); got.Kind != engine.ActEndTurn {
+		if got := ProgressPolicy(seed)(s.G, s.G.LegalActions()); got.Kind != engine.ActEndTurn {
 			t.Errorf("seed %d: nothing to do, got %s, want EndTurn", seed, got.Kind)
 		}
 	}
@@ -97,24 +98,24 @@ func TestProgress_Case6_EnactsManeuvers(t *testing.T) {
 	deployed, enacted := 0, 0
 	for seed := uint64(1); seed <= 16; seed++ {
 		// Case 1: only an affordable Maneuver in hand: Enact it.
-		s := newScene(t)
-		s.g.Players[0].Hand = nil
-		m := s.give(0, drawManeuver("Study", 0, 0))
-		s.put(0, engine.ZoneReserves, unit("Worker", 1, 1, ability.Keywords{}))
+		s := enginetest.NewScene(t)
+		s.G.Players[0].Hand = nil
+		m := s.Give(0, drawManeuver("Study", 0, 0))
+		s.Put(0, engine.ZoneReserves, enginetest.Unit("Worker", 1, 1, ability.Keywords{}))
 		if seed <= 8 {
-			got := ProgressPolicy(seed)(s.g, s.g.LegalActions())
+			got := ProgressPolicy(seed)(s.G, s.G.LegalActions())
 			if got.Kind != engine.ActEnact || got.Card != m.ID {
 				t.Errorf("seed %d: affordable Maneuver, got %+v, want Enact of it", seed, got)
 			}
 		}
 
 		// Case 2: a unit and a Maneuver: both kinds are offered, nothing else.
-		s = newScene(t)
-		s.g.Players[0].Hand = nil
-		s.give(0, unit("Free", 1, 1, ability.Keywords{}))
-		s.give(0, drawManeuver("Study", 0, 0))
-		s.put(0, engine.ZoneReserves, unit("Worker", 1, 1, ability.Keywords{}))
-		got := ProgressPolicy(seed)(s.g, s.g.LegalActions())
+		s = enginetest.NewScene(t)
+		s.G.Players[0].Hand = nil
+		s.Give(0, enginetest.Unit("Free", 1, 1, ability.Keywords{}))
+		s.Give(0, drawManeuver("Study", 0, 0))
+		s.Put(0, engine.ZoneReserves, enginetest.Unit("Worker", 1, 1, ability.Keywords{}))
+		got := ProgressPolicy(seed)(s.G, s.G.LegalActions())
 		switch got.Kind {
 		case engine.ActDeploy:
 			deployed++
@@ -127,19 +128,19 @@ func TestProgress_Case6_EnactsManeuvers(t *testing.T) {
 		// Case 3: a 2 Tactics Maneuver, pool 0/0: Generate Tactics. An
 		// unsupported one closes nothing.
 		if seed <= 8 {
-			s = newScene(t)
-			s.g.Players[0].Hand = nil
-			s.give(0, drawManeuver("Costly", 0, 2))
-			s.g.Players[0].Req, s.g.Players[0].Tac = 0, 0
-			worker := unit("Worker", 1, 1, ability.Keywords{})
+			s = enginetest.NewScene(t)
+			s.G.Players[0].Hand = nil
+			s.Give(0, drawManeuver("Costly", 0, 2))
+			s.G.Players[0].Req, s.G.Players[0].Tac = 0, 0
+			worker := enginetest.Unit("Worker", 1, 1, ability.Keywords{})
 			worker.TacYield = 1
-			s.put(0, engine.ZoneReserves, worker)
-			got = ProgressPolicy(seed)(s.g, s.g.LegalActions())
+			s.Put(0, engine.ZoneReserves, worker)
+			got = ProgressPolicy(seed)(s.G, s.G.LegalActions())
 			if got.Kind != engine.ActGenerate || got.Resource != engine.Tactics {
 				t.Errorf("seed %d: short on Tactics for a Maneuver, got %+v, want Generate Tactics", seed, got)
 			}
-			s.g.Players[0].Hand[0].Card = &engine.Card{Name: "Dud", Type: engine.TypeManeuver, TacCost: 2}
-			got = ProgressPolicy(seed)(s.g, s.g.LegalActions())
+			s.G.Players[0].Hand[0].Card = &engine.Card{Name: "Dud", Type: engine.TypeManeuver, TacCost: 2}
+			got = ProgressPolicy(seed)(s.G, s.G.LegalActions())
 			if got.Kind == engine.ActGenerate || got.Kind == engine.ActEnact {
 				t.Errorf("seed %d: unsupported Maneuver closes nothing, got %+v", seed, got)
 			}
@@ -250,31 +251,31 @@ func TestProgress_Case5_TerminatesAndHolds(t *testing.T) {
 
 func TestProgress_ActivationIsAnAct(t *testing.T) {
 	activator := func() *engine.Card {
-		c := unit("Engine", 1, 3, ability.Keywords{})
+		c := enginetest.Unit("Engine", 1, 3, ability.Keywords{})
 		c.Ability = &ability.Def{Activated: []ability.Activated{{
 			Costs:  []ability.Cost{{Kind: ability.CostResources, Req: 1}},
 			Effect: ability.Effect{Steps: []ability.Step{{Op: ability.OpDraw, Amount: ability.Value{N: 1}}}},
 		}}}
 		return c
 	}
-	scene := func(withHand bool) *scene {
-		s := newScene(t)
-		s.g.Players[0].Hand = nil
-		s.put(0, engine.ZoneReserves, activator())
+	scene := func(withHand bool) *enginetest.Scene {
+		s := enginetest.NewScene(t)
+		s.G.Players[0].Hand = nil
+		s.Put(0, engine.ZoneReserves, activator())
 		if withHand {
-			s.give(0, unit("Free", 0, 1, ability.Keywords{}))
+			s.Give(0, enginetest.Unit("Free", 0, 1, ability.Keywords{}))
 		}
-		for _, a := range s.g.Assets() {
+		for _, a := range s.G.Assets() {
 			a.Exhausted = true
 		}
-		s.g.Players[0].Req, s.g.Players[0].Tac = 1, 0
+		s.G.Players[0].Req, s.G.Players[0].Tac = 1, 0
 		return s
 	}
 	activations := 0
 	for seed := uint64(1); seed <= 16; seed++ {
 		s := scene(false)
-		legal := s.g.LegalActions()
-		got := ProgressPolicy(seed)(s.g, legal)
+		legal := s.G.LegalActions()
+		got := ProgressPolicy(seed)(s.G, legal)
 		if got.Kind != engine.ActActivate && got.Kind != engine.ActEndTurn {
 			t.Errorf("seed %d: got %s, want Activate or EndTurn", seed, got.Kind)
 		}
@@ -285,7 +286,7 @@ func TestProgress_ActivationIsAnAct(t *testing.T) {
 			t.Errorf("seed %d: %+v is not in LegalActions", seed, got)
 		}
 		s = scene(true)
-		if got := ProgressPolicy(seed)(s.g, s.g.LegalActions()); got.Kind != engine.ActDeploy {
+		if got := ProgressPolicy(seed)(s.G, s.G.LegalActions()); got.Kind != engine.ActDeploy {
 			t.Errorf("seed %d: a play from hand comes first, got %s", seed, got.Kind)
 		}
 	}
@@ -298,24 +299,24 @@ func TestProgress_ActivationIsAnAct(t *testing.T) {
 
 // costlyUnit is a vanilla unit costing req Requisition.
 func costlyUnit(req int) *engine.Card {
-	c := unit("Costly", 1, 1, ability.Keywords{})
+	c := enginetest.Unit("Costly", 1, 1, ability.Keywords{})
 	c.ReqCost = req
 	return c
 }
 
 // emptyPool clears player 0's hand and pool, and exhausts its Headquarters unless
 // keepHQ.
-func emptyPool(s *scene, keepHQ bool) {
-	s.g.Players[0].Hand = nil
-	s.g.Players[0].Req, s.g.Players[0].Tac = 0, 0
+func emptyPool(s *enginetest.Scene, keepHQ bool) {
+	s.G.Players[0].Hand = nil
+	s.G.Players[0].Req, s.G.Players[0].Tac = 0, 0
 	if !keepHQ {
-		s.g.Players[0].HQ.Exhausted = true
+		s.G.Players[0].HQ.Exhausted = true
 	}
 }
 
 // activator is a unit with the activated ability "req R, tac T, exhaust: draw 1".
 func activator(req, tac int) *engine.Card {
-	c := unit("Engine", 1, 3, ability.Keywords{})
+	c := enginetest.Unit("Engine", 1, 3, ability.Keywords{})
 	c.Ability = &ability.Def{Activated: []ability.Activated{{
 		Costs: []ability.Cost{
 			{Kind: ability.CostResources, Req: req, Tac: tac},
@@ -332,13 +333,13 @@ func activator(req, tac int) *engine.Card {
 func TestProgress_UnreachableCardTapsNothing(t *testing.T) {
 	acted := 0
 	for seed := uint64(1); seed <= 32; seed++ {
-		s := newScene(t)
+		s := enginetest.NewScene(t)
 		emptyPool(s, true)
-		s.give(0, costlyUnit(3))
-		s.put(0, engine.ZoneReserves, unit("Worker", 1, 1, ability.Keywords{}))
-		s.put(0, engine.ZoneMainTheater, unit("Fighter", 1, 1, ability.Keywords{}))
+		s.Give(0, costlyUnit(3))
+		s.Put(0, engine.ZoneReserves, enginetest.Unit("Worker", 1, 1, ability.Keywords{}))
+		s.Put(0, engine.ZoneMainTheater, enginetest.Unit("Fighter", 1, 1, ability.Keywords{}))
 		// The Fighter yields Tactics only in the Main Theater, so it adds no reach.
-		got := ProgressPolicy(seed)(s.g, s.g.LegalActions())
+		got := ProgressPolicy(seed)(s.G, s.G.LegalActions())
 		switch got.Kind {
 		case engine.ActGenerate, engine.ActConvert:
 			t.Errorf("seed %d: 3R is out of reach, got %+v", seed, got)
@@ -357,15 +358,15 @@ func TestProgress_UnreachableCardTapsNothing(t *testing.T) {
 // for the 1R.
 func TestProgress_ReachRespectsTheZoneLimit(t *testing.T) {
 	for seed := uint64(1); seed <= 16; seed++ {
-		s := newScene(t)
+		s := enginetest.NewScene(t)
 		emptyPool(s, false)
-		s.give(0, drawManeuver("Costly", 1, 2))
+		s.Give(0, drawManeuver("Costly", 1, 2))
 		for range 2 {
-			worker := unit("Worker", 1, 1, ability.Keywords{})
+			worker := enginetest.Unit("Worker", 1, 1, ability.Keywords{})
 			worker.TacYield = 2
-			s.put(0, engine.ZoneReserves, worker)
+			s.Put(0, engine.ZoneReserves, worker)
 		}
-		if got := ProgressPolicy(seed)(s.g, s.g.LegalActions()); got.Kind == engine.ActGenerate {
+		if got := ProgressPolicy(seed)(s.G, s.G.LegalActions()); got.Kind == engine.ActGenerate {
 			t.Errorf("seed %d: Tactics is out of reach from Reserves, got %+v", seed, got)
 		}
 	}
@@ -375,18 +376,18 @@ func TestProgress_ReachRespectsTheZoneLimit(t *testing.T) {
 // Tactics (FR-RES-003): two Reserves units fund a 1T Maneuver, tap by tap.
 func TestProgress_ReachCountsConversion(t *testing.T) {
 	for seed := uint64(1); seed <= 8; seed++ {
-		s := newScene(t)
+		s := enginetest.NewScene(t)
 		emptyPool(s, false)
-		s.give(0, drawManeuver("Study", 0, 1))
-		s.put(0, engine.ZoneReserves, unit("Worker", 1, 1, ability.Keywords{}))
-		s.put(0, engine.ZoneReserves, unit("Worker", 1, 1, ability.Keywords{}))
+		s.Give(0, drawManeuver("Study", 0, 1))
+		s.Put(0, engine.ZoneReserves, enginetest.Unit("Worker", 1, 1, ability.Keywords{}))
+		s.Put(0, engine.ZoneReserves, enginetest.Unit("Worker", 1, 1, ability.Keywords{}))
 		policy := ProgressPolicy(seed)
 		for _, want := range []engine.ActionKind{engine.ActGenerate, engine.ActGenerate, engine.ActConvert, engine.ActEnact} {
-			got := policy(s.g, s.g.LegalActions())
+			got := policy(s.G, s.G.LegalActions())
 			if got.Kind != want {
 				t.Fatalf("seed %d: got %+v, want %s", seed, got, want)
 			}
-			if err := s.g.Apply(got); err != nil {
+			if err := s.G.Apply(got); err != nil {
 				t.Fatalf("seed %d: %v", seed, err)
 			}
 		}
@@ -398,17 +399,17 @@ func TestProgress_ReachCountsConversion(t *testing.T) {
 // for Requisition leaves nothing that yields Tactics.
 func TestProgress_NoTapBreaksReach(t *testing.T) {
 	for seed := uint64(1); seed <= 32; seed++ {
-		s := newScene(t)
+		s := enginetest.NewScene(t)
 		emptyPool(s, true)
-		c := unit("Costly", 1, 1, ability.Keywords{})
+		c := enginetest.Unit("Costly", 1, 1, ability.Keywords{})
 		c.ReqCost, c.TacCost = 1, 1
-		s.give(0, c)
-		s.put(0, engine.ZoneReserves, unit("Worker", 1, 1, ability.Keywords{}))
-		got := ProgressPolicy(seed)(s.g, s.g.LegalActions())
+		s.Give(0, c)
+		s.Put(0, engine.ZoneReserves, enginetest.Unit("Worker", 1, 1, ability.Keywords{}))
+		got := ProgressPolicy(seed)(s.G, s.G.LegalActions())
 		if got.Kind != engine.ActGenerate {
 			t.Errorf("seed %d: 1R 1T is reachable, got %s, want Generate", seed, got.Kind)
 		}
-		if got.Asset == s.g.Players[0].HQ.ID && got.Resource == engine.Requisition {
+		if got.Asset == s.G.Players[0].HQ.ID && got.Resource == engine.Requisition {
 			t.Errorf("seed %d: the HQ tapped for Requisition, which puts Tactics out of reach", seed)
 		}
 	}
@@ -420,12 +421,12 @@ func TestProgress_NoTapBreaksReach(t *testing.T) {
 func TestProgress_ActivationBudgetsAndActivates(t *testing.T) {
 	activated := 0
 	for seed := uint64(1); seed <= 32; seed++ {
-		s := newScene(t)
+		s := enginetest.NewScene(t)
 		emptyPool(s, true)
-		engineAsset := s.put(0, engine.ZoneReserves, activator(1, 0))
+		engineAsset := s.Put(0, engine.ZoneReserves, activator(1, 0))
 		policy := ProgressPolicy(seed)
 		for range 8 {
-			got := policy(s.g, s.g.LegalActions())
+			got := policy(s.G, s.G.LegalActions())
 			if got.Kind == engine.ActEndTurn {
 				break
 			}
@@ -438,7 +439,7 @@ func TestProgress_ActivationBudgetsAndActivates(t *testing.T) {
 			if got.Kind == engine.ActActivate {
 				activated++
 			}
-			if err := s.g.Apply(got); err != nil {
+			if err := s.G.Apply(got); err != nil {
 				t.Fatalf("seed %d: %v", seed, err)
 			}
 		}
@@ -454,11 +455,11 @@ func TestProgress_ActivationBudgetsAndActivates(t *testing.T) {
 func TestProgress_ActivationIsNotEager(t *testing.T) {
 	picks := map[engine.ActionKind]int{}
 	for seed := uint64(1); seed <= 64; seed++ {
-		s := newScene(t)
+		s := enginetest.NewScene(t)
 		emptyPool(s, false)
-		s.g.Players[0].Req = 1
-		s.put(0, engine.ZoneReserves, activator(1, 0))
-		picks[ProgressPolicy(seed)(s.g, s.g.LegalActions()).Kind]++
+		s.G.Players[0].Req = 1
+		s.Put(0, engine.ZoneReserves, activator(1, 0))
+		picks[ProgressPolicy(seed)(s.G, s.G.LegalActions()).Kind]++
 	}
 	if picks[engine.ActActivate] == 0 || picks[engine.ActMarch] == 0 {
 		t.Errorf("affordable activation beside a March: picks %v, want both at least once", picks)
@@ -466,10 +467,10 @@ func TestProgress_ActivationIsNotEager(t *testing.T) {
 
 	picks = map[engine.ActionKind]int{}
 	for seed := uint64(1); seed <= 64; seed++ {
-		s := newScene(t)
+		s := enginetest.NewScene(t)
 		emptyPool(s, true)
-		s.put(0, engine.ZoneReserves, activator(1, 0))
-		picks[ProgressPolicy(seed)(s.g, s.g.LegalActions()).Kind]++
+		s.Put(0, engine.ZoneReserves, activator(1, 0))
+		picks[ProgressPolicy(seed)(s.G, s.G.LegalActions()).Kind]++
 	}
 	if picks[engine.ActGenerate] == 0 || picks[engine.ActMarch] == 0 {
 		t.Errorf("reachable activation beside a March: picks %v, want both at least once", picks)
@@ -481,36 +482,38 @@ func TestProgress_ActivationIsNotEager(t *testing.T) {
 // still marches sometimes, so a card it may never afford doesn't pin it there.
 // Anything else marches freely.
 func TestProgress_SavingHoldsMarchesOutOfReserves(t *testing.T) {
-	marches := func(build func(s *scene)) int {
+	marches := func(build func(s *enginetest.Scene)) int {
 		n := 0
 		for seed := uint64(1); seed <= 64; seed++ {
-			s := newScene(t)
+			s := enginetest.NewScene(t)
 			emptyPool(s, false)
 			build(s)
-			if ProgressPolicy(seed)(s.g, s.g.LegalActions()).Kind == engine.ActMarch {
+			if ProgressPolicy(seed)(s.G, s.G.LegalActions()).Kind == engine.ActMarch {
 				n++
 			}
 		}
 		return n
 	}
-	worker := func(s *scene) { s.put(0, engine.ZoneReserves, unit("Worker", 1, 1, ability.Keywords{})) }
+	worker := func(s *enginetest.Scene) {
+		s.Put(0, engine.ZoneReserves, enginetest.Unit("Worker", 1, 1, ability.Keywords{}))
+	}
 
-	if n := marches(func(s *scene) { s.give(0, costlyUnit(9)); worker(s) }); n == 0 || n > 32 {
+	if n := marches(func(s *enginetest.Scene) { s.Give(0, costlyUnit(9)); worker(s) }); n == 0 || n > 32 {
 		t.Errorf("saving: %d of 64 marches, want some and at most half", n)
 	}
 	if n := marches(worker); n <= 32 {
 		t.Errorf("empty hand: %d of 64 marches, want more than half", n)
 	}
-	noYield := func(s *scene) {
-		s.give(0, costlyUnit(9))
-		w := unit("Worker", 1, 1, ability.Keywords{})
+	noYield := func(s *enginetest.Scene) {
+		s.Give(0, costlyUnit(9))
+		w := enginetest.Unit("Worker", 1, 1, ability.Keywords{})
 		w.ReqYield = 0
-		s.put(0, engine.ZoneReserves, w)
+		s.Put(0, engine.ZoneReserves, w)
 	}
 	if n := marches(noYield); n <= 32 {
 		t.Errorf("a unit with no Requisition to save: %d of 64 marches, want more than half", n)
 	}
-	tacShort := func(s *scene) { s.give(0, drawManeuver("Costly", 0, 9)); worker(s) }
+	tacShort := func(s *enginetest.Scene) { s.Give(0, drawManeuver("Costly", 0, 9)); worker(s) }
 	if n := marches(tacShort); n <= 32 {
 		t.Errorf("short of Tactics only: %d of 64 marches, want more than half", n)
 	}
@@ -574,30 +577,23 @@ func revenant(costs []ability.Cost) *engine.Card {
 	return c
 }
 
-// inDiscard puts c into player 0's discard pile.
-func inDiscard(s *scene, c *engine.Card) *engine.Instance {
-	inst := &engine.Instance{ID: s.id(), Card: c, Owner: 0}
-	s.g.Players[0].Discard = append(s.g.Players[0].Discard, inst)
-	return inst
-}
-
 // A discard card it may deploy (R1) makes the Readied HQ tap for it, and the
 // deploy follows. A card with no permission, and one whose kill cost has no
 // allied unit to kill, tap nothing.
 func TestProgress_DiscardDeployBudgets(t *testing.T) {
 	for seed := uint64(1); seed <= 16; seed++ {
-		s := newScene(t)
+		s := enginetest.NewScene(t)
 		emptyPool(s, true)
-		inst := inDiscard(s, revenant(nil))
+		inst := s.InDiscard(0, revenant(nil))[0]
 		policy := ProgressPolicy(seed)
-		got := policy(s.g, s.g.LegalActions())
+		got := policy(s.G, s.G.LegalActions())
 		if got.Kind != engine.ActGenerate || got.Resource != engine.Requisition {
 			t.Fatalf("seed %d: R1 from the discard pile is in reach: got %+v, want a Requisition Generate", seed, got)
 		}
-		if err := s.g.Apply(got); err != nil {
+		if err := s.G.Apply(got); err != nil {
 			t.Fatalf("seed %d: %v", seed, err)
 		}
-		got = policy(s.g, s.g.LegalActions())
+		got = policy(s.G, s.G.LegalActions())
 		if got.Kind != engine.ActDeploy || got.Card != inst.ID || got.From != engine.ZoneDiscard {
 			t.Errorf("seed %d: after the Generate, got %+v, want the Deploy of card %d from the discard pile", seed, got, inst.ID)
 		}
@@ -606,10 +602,10 @@ func TestProgress_DiscardDeployBudgets(t *testing.T) {
 		Filter: ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit}}}
 	for _, c := range []*engine.Card{costlyUnit(1), revenant(kill)} {
 		for seed := uint64(1); seed <= 16; seed++ {
-			s := newScene(t)
+			s := enginetest.NewScene(t)
 			emptyPool(s, true)
-			inDiscard(s, c)
-			if got := ProgressPolicy(seed)(s.g, s.g.LegalActions()); got.Kind == engine.ActGenerate {
+			s.InDiscard(0, c)
+			if got := ProgressPolicy(seed)(s.G, s.G.LegalActions()); got.Kind == engine.ActGenerate {
 				t.Errorf("seed %d: %s can't be deployed from the discard pile now: got %+v, want no Generate", seed, c.Name, got)
 			}
 		}
@@ -630,23 +626,23 @@ func TestPolicies_EndATurnOfTwoTempestRunners(t *testing.T) {
 	for name, mk := range policies {
 		readied := false
 		for seed := uint64(1); seed <= 64; seed++ {
-			s := newScene(t)
+			s := enginetest.NewScene(t)
 			emptyPool(s, false)
-			s.put(0, engine.ZoneMainTheater, runner)
-			second := s.put(0, engine.ZoneMainTheater, runner)
+			s.Put(0, engine.ZoneMainTheater, runner)
+			second := s.Put(0, engine.ZoneMainTheater, runner)
 			second.Exhausted = true
 			policy := mk(seed)
 			actions := 0
-			for s.g.Active == 0 && s.g.Turn == 1 && !s.g.Outcome.Over {
+			for s.G.Active == 0 && s.G.Turn == 1 && !s.G.Outcome.Over {
 				if actions++; actions > 1000 {
 					t.Fatalf("%s seed %d: the turn did not end within 1000 actions", name, seed)
 				}
-				if err := s.g.Apply(policy(s.g, s.g.LegalActions())); err != nil {
+				if err := s.G.Apply(policy(s.G, s.G.LegalActions())); err != nil {
 					t.Fatalf("%s seed %d: Apply: %v", name, seed, err)
 				}
 			}
 			n := 0
-			for _, e := range s.g.Log {
+			for _, e := range s.G.Log {
 				if e.Kind == engine.EventReady && e.Turn == 1 {
 					n++
 				}

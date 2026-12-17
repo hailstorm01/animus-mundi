@@ -7,23 +7,24 @@ import (
 	"testing"
 
 	"animus-mundi/pkg/engine"
+	"animus-mundi/pkg/engine/enginetest"
 )
 
 // keywordDeck exercises every M1 keyword.
 func keywordDeck() []*engine.Card {
 	pool := []*engine.Card{
-		unit("Vanilla", 2, 2, ability.Keywords{}),
-		unit("Resister", 1, 3, ability.Keywords{Resistant: 1}),
-		unit("Brittle", 3, 2, ability.Keywords{Resistant: -1}),
-		unit("Stalwart", 1, 2, ability.Keywords{Stalwart: true}),
-		unit("Brawler", 1, 3, ability.Keywords{Aggressive: 2}),
-		unit("Ghost", 2, 1, ability.Keywords{Ethereal: true}),
-		unit("Warded", 2, 2, ability.Keywords{Ward: true}),
-		unit("Sneak", 1, 2, ability.Keywords{Versatile: true}),
-		unit("Bodyguard", 0, 4, ability.Keywords{Guardian: true}),
-		unit("Plated", 2, 1, ability.Keywords{Armor: 2}),
-		unit("Slowpoke", 3, 3, ability.Keywords{DeploysExhausted: true}),
-		structure("Bastion", 0, 6, ability.Keywords{Guardian: true}),
+		enginetest.Unit("Vanilla", 2, 2, ability.Keywords{}),
+		enginetest.Unit("Resister", 1, 3, ability.Keywords{Resistant: 1}),
+		enginetest.Unit("Brittle", 3, 2, ability.Keywords{Resistant: -1}),
+		enginetest.Unit("Stalwart", 1, 2, ability.Keywords{Stalwart: true}),
+		enginetest.Unit("Brawler", 1, 3, ability.Keywords{Aggressive: 2}),
+		enginetest.Unit("Ghost", 2, 1, ability.Keywords{Ethereal: true}),
+		enginetest.Unit("Warded", 2, 2, ability.Keywords{Ward: true}),
+		enginetest.Unit("Sneak", 1, 2, ability.Keywords{Versatile: true}),
+		enginetest.Unit("Bodyguard", 0, 4, ability.Keywords{Guardian: true}),
+		enginetest.Unit("Plated", 2, 1, ability.Keywords{Armor: 2}),
+		enginetest.Unit("Slowpoke", 3, 3, ability.Keywords{DeploysExhausted: true}),
+		enginetest.Structure("Bastion", 0, 6, ability.Keywords{Guardian: true}),
 	}
 	for i, c := range pool {
 		c.ReqCost = i % 3
@@ -42,7 +43,7 @@ func TestRandomPlayoutsTerminateAndHoldInvariants(t *testing.T) {
 		games = 30
 	}
 	for seed := range uint64(games) {
-		decks := [2]engine.DeckList{{HQ: hq(3, 20), Main: keywordDeck()}, {HQ: hq(2, 25), Main: keywordDeck()}}
+		decks := [2]engine.DeckList{{HQ: enginetest.Hq(3, 20), Main: keywordDeck()}, {HQ: enginetest.Hq(2, 25), Main: keywordDeck()}}
 		mon := NewMonitors(decks, int(seed)+1)
 		g, err := engine.NewGame(engine.Config{Seed: seed, Decks: decks, Observer: mon})
 		if err != nil {
@@ -60,7 +61,7 @@ func TestRandomPlayoutsTerminateAndHoldInvariants(t *testing.T) {
 
 func TestPlayoutsAreDeterministicPerSeed(t *testing.T) {
 	run := func() (engine.Outcome, int) {
-		g, _ := engine.NewGame(engine.Config{Seed: 42, Decks: [2]engine.DeckList{{HQ: hq(3, 20), Main: keywordDeck()}, {HQ: hq(3, 20), Main: keywordDeck()}}})
+		g, _ := engine.NewGame(engine.Config{Seed: 42, Decks: [2]engine.DeckList{{HQ: enginetest.Hq(3, 20), Main: keywordDeck()}, {HQ: enginetest.Hq(3, 20), Main: keywordDeck()}}})
 		res, err := Playout(g, [2]Policy{RandomPolicy(1, 0.1), RandomPolicy(2, 0.1)}, 400)
 		if err != nil {
 			t.Fatal(err)

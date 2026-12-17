@@ -5,6 +5,7 @@ import (
 
 	"animus-mundi/pkg/engine"
 	"animus-mundi/pkg/engine/ability"
+	"animus-mundi/pkg/engine/enginetest"
 )
 
 // Tests for T-0179: the monitors read the effective keywords the engine
@@ -118,13 +119,13 @@ func TestMonitorKeywords_Case5_TargetInNoSnapshot(t *testing.T) {
 // no monitor. Its card prints no Resistant and no other card has it, so each
 // FR-KWD-002b check is a damage event that reports the grant.
 func TestMonitorKeywords_CorneredResistantInRealGames(t *testing.T) {
-	hide := unit("Hide", 2, 4, ability.Keywords{})
+	hide := enginetest.Unit("Hide", 2, 4, ability.Keywords{})
 	hide.Ability = &ability.Def{Cornered: ability.WhileCornered{Keywords: ability.Keywords{Resistant: 1}}}
 	var main []*engine.Card
 	for range 10 {
-		main = append(main, hide, unit("Vanilla", 3, 2, ability.Keywords{}))
+		main = append(main, hide, enginetest.Unit("Vanilla", 3, 2, ability.Keywords{}))
 	}
-	decks := [2]engine.DeckList{{HQ: hq(3, 20), Main: main}, {HQ: hq(3, 20), Main: main}}
+	decks := [2]engine.DeckList{{HQ: enginetest.Hq(3, 20), Main: main}, {HQ: enginetest.Hq(3, 20), Main: main}}
 	for _, p := range []struct {
 		name   string
 		policy func(seed uint64) Policy

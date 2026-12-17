@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"animus-mundi/pkg/engine"
+	"animus-mundi/pkg/engine/enginetest"
 )
 
 func TestSimDecks_Case13_BuildsValidDecks(t *testing.T) {
@@ -50,8 +51,8 @@ func TestSimDecks_Case14_MissingFileNamesPath(t *testing.T) {
 
 func TestSimDecks_Case15_InvalidDeckFails(t *testing.T) {
 	cards := map[string]*engine.Card{
-		"Deck HQ ANIMUS": deckHQ("ANIMUS"),
-		"Trooper":        deckCard("Trooper", "ANIMUS", "COMMON"),
+		"Deck HQ ANIMUS": enginetest.DeckHQ("ANIMUS"),
+		"Trooper":        enginetest.DeckCard("Trooper", "ANIMUS", "COMMON"),
 	}
 	dir := t.TempDir()
 	writeDeckFile(t, dir, "animus-invalid.txt", "HQ: Deck HQ ANIMUS\n10 Trooper\n")
