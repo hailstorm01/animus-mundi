@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"animus-mundi/pkg/engine"
+	"animus-mundi/pkg/engine/enginetest"
 )
 
 // Tests for T-0025: rule monitors. Each TestMonitor_Case<N> is Acceptance Case N.
@@ -27,19 +28,19 @@ var (
 
 // monitorDecks gives both seats the same small pool of named cards.
 func monitorDecks() [2]engine.DeckList {
-	dud := unit("Dud", 1, 1, ability.Keywords{})
+	dud := enginetest.Unit("Dud", 1, 1, ability.Keywords{})
 	dud.ReqYield, dud.TacYield = 0, 0
 	pool := []*engine.Card{
-		unit("Vanilla", 2, 2, ability.Keywords{}),
-		unit("Ghost", 2, 1, ability.Keywords{Ethereal: true}),
-		unit("Bodyguard", 0, 4, ability.Keywords{Guardian: true}),
-		structure("Bastion", 0, 6, ability.Keywords{}),
-		unit("Slowpoke", 3, 3, ability.Keywords{DeploysExhausted: true}),
-		unit("Plated", 2, 1, ability.Keywords{Armor: 2}),
-		unit("Sneak", 1, 2, ability.Keywords{Versatile: true}),
+		enginetest.Unit("Vanilla", 2, 2, ability.Keywords{}),
+		enginetest.Unit("Ghost", 2, 1, ability.Keywords{Ethereal: true}),
+		enginetest.Unit("Bodyguard", 0, 4, ability.Keywords{Guardian: true}),
+		enginetest.Structure("Bastion", 0, 6, ability.Keywords{}),
+		enginetest.Unit("Slowpoke", 3, 3, ability.Keywords{DeploysExhausted: true}),
+		enginetest.Unit("Plated", 2, 1, ability.Keywords{Armor: 2}),
+		enginetest.Unit("Sneak", 1, 2, ability.Keywords{Versatile: true}),
 		dud,
 	}
-	return [2]engine.DeckList{{HQ: hq(3, 20), Main: pool}, {HQ: hq(3, 20), Main: pool}}
+	return [2]engine.DeckList{{HQ: enginetest.Hq(3, 20), Main: pool}, {HQ: enginetest.Hq(3, 20), Main: pool}}
 }
 
 // cardKeywords is the keywords of the card with this name in the test pools.
@@ -65,7 +66,7 @@ func snapAsset(id int, card string, owner int, zone string) engine.AssetSnap {
 func baseSnap(req0, tac0 int, assets ...engine.AssetSnap) engine.Snapshot {
 	s := engine.Snapshot{Turn: 1, Phase: "main", Active: 0, Winner: -1}
 	for p := range 2 {
-		h := snapAsset(1+p, hq(3, 20).Name, p, zHQ)
+		h := snapAsset(1+p, enginetest.Hq(3, 20).Name, p, zHQ)
 		s.Players[p].HQ = &h
 	}
 	s.Players[0].Req, s.Players[0].Tac = req0, tac0

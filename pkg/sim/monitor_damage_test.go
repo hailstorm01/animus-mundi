@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"animus-mundi/pkg/engine"
+	"animus-mundi/pkg/engine/enginetest"
 )
 
 // Tests for T-0026: the damage-sequence and targeting monitors, and the event
@@ -20,13 +21,13 @@ var (
 // damageDecks gives both seats cards with the mitigation keywords.
 func damageDecks() [2]engine.DeckList {
 	pool := []*engine.Card{
-		unit("Vanilla", 3, 5, ability.Keywords{}),
-		unit("Wall", 2, 9, ability.Keywords{Stalwart: true}),
-		unit("Tough", 1, 9, ability.Keywords{Resistant: 1}),
-		unit("Plated", 2, 9, ability.Keywords{Armor: 2}),
-		unit("Warded", 1, 9, ability.Keywords{Ward: true}),
+		enginetest.Unit("Vanilla", 3, 5, ability.Keywords{}),
+		enginetest.Unit("Wall", 2, 9, ability.Keywords{Stalwart: true}),
+		enginetest.Unit("Tough", 1, 9, ability.Keywords{Resistant: 1}),
+		enginetest.Unit("Plated", 2, 9, ability.Keywords{Armor: 2}),
+		enginetest.Unit("Warded", 1, 9, ability.Keywords{Ward: true}),
 	}
-	return [2]engine.DeckList{{HQ: hq(3, 20), Main: pool}, {HQ: hq(3, 20), Main: pool}}
+	return [2]engine.DeckList{{HQ: enginetest.Hq(3, 20), Main: pool}, {HQ: enginetest.Hq(3, 20), Main: pool}}
 }
 
 func damageFeed() *feed {
