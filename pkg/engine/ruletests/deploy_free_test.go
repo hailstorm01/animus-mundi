@@ -24,7 +24,7 @@ func dfScene(t *testing.T, c *Card, to ability.Zone, answers ...Answer) (*Scene,
 	t.Helper()
 	s := NewScene(t)
 	inst := s.InDiscard(0, c)[0]
-	man := s.Give(0, DfManeuver(1, 1, to))
+	man := s.Give(0, FreeDeployManeuver(1, 1, to))
 	p := s.G.Players[0]
 	p.Req, p.Tac = 3, 3
 	s.Script(0, answers...)
@@ -34,7 +34,7 @@ func dfScene(t *testing.T, c *Card, to ability.Zone, answers ...Answer) (*Scene,
 
 func TestFR_TRN_003a_DeployFreeEntersFromDiscardWithoutCosts(t *testing.T) {
 	// Covers: FR-CST-001, FR-ZON-003
-	c := DfUnit("Costly", ZoneReserves)
+	c := UnitDeployingTo("Costly", ZoneReserves)
 	c.ReqCost, c.TacCost = 2, 2
 	s, inst, _ := dfScene(t, c, ability.ZoneAny)
 	a := AssetOf(s.G, c)
@@ -62,7 +62,7 @@ func TestFR_TRN_003a_DeployFreeEntersFromDiscardWithoutCosts(t *testing.T) {
 
 func TestFR_TRN_003a_DeployFreeAsksZoneWhenBothPrinted(t *testing.T) {
 	// Covers: SVY-R43
-	c := DfUnit("Either", ZoneMainTheater, ZoneReserves)
+	c := UnitDeployingTo("Either", ZoneMainTheater, ZoneReserves)
 	s, _, _ := dfScene(t, c, ability.ZoneAny, Answer{Picks: []int{1}})
 	if n := len(s.Asked(0)); n != 1 {
 		t.Errorf("the DecideZone is the only decision player 0 was asked, got %d", n)
@@ -86,7 +86,7 @@ func TestFR_TRN_003a_DeployFreeAsksZoneWhenBothPrinted(t *testing.T) {
 
 func TestFR_MOD_001_DeployFreeZoneTimeoutEntersReserves(t *testing.T) {
 	// Covers: SVY-R43, FR-TRN-003a
-	c := DfUnit("Either", ZoneMainTheater, ZoneReserves)
+	c := UnitDeployingTo("Either", ZoneMainTheater, ZoneReserves)
 	s, _, _ := dfScene(t, c, ability.ZoneAny, Answer{Timeout: true})
 	if n := len(AskedKind(s, 0, DecideZone)); n != 1 {
 		t.Fatalf("player 0 is asked one DecideZone, got %d", n)
@@ -104,7 +104,7 @@ func TestFR_MOD_001_DeployFreeZoneTimeoutEntersReserves(t *testing.T) {
 func TestFR_TRN_003a_DeployFreeExplicitZoneOverridesPrinted(t *testing.T) {
 	// Covers: FR-TRN-003a
 	t.Run("MainTheaterOverReservesOnly", func(t *testing.T) {
-		c := DfUnit("Home", ZoneReserves)
+		c := UnitDeployingTo("Home", ZoneReserves)
 		s, _, _ := dfScene(t, c, ability.ZoneMainTheater)
 		if a := AssetOf(s.G, c); a == nil || a.Zone != ZoneMainTheater {
 			t.Errorf("a step naming the Main Theater overrides the printed zones (FR-TRN-003a 2): %v", a)
@@ -114,7 +114,7 @@ func TestFR_TRN_003a_DeployFreeExplicitZoneOverridesPrinted(t *testing.T) {
 		}
 	})
 	t.Run("ReservesOverBoth", func(t *testing.T) {
-		c := DfUnit("Either", ZoneMainTheater, ZoneReserves)
+		c := UnitDeployingTo("Either", ZoneMainTheater, ZoneReserves)
 		s, _, _ := dfScene(t, c, ability.ZoneReserves)
 		if a := AssetOf(s.G, c); a == nil || a.Zone != ZoneReserves {
 			t.Errorf("a step naming Reserves overrides the printed choice (FR-TRN-003a 2): %v", a)
@@ -127,14 +127,14 @@ func TestFR_TRN_003a_DeployFreeExplicitZoneOverridesPrinted(t *testing.T) {
 
 func TestFR_TRN_003a_DeployFreeFiresDeployTriggersNotMoves(t *testing.T) {
 	// Covers: SVY-R1, FR-ZON-002
-	c := DfUnit("Triggered", ZoneReserves)
+	c := UnitDeployingTo("Triggered", ZoneReserves)
 	c.Ability = &ability.Def{Triggers: []ability.Trigger{
 		{Hook: ability.HookDeploy, Effect: Steps(DrawN(1))},
 		{Hook: ability.HookMoves, Effect: Steps(ability.Step{Op: ability.OpAddArmor, Amount: ability.Value{N: 1}, Subject: ability.SubjectSelf})},
 	}}
 	s := NewScene(t)
 	s.InDiscard(0, c)
-	man := s.Give(0, DfManeuver(0, 0, ability.ZoneMainTheater))
+	man := s.Give(0, FreeDeployManeuver(0, 0, ability.ZoneMainTheater))
 	s.Script(0)
 	deck := len(s.G.Players[0].Deck)
 	s.Do(EnactAction(man))
@@ -166,9 +166,9 @@ func TestFR_TRN_003a_DeployFreeKeepsDeploysExhausted(t *testing.T) {
 
 func TestFR_TGT_003_DeployFreeTargetLeftPileDeploysNothing(t *testing.T) {
 	s := NewScene(t)
-	c := DfUnit("Leaves", ZoneReserves)
+	c := UnitDeployingTo("Leaves", ZoneReserves)
 	inst := s.InDiscard(0, c)[0]
-	man := s.Give(0, DfManeuver(0, 0, ability.ZoneAny))
+	man := s.Give(0, FreeDeployManeuver(0, 0, ability.ZoneAny))
 	s.Script(0)
 	// Once the Maneuver is placed with its target chosen, the card goes to hand.
 	moved := false
@@ -192,7 +192,7 @@ func TestFR_TGT_003_DeployFreeTargetLeftPileDeploysNothing(t *testing.T) {
 
 func TestFR_TRN_003a_DeployFreeSkipsUnsupportedCard(t *testing.T) {
 	// Covers: FR-MNV-001
-	c := DfUnit("Odd", ZoneReserves)
+	c := UnitDeployingTo("Odd", ZoneReserves)
 	c.Unsupported = []string{"Some rule the kernel cannot run."}
 	s, inst, man := dfScene(t, c, ability.ZoneAny)
 	if AssetOf(s.G, c) != nil {

@@ -32,9 +32,9 @@ func TestFR_TRN_003a_DeployPaysItsKillCostAfterThePush(t *testing.T) {
 	inst := s.Give(0, KillCostUnit("Sacrificer", 2, 1))
 	p := s.G.Players[0]
 	p.Req, p.Tac = 2, 1
-	KcScript(s, nil, martyr)
+	ScriptTargetAndPayer(s, nil, martyr)
 	hand := len(p.Hand) // includes the card being deployed
-	s.Do(DcDeployToReserves(inst))
+	s.Do(DeployToReservesAction(inst))
 	if s.Alive(martyr) || !InDiscardPile(p, martyr.Inst) {
 		t.Errorf("the allied unit chosen for the cost is killed into its owner's discard pile (FR-TRN-003a)")
 	}
@@ -94,7 +94,7 @@ func TestFR_TRN_003a_DeployKillCostNeedsAnAlliedUnit(t *testing.T) {
 	if dcOffersDeploy(s.G, inst) {
 		t.Errorf("a Deploy whose kill cost has no allied unit to pay it is not offered (SVY-R29, FR-TRN-003a)")
 	}
-	s.Reject(DcDeployToReserves(inst))
+	s.Reject(DeployToReservesAction(inst))
 	if !InHand(p, inst) || p.Req != 1 || p.Tac != 1 {
 		t.Errorf("a rejected Deploy changes nothing: in hand %v, Req %d, Tac %d, want true, 1, 1 (SVY-R29)", InHand(p, inst), p.Req, p.Tac)
 	}
@@ -103,7 +103,7 @@ func TestFR_TRN_003a_DeployKillCostNeedsAnAlliedUnit(t *testing.T) {
 		t.Fatalf("with an allied unit to kill, the Deploy is offered (FR-TRN-003a)")
 	}
 	s.Script(0) // any decision asked is an error
-	s.Do(DcDeployToReserves(inst))
+	s.Do(DeployToReservesAction(inst))
 	if n := len(s.Asked(0)); n != 0 {
 		t.Errorf("a single legal option for the cost is taken without a decision, got %d (FR-MOD-001 sec. 1)", n)
 	}
@@ -120,7 +120,7 @@ func TestFR_TRN_003a_DeployReplacedKillCostStaysPaid(t *testing.T) {
 	inst := s.Give(0, KillCostUnit("Sacrificer", 0, 0))
 	p := s.G.Players[0]
 	s.ScriptRefs(0, nil, sc)
-	s.Do(DcDeployToReserves(inst))
+	s.Do(DeployToReservesAction(inst))
 	if s.Alive(sc) || !InHand(p, sc.Inst) || InDiscardPile(p, sc.Inst) {
 		t.Errorf("the Scratch Company killed to pay the cost is returned to its owner's hand instead (FR-REP-001)")
 	}

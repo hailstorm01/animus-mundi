@@ -254,8 +254,8 @@ func CardWithTrigger(s *Scene, name string, trig ability.Trigger) *Card {
 }
 
 // PicksOf turns assets into scripted picks, one answer each.
-func PicksOf(as []*Asset) []Tpick {
-	out := make([]Tpick, len(as))
+func PicksOf(as []*Asset) []AssetPick {
+	out := make([]AssetPick, len(as))
 	for i, a := range as {
 		out[i] = Pick(a)
 	}

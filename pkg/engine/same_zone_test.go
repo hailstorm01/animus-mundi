@@ -47,24 +47,24 @@ func szTargetDeployer() *Card {
 
 func TestFR_TGT_001_SameZoneAllStepReadsSourceZone(t *testing.T) {
 	// Covers: SVY-R44, FR-ZON-001, SVY-R3
-	f := TzScene(t, Unit("Idle", 1, 5, ability.Keywords{}), ZoneReserves)
-	TzScript(f.S)
+	f := NewZoneBoard(t, Unit("Idle", 1, 5, ability.Keywords{}), ZoneReserves)
+	ScriptTargetIDs(f.S)
 	card := Structure("Beacon", 1, 5, ability.Keywords{})
 	card.Ability = &ability.Def{Triggers: []ability.Trigger{DeployTrigger(AllStep(ability.OpAddArmor, 1, sameUnits))}}
 	szDeploy(f.S, 0, ZoneMainTheater, card)
 	f.S.G.FlushTriggers()
 	f.S.G.ResolveStack()
 	why := "\"each unit in the same zone\" acts on every unit, either player's, in the zone the source was in on placement (the Main Theater) and nothing else (SVY-R44)"
-	TzWantArmor(t, f.Main0, 1, why)
-	TzWantArmor(t, f.Main1, 1, why)
-	TzWantArmor(t, f.Res0, 0, why)
-	TzWantArmor(t, f.Res1, 0, why)
+	WantArmor(t, f.Main0, 1, why)
+	WantArmor(t, f.Main1, 1, why)
+	WantArmor(t, f.Res0, 0, why)
+	WantArmor(t, f.Res1, 0, why)
 }
 
 func TestFR_TGT_001_SameZoneLocksOwnReserves(t *testing.T) {
 	// Covers: SVY-R44, FR-ZON-001
-	f := TzScene(t, Unit("Idle", 1, 5, ability.Keywords{}), ZoneReserves)
-	TzScript(f.S)
+	f := NewZoneBoard(t, Unit("Idle", 1, 5, ability.Keywords{}), ZoneReserves)
+	ScriptTargetIDs(f.S)
 	card := Striker("Deployer", 1, 5, ability.Keywords{}, DeployTrigger(AllStep(ability.OpAddArmor, 1, sameUnits)))
 	card.DeployZones = []Zone{ZoneReserves, ZoneMainTheater}
 	szDeploy(f.S, 0, ZoneReserves, card)
@@ -75,16 +75,16 @@ func TestFR_TGT_001_SameZoneLocksOwnReserves(t *testing.T) {
 	WantLocked(t, items[0], ZoneReserves, 0, "a source in player 0's Reserves locks that player's own Reserves (SVY-R44, FR-ZON-001)")
 	f.S.G.ResolveStack()
 	why := "\"in the same zone\" from player 0's Reserves reaches player 0's Reserves units only (FR-ZON-001, SVY-R44)"
-	TzWantArmor(t, f.Res0, 1, why)
-	TzWantArmor(t, f.Res1, 0, why)
-	TzWantArmor(t, f.Main0, 0, why)
-	TzWantArmor(t, f.Main1, 0, why)
+	WantArmor(t, f.Res0, 1, why)
+	WantArmor(t, f.Res1, 0, why)
+	WantArmor(t, f.Main0, 0, why)
+	WantArmor(t, f.Main1, 0, why)
 }
 
 func TestFR_TGT_001_SameZoneLockedOnPlacement(t *testing.T) {
 	// Covers: SVY-R44
-	f := TzScene(t, Unit("Idle", 1, 5, ability.Keywords{}), ZoneReserves)
-	TzScript(f.S)
+	f := NewZoneBoard(t, Unit("Idle", 1, 5, ability.Keywords{}), ZoneReserves)
+	ScriptTargetIDs(f.S)
 	card := Striker("Mover", 1, 5, ability.Keywords{}, DeployTrigger(
 		ability.Step{Op: ability.OpMoveZone, Subject: ability.SubjectSelf, To: ability.ZoneReserves},
 		AllStep(ability.OpAddArmor, 1, sameUnits)))
@@ -95,15 +95,15 @@ func TestFR_TGT_001_SameZoneLockedOnPlacement(t *testing.T) {
 		t.Fatalf("precondition: the source moved itself to Reserves before the armor step")
 	}
 	why := "the zone is the one the source was in when the item was placed (the Main Theater), not where it is when the step resolves (SVY-R44)"
-	TzWantArmor(t, f.Main0, 1, why)
-	TzWantArmor(t, f.Main1, 1, why)
-	TzWantArmor(t, f.Res0, 0, why)
-	TzWantArmor(t, f.Res1, 0, why)
+	WantArmor(t, f.Main0, 1, why)
+	WantArmor(t, f.Main1, 1, why)
+	WantArmor(t, f.Res0, 0, why)
+	WantArmor(t, f.Res1, 0, why)
 }
 
 func TestFR_ZON_004_SameZoneLastKnownZone(t *testing.T) {
 	// Covers: SVY-R44, FR-TGT-001
-	f := TzScene(t, Unit("Idle", 1, 5, ability.Keywords{}), ZoneReserves)
+	f := NewZoneBoard(t, Unit("Idle", 1, 5, ability.Keywords{}), ZoneReserves)
 	victim := f.S.Put(0, ZoneReserves, Striker("Martyr", 1, 5, ability.Keywords{}, KilledTrigger(AllStep(ability.OpAddArmor, 1, sameAllies))))
 	killer := Striker("Killer", 1, 5, ability.Keywords{}, ability.Trigger{
 		Hook: ability.HookDeploy,
@@ -112,7 +112,7 @@ func TestFR_ZON_004_SameZoneLastKnownZone(t *testing.T) {
 			Steps:   []ability.Step{{Op: ability.OpKill, Subject: ability.SubjectTarget, Target: 0}},
 		},
 	})
-	TzScript(f.S, victim.ID)
+	ScriptTargetIDs(f.S, victim.ID)
 	szDeploy(f.S, 0, ZoneMainTheater, killer)
 	for i := 0; i < 3; i++ {
 		f.S.G.FlushTriggers()
@@ -122,42 +122,42 @@ func TestFR_ZON_004_SameZoneLastKnownZone(t *testing.T) {
 		t.Fatalf("precondition: the Martyr in Reserves was killed")
 	}
 	why := "a death trigger is placed after its source left the battlefield and locks the source's last-known zone, player 0's Reserves (SVY-R44, FR-ZON-004)"
-	TzWantArmor(t, f.Res0, 1, why)
-	TzWantArmor(t, f.Main0, 0, why)
-	TzWantArmor(t, f.Res1, 0, why)
-	TzWantArmor(t, f.Main1, 0, why)
+	WantArmor(t, f.Res0, 1, why)
+	WantArmor(t, f.Main0, 0, why)
+	WantArmor(t, f.Res1, 0, why)
+	WantArmor(t, f.Main1, 0, why)
 }
 
 func TestFR_TGT_001_SameZoneTargetOffersSourceZoneOnly(t *testing.T) {
 	// Covers: SVY-R44, FR-ZON-001
-	f := TzScene(t, Unit("Idle", 1, 5, ability.Keywords{}), ZoneReserves)
-	TzScript(f.S, f.Main0.ID)
+	f := NewZoneBoard(t, Unit("Idle", 1, 5, ability.Keywords{}), ZoneReserves)
+	ScriptTargetIDs(f.S, f.Main0.ID)
 	src := szDeploy(f.S, 0, ZoneMainTheater, szTargetDeployer())
 	f.S.G.FlushTriggers()
-	TzWantOffered(t, f.S, DecideTarget, "a targeted \"chosen unit in the same zone\" offers only the units in the source's zone, both players', and none in Reserves (SVY-R44, FR-TGT-001)",
+	WantOfferedAssets(t, f.S, DecideTarget, "a targeted \"chosen unit in the same zone\" offers only the units in the source's zone, both players', and none in Reserves (SVY-R44, FR-TGT-001)",
 		src, f.Main0, f.Main1)
 }
 
 func TestFR_TGT_003_SameZoneTargetOutlivesSource(t *testing.T) {
 	// Covers: SVY-R44, FR-ZON-004
-	f := TzScene(t, Unit("Idle", 1, 5, ability.Keywords{}), ZoneReserves)
-	TzScript(f.S, f.Main1.ID)
+	f := NewZoneBoard(t, Unit("Idle", 1, 5, ability.Keywords{}), ZoneReserves)
+	ScriptTargetIDs(f.S, f.Main1.ID)
 	src := szDeploy(f.S, 0, ZoneMainTheater, szTargetDeployer())
 	f.S.G.FlushTriggers()
 	f.S.G.LeaveBattlefield(src, f.S.G.EffectiveState(src))
 	f.S.G.ResolveStack()
-	TzWantArmor(t, f.Main1, 1, "the second check reads the zone locked on placement, so a target in it stays legal after the source left (FR-TGT-003, SVY-R44)")
+	WantArmor(t, f.Main1, 1, "the second check reads the zone locked on placement, so a target in it stays legal after the source left (FR-TGT-003, SVY-R44)")
 }
 
 func TestFR_TGT_003_SameZoneTargetLeftZoneIsIllegal(t *testing.T) {
 	// Covers: SVY-R44
-	f := TzScene(t, Unit("Idle", 1, 5, ability.Keywords{}), ZoneReserves)
-	TzScript(f.S, f.Main1.ID)
+	f := NewZoneBoard(t, Unit("Idle", 1, 5, ability.Keywords{}), ZoneReserves)
+	ScriptTargetIDs(f.S, f.Main1.ID)
 	szDeploy(f.S, 0, ZoneMainTheater, szTargetDeployer())
 	f.S.G.FlushTriggers()
 	f.S.MoveTo(f.Main1, ZoneReserves)
 	f.S.G.ResolveStack()
-	TzWantArmor(t, f.Main1, 0, "a target that left the locked zone is illegal at the second check and takes no effect (FR-TGT-003, SVY-R44)")
+	WantArmor(t, f.Main1, 0, "a target that left the locked zone is illegal at the second check and takes no effect (FR-TGT-003, SVY-R44)")
 }
 
 func TestFR_ACT_001_SameZoneActivatedAbility(t *testing.T) {
@@ -165,7 +165,7 @@ func TestFR_ACT_001_SameZoneActivatedAbility(t *testing.T) {
 	armorAlly := func(f ability.Filter) *Card {
 		c := Unit("Tender", 1, 5, ability.Keywords{})
 		c.Ability = &ability.Def{Activated: []ability.Activated{{
-			Costs: []ability.Cost{ActExhaust},
+			Costs: []ability.Cost{ExhaustSelfCost},
 			Effect: ability.Effect{
 				Targets: []ability.Target{{Filter: f}},
 				Steps:   []ability.Step{ArmorStep(1, 0)},
@@ -174,13 +174,13 @@ func TestFR_ACT_001_SameZoneActivatedAbility(t *testing.T) {
 		return c
 	}
 	t.Run("offers the source's zone only", func(t *testing.T) {
-		f := TzScene(t, armorAlly(sameAllies), ZoneReserves)
-		TzScript(f.S, f.Res0.ID)
+		f := NewZoneBoard(t, armorAlly(sameAllies), ZoneReserves)
+		ScriptTargetIDs(f.S, f.Res0.ID)
 		if !OffersActivate(f.S.G, f.W, 0) {
 			t.Fatalf("the ability has a legal target in its zone and is offered (FR-ACT-001, SVY-R36)")
 		}
 		f.S.Do(Activate(f.W, 0))
-		TzWantOffered(t, f.S, DecideTarget, "activating from Reserves offers player 0's Reserves allies, the source included, and no Main Theater ally (SVY-R44, FR-ZON-001)",
+		WantOfferedAssets(t, f.S, DecideTarget, "activating from Reserves offers player 0's Reserves allies, the source included, and no Main Theater ally (SVY-R44, FR-ZON-001)",
 			f.W, f.Res0)
 	})
 	t.Run("the source itself qualifies", func(t *testing.T) {
@@ -188,14 +188,14 @@ func TestFR_ACT_001_SameZoneActivatedAbility(t *testing.T) {
 		src := s.Put(0, ZoneMainTheater, armorAlly(sameAllies))
 		res := s.Put(0, ZoneReserves, Unit("Res0", 1, 5, ability.Keywords{}))
 		s.Put(1, ZoneMainTheater, Unit("Main1", 1, 5, ability.Keywords{}))
-		TzScript(s, src.ID)
+		ScriptTargetIDs(s, src.ID)
 		if !OffersActivate(s.G, src, 0) {
 			t.Fatalf("without \"other\" the source is its own legal target in its zone, so the ability is offered (SVY-R36)")
 		}
 		s.Do(Activate(src, 0))
 		s.G.ResolveStack()
-		TzWantArmor(t, src, 1, "the source in its own zone is a legal \"allied unit in the same zone\" (SVY-R44)")
-		TzWantArmor(t, res, 0, "the Reserves ally is not in the source's zone (SVY-R44)")
+		WantArmor(t, src, 1, "the source in its own zone is a legal \"allied unit in the same zone\" (SVY-R44)")
+		WantArmor(t, res, 0, "the Reserves ally is not in the source's zone (SVY-R44)")
 	})
 	t.Run("other with no ally in the zone", func(t *testing.T) {
 		s := NewScene(t)
@@ -222,7 +222,7 @@ func TestFR_TGT_001_SameZoneWithoutSourceMatchesNothing(t *testing.T) {
 		t.Fatalf("precondition: the pile trigger resolved and its first step drew 1 card, so player 0's hand is 1, got %d", got)
 	}
 	why := "a trigger from a card in a discard pile has no battlefield source, locks nothing, and \"in the same zone\" matches nothing (SVY-R44)"
-	TzWantArmor(t, main0, 0, why)
-	TzWantArmor(t, res0, 0, why)
-	TzWantArmor(t, main1, 0, why)
+	WantArmor(t, main0, 0, why)
+	WantArmor(t, res0, 0, why)
+	WantArmor(t, main1, 0, why)
 }

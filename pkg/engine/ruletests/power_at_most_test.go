@@ -14,7 +14,7 @@ import (
 // printed power (FR-ZON-004: off the battlefield it has only printed
 // characteristics); an asset on the battlefield by its effective power
 // (Layer 6). Cards are synthetic. Every scene deploys the unit "Source"
-// (printed power 1) from player 0's hand (see IydDeploy). Wherever a filter
+// (printed power 1) from player 0's hand (see DeploySource). Wherever a filter
 // matches battlefield assets it sets Other, so the Source (power 1, which
 // would satisfy "power 3 or less") stays out of the offers.
 
@@ -31,9 +31,9 @@ func TestFR_TGT_001_PowerAtMostOffersPileCardsByPrintedPower(t *testing.T) {
 	mine := s.InDiscard(0, Unit("P2", 2, 1, ability.Keywords{}), Unit("P3", 3, 1, ability.Keywords{}),
 		Unit("P4", 4, 1, ability.Keywords{}), Structure("Wall0", 0, 3, ability.Keywords{}))
 	s.InDiscard(1, Unit("Theirs1", 1, 1, ability.Keywords{}))
-	pile := ability.Target{Filter: paMax3(PpAllyUnitCards)}
+	pile := ability.Target{Filter: paMax3(UnitInDiscard)}
 	s.Script(0, Answer{Picks: []int{0}})
-	s.IydDeploy(IydTrigger(false, []ability.Target{pile}, PtStep(ability.OpReturnToHand, 0)))
+	s.DeploySource(DeployTriggerWith(false, []ability.Target{pile}, TargetStep(ability.OpReturnToHand, 0)))
 	d := TargetAsk(t, s)
 	want := InstIDs(mine[0], mine[1])
 	if got := Refs(d); !slices.Equal(SortedCopy(got), SortedCopy(want)) {
@@ -53,7 +53,7 @@ func TestFR_TGT_001_PowerAtMostReadsEffectivePowerOnTheBattlefield(t *testing.T)
 	down.Modifiers = []Modifier{{Layer: 5, Power: -2}} // effective 2
 	slot := ability.Target{Filter: paMax3(ability.Filter{Kinds: ability.KindUnit, Other: true})}
 	s.Script(0, Answer{Picks: []int{0}})
-	s.IydDeploy(IydTrigger(false, []ability.Target{slot}, ArmorStep(1, 0)))
+	s.DeploySource(DeployTriggerWith(false, []ability.Target{slot}, ArmorStep(1, 0)))
 	d := TargetAsk(t, s)
 	want := Ids(p2, p3, down)
 	if got := Refs(d); !slices.Equal(SortedCopy(got), SortedCopy(want)) {
@@ -81,7 +81,7 @@ func TestFR_TGT_003_PowerAtMostTargetCheckedAgainOnResolution(t *testing.T) {
 		s.T.Errorf("A (power 3) is a legal target on placement: %+v", d.Options)
 		return Answer{Timeout: true}
 	})
-	s.IydDeploy(IydTrigger(false, []ability.Target{slot}, ArmorStep(1, 0)))
+	s.DeploySource(DeployTriggerWith(false, []ability.Target{slot}, ArmorStep(1, 0)))
 	if len(s.Asked(0)) == 0 {
 		t.Fatalf("precondition: the target was chosen on placement")
 	}
@@ -104,7 +104,7 @@ func TestFR_TGT_001_PowerAtMostAllStepReadsEffectivePower(t *testing.T) {
 	foeDown.Modifiers = []Modifier{{Layer: 5, Power: -3}} // effective 2
 	f := paMax3(ability.Filter{Kinds: ability.KindUnit, Other: true})
 	s.Script(0)
-	s.IydDeploy(IydTrigger(false, nil, AllStep(ability.OpAddArmor, 1, f)))
+	s.DeploySource(DeployTriggerWith(false, nil, AllStep(ability.OpAddArmor, 1, f)))
 	for _, a := range []*Asset{allyLow, allyDown, foeEdge, foeDown} {
 		if a.Armor != 1 {
 			t.Errorf("%s has effective power 3 or less and gains 1 armor: Armor %d (FR-TGT-001 line 375)", a, a.Armor)
@@ -123,8 +123,8 @@ func TestFR_TGT_001_PowerAtMostPilePickReadsPrintedPower(t *testing.T) {
 	mine := s.InDiscard(0, Unit("P2", 2, 1, ability.Keywords{}), Unit("P3", 3, 1, ability.Keywords{}),
 		Unit("P4", 4, 1, ability.Keywords{}), Structure("Wall1", 1, 3, ability.Keywords{}))
 	s.InDiscard(1, Unit("Theirs1", 1, 1, ability.Keywords{}))
-	s.PpScript(Answer{Picks: []int{0}})
-	s.IydDeploy(IydTrigger(false, nil, PpPick(ability.OpReturnToHand, paMax3(PpAllyUnitCards), 0)))
+	s.ScriptPicks(Answer{Picks: []int{0}})
+	s.DeploySource(DeployTriggerWith(false, nil, PickStep(ability.OpReturnToHand, paMax3(UnitInDiscard), 0)))
 	asks := AskedKind(s, 0, DecidePick)
 	if len(asks) != 1 {
 		t.Fatalf("two cards match, so one pick question: got %d", len(asks))
@@ -143,8 +143,8 @@ func TestFR_TGT_001_NoStatCriterionIgnoresAtMost(t *testing.T) {
 	pile := ability.Target{Filter: ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, Zone: ability.ZoneDiscard, AtMost: 0}}
 	field := ability.Target{Filter: ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindUnit, AtMost: 0}}
 	s.Script(0)
-	s.IydDeploy(IydTrigger(false, []ability.Target{pile, field},
-		PtStep(ability.OpReturnToHand, 0), ArmorStep(1, 1)))
+	s.DeploySource(DeployTriggerWith(false, []ability.Target{pile, field},
+		TargetStep(ability.OpReturnToHand, 0), ArmorStep(1, 1)))
 	if !InHand(s.G.Players[0], card) {
 		t.Errorf("with no stat set, AtMost means nothing: the power 5 unit card in the pile is a legal target (FR-TGT-001)")
 	}

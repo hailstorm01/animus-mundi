@@ -195,7 +195,7 @@ func TestEffectEvents_KeywordGrantFaceDownStaysHidden(t *testing.T) {
 func TestFR_TRN_003a_LaterStepActsOnTheDeployedCard(t *testing.T) {
 	// Covers: FR-LAY-001
 	s := NewScene(t)
-	c := DfUnit("Rider", ZoneReserves)
+	c := UnitDeployingTo("Rider", ZoneReserves)
 	s.InDiscard(0, c)
 	s.Script(0)
 	from := len(s.G.Log)
@@ -237,7 +237,7 @@ func TestFR_TGT_003_LaterStepWithoutTheDeployDoesNothing(t *testing.T) {
 	t.Run("CardLeftThePile", func(t *testing.T) {
 		s := NewScene(t)
 		s.Put(0, ZoneMainTheater, Unit("Bystander", 2, 5, ability.Keywords{}))
-		c := DfUnit("Leaves", ZoneReserves)
+		c := UnitDeployingTo("Leaves", ZoneReserves)
 		inst := s.InDiscard(0, c)[0]
 		man := s.Give(0, gkLater(gkLaterSteps(gkDeploy)...))
 		s.Script(0)
@@ -261,7 +261,7 @@ func TestFR_TGT_003_LaterStepWithoutTheDeployDoesNothing(t *testing.T) {
 	t.Run("DeploySkippedUnsupported", func(t *testing.T) {
 		s := NewScene(t)
 		s.Put(0, ZoneMainTheater, Unit("Bystander", 2, 5, ability.Keywords{}))
-		c := DfUnit("Odd", ZoneReserves)
+		c := UnitDeployingTo("Odd", ZoneReserves)
 		c.Unsupported = []string{"Some rule the kernel cannot run."}
 		s.InDiscard(0, c)
 		s.Script(0)
@@ -275,7 +275,7 @@ func TestFR_TGT_003_LaterStepWithoutTheDeployDoesNothing(t *testing.T) {
 	t.Run("NotADeploy", func(t *testing.T) {
 		s := NewScene(t)
 		s.Put(0, ZoneMainTheater, Unit("Bystander", 2, 5, ability.Keywords{}))
-		c := DfUnit("Rider", ZoneReserves)
+		c := UnitDeployingTo("Rider", ZoneReserves)
 		inst := s.InDiscard(0, c)[0]
 		s.Script(0)
 		from := len(s.G.Log)

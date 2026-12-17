@@ -209,13 +209,9 @@ func TestFR_TRN_003a_KillCountCostPaidAfterTargets(t *testing.T) {
 func TestFR_TRN_003a_KillCountCostTriggersGoAboveTheManeuver(t *testing.T) {
 	// Covers: FR-TRN-003, FR-MNV-001
 	s := NewScene(t)
-	hqDamage := func(n int) ability.Step {
-		return ability.Step{Op: ability.OpDealDamage, Amount: ability.Value{N: n}, Subject: ability.SubjectAll,
-			Filter: ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindHeadquarters}}
-	}
-	m1 := s.Put(0, ZoneMainTheater, Mortal("Martyr One", 1, 1, KilledTrigger(hqDamage(2))))
-	m2 := s.Put(0, ZoneMainTheater, Mortal("Martyr Two", 1, 1, KilledTrigger(hqDamage(2))))
-	inst := s.Give(0, KillCountManeuverOf(AlliedUnitFilter, Steps(hqDamage(1)), 2))
+	m1 := s.Put(0, ZoneMainTheater, Mortal("Martyr One", 1, 1, KilledTrigger(DamageOpposingHQ(2))))
+	m2 := s.Put(0, ZoneMainTheater, Mortal("Martyr Two", 1, 1, KilledTrigger(DamageOpposingHQ(2))))
+	inst := s.Give(0, KillCountManeuverOf(AlliedUnitFilter, Steps(DamageOpposingHQ(1)), 2))
 	// Both units are taken for a count of 2, and both death triggers are player 0's and
 	// fire together, so player 0 is asked their order (FR-TRG-003): take collection order.
 	s.Script(0, Answer{Timeout: true})

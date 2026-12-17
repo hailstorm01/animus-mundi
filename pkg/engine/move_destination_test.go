@@ -27,8 +27,8 @@ func TestLoadCards_ChooseToIsReadOnlyOnAMove(t *testing.T) {
 	t.Run("on a move with To unset loads", func(t *testing.T) {
 		mustLoad(t, ShapeDef(ability.Def{
 			Effect: ability.Effect{
-				Targets: []ability.Target{{Filter: MzAlliedUnits}},
-				Steps:   []ability.Step{MdChosenMove()},
+				Targets: []ability.Target{{Filter: AlliedUnitFilter}},
+				Steps:   []ability.Step{MoveToChosenZone()},
 			},
 		}))
 	})

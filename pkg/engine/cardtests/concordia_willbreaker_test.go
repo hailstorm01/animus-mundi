@@ -256,7 +256,7 @@ func TestCard_WillBreaker_TargetGoneDoesNothing(t *testing.T) {
 	foe := s.Put(1, ZoneMainTheater, wbUnit("Fleeting", 2, ability.Keywords{}))
 	other := s.Put(1, ZoneMainTheater, wbUnit("Other", 5, ability.Keywords{}))
 	s.Script(0)
-	s.PtPlaceHook(func(int, StackItem) {
+	s.OnAbilityPlaced(func(int, StackItem) {
 		if s.Alive(foe) {
 			StormKill(s, foe)
 		}
@@ -275,7 +275,7 @@ func TestCard_WillBreaker_TargetChangedControllerDoesNothing(t *testing.T) {
 	s := NewScene(t)
 	foe := s.Put(1, ZoneMainTheater, wbUnit("Turncoat", 2, ability.Keywords{}))
 	s.Script(0)
-	s.PtPlaceHook(func(int, StackItem) { foe.Controller = 0 })
+	s.OnAbilityPlaced(func(int, StackItem) { foe.Controller = 0 })
 	wbDeploy(s)
 	if !s.Alive(foe) {
 		t.Errorf("a chosen unit that came under player 0's control is no longer an opposing unit, so it is not killed (FR-TGT-003)")
@@ -291,7 +291,7 @@ func TestCard_WillBreaker_SourceGoneStillKills(t *testing.T) {
 	foe := s.Put(1, ZoneMainTheater, wbUnit("Foe", 3, ability.Keywords{}))
 	s.Script(0)
 	c := s.Card("Will Breaker")
-	s.PtPlaceHook(func(int, StackItem) {
+	s.OnAbilityPlaced(func(int, StackItem) {
 		if wb := AssetOf(s.G, c); wb != nil {
 			StormKill(s, wb)
 		}

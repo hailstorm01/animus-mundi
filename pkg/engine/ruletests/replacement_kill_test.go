@@ -24,7 +24,7 @@ func TestFR_REP_001_ReplacedKillReturnsTheUnitToItsOwnersHand(t *testing.T) {
 	deathDraw := Mortal("Martyr", 1, 1, KilledTrigger(DrawN(1)))
 	u := s.Put(0, ZoneReserves, deathDraw)
 	deck := len(s.G.Players[0].Deck)
-	s.Killer(0, KillStep(AlliedUnits))
+	s.Killer(0, KillStep(OtherAlliedUnits))
 	if s.Alive(u) {
 		t.Errorf("the replaced unit should have left the battlefield (FR-REP-001)")
 	}
@@ -56,7 +56,7 @@ func TestFR_REP_001_ReplacedKillStillCountsAsDone(t *testing.T) {
 	deck := len(s.G.Players[0].Deck)
 	draw := DrawN(1)
 	draw.IfDone = true
-	s.Killer(0, KillStep(AlliedUnits), draw)
+	s.Killer(0, KillStep(OtherAlliedUnits), draw)
 	if s.Alive(u) || !InHand(s.G.Players[0], u.Inst) {
 		t.Fatalf("precondition: the unit's kill is replaced and it is in its owner's hand")
 	}
@@ -73,7 +73,7 @@ func TestFR_REP_001_OneKillStepsDeathsAreAllReplaced(t *testing.T) {
 	src := s.Put(0, ZoneMainTheater, GuardianStructure(1))
 	a := s.Put(0, ZoneReserves, Unit("Victim", 1, 1, ability.Keywords{}))
 	b := s.Put(0, ZoneReserves, Unit("Victim", 1, 1, ability.Keywords{}))
-	s.Killer(0, KillStep(AlliedUnits))
+	s.Killer(0, KillStep(OtherAlliedUnits))
 	WantReplaced(t, s, a, b)
 	for _, u := range []*Asset{a, b} {
 		if s.Alive(u) || !InHand(s.G.Players[0], u.Inst) || InDiscardPile(s.G.Players[0], u.Inst) {
@@ -139,7 +139,7 @@ func TestFR_REP_001_ReplacedKillsAreNotOrderedByThePlayer(t *testing.T) {
 	a := s.Put(0, ZoneReserves, Unit("Victim", 1, 1, ability.Keywords{}))
 	b := s.Put(0, ZoneReserves, Unit("Victim", 1, 1, ability.Keywords{}))
 	s.Script(0, Answer{Picks: []int{1, 0}})
-	s.Killer(0, KillStep(AlliedUnits))
+	s.Killer(0, KillStep(OtherAlliedUnits))
 	WantReplaced(t, s, a, b)
 	NoOrderAsked(t, s, 0)
 }
@@ -152,7 +152,7 @@ func TestFR_REP_001_KillStepAsksForEachKill(t *testing.T) {
 	u1 := s.Put(0, ZoneReserves, Unit("Victim", 1, 1, ability.Keywords{}))
 	u2 := s.Put(0, ZoneReserves, Unit("Victim", 1, 1, ability.Keywords{}))
 	s.Script(0, Answer{Picks: []int{0}}, Answer{Picks: []int{1}})
-	s.Killer(0, KillStep(AlliedUnits))
+	s.Killer(0, KillStep(OtherAlliedUnits))
 	asks := ReplacementAsks(s, 0)
 	if len(asks) != 2 {
 		t.Fatalf("player 0 was asked %d replacement questions, want 2, one per kill (SVY-R21, SVY-R23)", len(asks))

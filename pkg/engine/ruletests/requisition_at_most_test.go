@@ -15,7 +15,7 @@ import (
 // asset by the cost printed on what it currently is (no layer changes a
 // Requisition cost). Cards are synthetic. Every scene deploys the unit
 // "Source" (Requisition cost 0, which would satisfy "cost 3 or less") from
-// player 0's hand (see IydDeploy), so battlefield filters set Other to keep it
+// player 0's hand (see DeploySource), so battlefield filters set Other to keep it
 // out of the offers.
 
 // raMax3 is "with Requisition cost 3 or less".
@@ -40,9 +40,9 @@ func TestFR_TGT_001_RequisitionAtMostOffersPileCardsByPrintedCost(t *testing.T) 
 	mine := s.InDiscard(0, raUnit("C2", 2, 5), raUnit("C3", 3, 3),
 		raUnit("C4", 4, 1), Structure("Wall", 0, 3, ability.Keywords{}))
 	s.InDiscard(1, raUnit("Theirs1", 1, 1))
-	pile := ability.Target{Filter: raMax3(PpAllyUnitCards)}
+	pile := ability.Target{Filter: raMax3(UnitInDiscard)}
 	s.Script(0, Answer{Picks: []int{0}})
-	s.IydDeploy(IydTrigger(false, []ability.Target{pile}, PtStep(ability.OpReturnToHand, 0)))
+	s.DeploySource(DeployTriggerWith(false, []ability.Target{pile}, TargetStep(ability.OpReturnToHand, 0)))
 	d := TargetAsk(t, s)
 	want := InstIDs(mine[0], mine[1])
 	if got := Refs(d); !slices.Equal(SortedCopy(got), SortedCopy(want)) {
@@ -56,8 +56,8 @@ func TestFR_TGT_001_RequisitionAtMostPilePickReadsPrintedCost(t *testing.T) {
 	mine := s.InDiscard(0, raUnit("C2", 2, 5), raUnit("C3", 3, 3),
 		raUnit("C4", 4, 1), Structure("Wall", 0, 3, ability.Keywords{}))
 	s.InDiscard(1, raUnit("Theirs1", 1, 1))
-	s.PpScript(Answer{Picks: []int{0}})
-	s.IydDeploy(IydTrigger(false, nil, PpPick(ability.OpReturnToHand, raMax3(PpAllyUnitCards), 0)))
+	s.ScriptPicks(Answer{Picks: []int{0}})
+	s.DeploySource(DeployTriggerWith(false, nil, PickStep(ability.OpReturnToHand, raMax3(UnitInDiscard), 0)))
 	asks := AskedKind(s, 0, DecidePick)
 	if len(asks) != 1 {
 		t.Fatalf("two cards match, so one pick question: got %d", len(asks))
@@ -78,7 +78,7 @@ func TestFR_TGT_001_RequisitionAtMostReadsAnAssetsPrintedCost(t *testing.T) {
 	s.Put(1, ZoneMainTheater, raUnit("C4", 4, 1))
 	slot := ability.Target{Filter: raMax3(ability.Filter{Kinds: ability.KindUnit, Other: true})}
 	s.Script(0, Answer{Picks: []int{0}})
-	s.IydDeploy(IydTrigger(false, []ability.Target{slot}, ArmorStep(1, 0)))
+	s.DeploySource(DeployTriggerWith(false, []ability.Target{slot}, ArmorStep(1, 0)))
 	d := TargetAsk(t, s)
 	want := Ids(c2, c3)
 	if got := Refs(d); !slices.Equal(SortedCopy(got), SortedCopy(want)) {

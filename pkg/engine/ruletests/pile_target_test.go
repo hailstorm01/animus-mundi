@@ -11,7 +11,7 @@ import (
 
 // Tests for T-0081: a chosen target in a discard pile, chosen when the trigger
 // is placed (SVY-R3) and verified again when it resolves (FR-TGT-003). Cards are
-// synthetic. Scenes deploy a unit "Source" from player 0's hand (see IydDeploy);
+// synthetic. Scenes deploy a unit "Source" from player 0's hand (see DeploySource);
 // its deploy trigger runs the steps under test. Player 1 is the opponent.
 
 func TestFR_TGT_001_PileTargetOffersMatchingCardsInYourDiscardPile(t *testing.T) {
@@ -21,7 +21,7 @@ func TestFR_TGT_001_PileTargetOffersMatchingCardsInYourDiscardPile(t *testing.T)
 	s.InDiscard(1, Unit("Theirs", 1, 1, ability.Keywords{}))
 	s.Put(0, ZoneMainTheater, Unit("On Field", 1, 1, ability.Keywords{}))
 	s.Script(0, Answer{Picks: []int{0}})
-	s.IydDeploy(IydTrigger(false, []ability.Target{PtSlot(0)}, PtStep(ability.OpReturnToHand, 0)))
+	s.DeploySource(DeployTriggerWith(false, []ability.Target{UnitInDiscardTarget(0)}, TargetStep(ability.OpReturnToHand, 0)))
 	asks := s.Asked(0)
 	if len(asks) != 1 {
 		t.Fatalf("one target question, got %d decisions", len(asks))
@@ -49,11 +49,11 @@ func TestFR_TGT_001_PileTargetIsChosenOnPlacement(t *testing.T) {
 	s.Script(0, Answer{Picks: []int{1}})
 	var placed []StackItem
 	asksAtPlace := -1
-	s.PtPlaceHook(func(asked int, it StackItem) {
+	s.OnAbilityPlaced(func(asked int, it StackItem) {
 		placed = append(placed, it)
 		asksAtPlace = asked
 	})
-	s.IydDeploy(IydTrigger(false, []ability.Target{PtSlot(0)}, PtStep(ability.OpReturnToHand, 0)))
+	s.DeploySource(DeployTriggerWith(false, []ability.Target{UnitInDiscardTarget(0)}, TargetStep(ability.OpReturnToHand, 0)))
 	if len(placed) != 1 {
 		t.Fatalf("one ability item is placed, got %d", len(placed))
 	}
@@ -69,12 +69,12 @@ func TestFR_TGT_001_PileTargetReturnsTheChosenCardToHand(t *testing.T) {
 	s := NewScene(t)
 	cards := s.InDiscard(0, Unit("A", 1, 1, ability.Keywords{}), Unit("B", 1, 1, ability.Keywords{}))
 	s.Script(0, Answer{Picks: []int{0}})
-	s.IydDeploy(IydTrigger(false, []ability.Target{PtSlot(0)}, PtStep(ability.OpReturnToHand, 0)))
+	s.DeploySource(DeployTriggerWith(false, []ability.Target{UnitInDiscardTarget(0)}, TargetStep(ability.OpReturnToHand, 0)))
 	p := s.G.Players[0]
 	if InDiscardPile(p, cards[0]) {
 		t.Errorf("the chosen card leaves the discard pile")
 	}
-	if PtLast(p.Hand) != cards[0] {
+	if LastInstance(p.Hand) != cards[0] {
 		t.Errorf("the chosen card is the last card of its owner's hand")
 	}
 	if !InDiscardPile(p, cards[1]) {
@@ -86,12 +86,12 @@ func TestFR_TGT_001_PileTargetCanGoOnTheBottomOfTheDeck(t *testing.T) {
 	s := NewScene(t)
 	cards := s.InDiscard(0, Unit("A", 1, 1, ability.Keywords{}), Unit("B", 1, 1, ability.Keywords{}))
 	s.Script(0, Answer{Picks: []int{1}})
-	s.IydDeploy(IydTrigger(false, []ability.Target{PtSlot(0)}, PtStep(ability.OpPutOnDeck, 0)))
+	s.DeploySource(DeployTriggerWith(false, []ability.Target{UnitInDiscardTarget(0)}, TargetStep(ability.OpPutOnDeck, 0)))
 	p := s.G.Players[0]
 	if InDiscardPile(p, cards[1]) {
 		t.Errorf("the chosen card leaves the discard pile")
 	}
-	if PtLast(p.Deck) != cards[1] {
+	if LastInstance(p.Deck) != cards[1] {
 		t.Errorf("the chosen card is the last card of its owner's deck (bottom)")
 	}
 	if !InDiscardPile(p, cards[0]) {
@@ -105,20 +105,20 @@ func TestFR_TGT_003_PileTargetThatLeftThePileIsIllegal(t *testing.T) {
 	cards := s.InDiscard(0, Unit("A", 1, 1, ability.Keywords{}), Unit("B", 1, 1, ability.Keywords{}))
 	a := cards[0]
 	s.Script(0, Answer{Picks: []int{0}})
-	s.PtPlaceHook(func(int, StackItem) {
+	s.OnAbilityPlaced(func(int, StackItem) {
 		// After placement and before resolution, the chosen card leaves the pile.
 		if InDiscardPile(s.G.Players[0], a) {
 			s.Fx.TakeCard(a)
 			s.Fx.PutCard(a, ZoneDeck, true)
 		}
 	})
-	slots := []ability.Target{PtSlot(0), PpOppHQ[0]}
-	s.IydDeploy(IydTrigger(false, slots, DmgTo(2, 1), PtStep(ability.OpReturnToHand, 0), IydIfDone(DmgTo(5, 1))))
+	slots := []ability.Target{UnitInDiscardTarget(0), OneOpposingHQ[0]}
+	s.DeploySource(DeployTriggerWith(false, slots, DmgTo(2, 1), TargetStep(ability.OpReturnToHand, 0), IfYouDo(DmgTo(5, 1))))
 	p := s.G.Players[0]
 	if InHand(p, a) {
 		t.Errorf("a chosen card that left the pile is illegal at resolution, so it is not returned to hand (FR-TGT-003)")
 	}
-	if PtLast(p.Deck) != a {
+	if LastInstance(p.Deck) != a {
 		t.Errorf("the card stays where it went (the bottom of the deck)")
 	}
 	s.WantDamage(s.G.Players[1].HQ, 2)
@@ -130,13 +130,13 @@ func TestFR_TGT_003_PileTargetUpToNKeepsTheCardsStillInThePile(t *testing.T) {
 	cards := s.InDiscard(0, Unit("A", 1, 1, ability.Keywords{}), Unit("B", 1, 1, ability.Keywords{}), Unit("C", 1, 1, ability.Keywords{}))
 	a, b, c := cards[0], cards[1], cards[2]
 	s.Script(0, Answer{Picks: []int{0, 1}})
-	s.PtPlaceHook(func(int, StackItem) {
+	s.OnAbilityPlaced(func(int, StackItem) {
 		if InDiscardPile(s.G.Players[0], a) {
 			s.Fx.TakeCard(a)
 			s.Fx.PutCard(a, ZoneDeck, true)
 		}
 	})
-	s.IydDeploy(IydTrigger(false, []ability.Target{PtSlot(2)}, PtStep(ability.OpReturnToHand, 0)))
+	s.DeploySource(DeployTriggerWith(false, []ability.Target{UnitInDiscardTarget(2)}, TargetStep(ability.OpReturnToHand, 0)))
 	p := s.G.Players[0]
 	if InHand(p, a) {
 		t.Errorf("the card that left the pile is not returned (FR-TGT-003)")
@@ -156,9 +156,9 @@ func TestFR_TGT_003_PileTargetWithNoMatchAsksNothing(t *testing.T) {
 	theirs := s.InDiscard(1, Unit("Theirs", 1, 1, ability.Keywords{}))
 	s.Script(0)
 	places := 0
-	s.PtPlaceHook(func(int, StackItem) { places++ })
+	s.OnAbilityPlaced(func(int, StackItem) { places++ })
 	handBefore := len(s.G.Players[0].Hand)
-	s.IydDeploy(IydTrigger(false, []ability.Target{PtSlot(0)}, ScratchN(1), PtStep(ability.OpReturnToHand, 0)))
+	s.DeploySource(DeployTriggerWith(false, []ability.Target{UnitInDiscardTarget(0)}, ScratchN(1), TargetStep(ability.OpReturnToHand, 0)))
 	if n := len(s.Asked(0)); n != 0 {
 		t.Errorf("nothing is asked when no card matches: %d decisions", n)
 	}
@@ -181,7 +181,7 @@ func TestFR_MOD_001_SinglePileTargetIsNotAsked(t *testing.T) {
 	s := NewScene(t)
 	cards := s.InDiscard(0, Unit("Only", 1, 1, ability.Keywords{}), Structure("Wall", 0, 3, ability.Keywords{}))
 	s.Script(0)
-	s.IydDeploy(IydTrigger(false, []ability.Target{PtSlot(0)}, PtStep(ability.OpReturnToHand, 0)))
+	s.DeploySource(DeployTriggerWith(false, []ability.Target{UnitInDiscardTarget(0)}, TargetStep(ability.OpReturnToHand, 0)))
 	if n := len(s.Asked(0)); n != 0 {
 		t.Errorf("a single target with one legal option is chosen without a question (FR-MOD-001 sec. 1): %d decisions", n)
 	}
@@ -205,7 +205,7 @@ func TestFR_MOD_001_PileTargetTimeoutChoosesTheTopCard(t *testing.T) {
 		t.Fatalf("setup: the discard pile should be A, C, B from the bottom")
 	}
 	s.Script(0, Answer{Timeout: true})
-	s.IydDeploy(IydTrigger(false, []ability.Target{PtSlot(0)}, PtStep(ability.OpReturnToHand, 0)))
+	s.DeploySource(DeployTriggerWith(false, []ability.Target{UnitInDiscardTarget(0)}, TargetStep(ability.OpReturnToHand, 0)))
 	if n := len(s.Asked(0)); n != 1 {
 		t.Fatalf("three matches are asked once: %d", n)
 	}
@@ -222,7 +222,7 @@ func TestFR_TGT_001_AssetStepOnAPileSlotDoesNothing(t *testing.T) {
 	cards := s.InDiscard(0, Unit("A", 1, 1, ability.Keywords{}), Unit("B", 1, 1, ability.Keywords{}))
 	s.Put(1, ZoneMainTheater, Unit("Bystander", 0, 5, ability.Keywords{}))
 	s.Script(0, Answer{Picks: []int{0}})
-	s.IydDeploy(IydTrigger(false, []ability.Target{PtSlot(0)}, DmgTo(3, 0), PtStep(ability.OpReturnToHand, 0)))
+	s.DeploySource(DeployTriggerWith(false, []ability.Target{UnitInDiscardTarget(0)}, DmgTo(3, 0), TargetStep(ability.OpReturnToHand, 0)))
 	if dmg := NonCombatDamage(s.G.Log); len(dmg) != 0 {
 		t.Errorf("a damage step on a pile slot damages nothing, there being no asset chosen: %+v", dmg)
 	}

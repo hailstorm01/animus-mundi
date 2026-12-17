@@ -25,7 +25,7 @@ func TestFR_REP_001_ReplacedDeathReturnsTheUnitToItsOwnersHand(t *testing.T) {
 	s := NewScene(t)
 	src := s.Put(0, ZoneMainTheater, GuardianStructure(3))
 	u := s.Put(0, ZoneReserves, Unit("Victim", 1, 1, ability.Keywords{}))
-	s.Sweep(0, AlliedUnits)
+	s.Sweep(0, OtherAlliedUnits)
 	if s.Alive(u) {
 		t.Errorf("the replaced unit should have left the battlefield (FR-REP-001)")
 	}
@@ -50,7 +50,7 @@ func TestFR_REP_001_ReplacedDeathFiresNoDeathTrigger(t *testing.T) {
 	s.Put(0, ZoneMainTheater, GuardianStructure(3))
 	u := s.Put(0, ZoneReserves, Mortal("Martyr", 1, 1, KilledTrigger(DrawN(1))))
 	deck := len(s.G.Players[0].Deck)
-	s.Sweep(0, AlliedUnits)
+	s.Sweep(0, OtherAlliedUnits)
 	if s.Alive(u) || !InHand(s.G.Players[0], u.Inst) {
 		t.Fatalf("precondition: the unit's death is replaced and it is in its owner's hand")
 	}
@@ -98,7 +98,7 @@ func TestFR_REP_001_SourceLethalInTheSameSweepReplacesEveryDeath(t *testing.T) {
 	for i := range us {
 		us[i] = s.Put(0, ZoneReserves, Unit("Victim", 1, 1, ability.Keywords{}))
 	}
-	s.Sweep(0, AlliedUnits)
+	s.Sweep(0, OtherAlliedUnits)
 	WantReplaced(t, s, us[0], us[1], us[2])
 	for _, u := range us {
 		if !InHand(s.G.Players[0], u.Inst) || InDiscardPile(s.G.Players[0], u.Inst) {
@@ -121,7 +121,7 @@ func TestFR_REP_001_ByproductDamageFiresTheSourcesDamageTrigger(t *testing.T) {
 	s := NewScene(t)
 	src := s.Put(0, ZoneMainTheater, GuardianStructure(3, Unbowed(nil, HealSelf(1))))
 	u := s.Put(0, ZoneReserves, Unit("Victim", 1, 1, ability.Keywords{}))
-	s.Sweep(0, AlliedUnits)
+	s.Sweep(0, OtherAlliedUnits)
 	if s.Alive(u) || !InHand(s.G.Players[0], u.Inst) {
 		t.Fatalf("precondition: the unit's death is replaced")
 	}
@@ -146,7 +146,7 @@ func TestFR_ZON_004_FaceDownUnitReturnedToHandIsItsPrintedCard(t *testing.T) {
 	s := NewScene(t)
 	s.Put(0, ZoneMainTheater, GuardianStructure(3))
 	sc := s.PutScratch(0)
-	s.Sweep(0, AlliedUnits)
+	s.Sweep(0, OtherAlliedUnits)
 	if s.Alive(sc) || !InHand(s.G.Players[0], sc.Inst) {
 		t.Fatalf("precondition: the Scratch Company's death is replaced and it is in its owner's hand")
 	}
@@ -177,7 +177,7 @@ func TestFR_REP_001_ReplacedDeathsAreNotOrderedByThePlayer(t *testing.T) {
 	s := NewScene(t)
 	src, us := threeVictims(s, 2)
 	s.Script(0, Answer{Picks: []int{2, 0, 1}})
-	s.Sweep(0, AlliedUnits)
+	s.Sweep(0, OtherAlliedUnits)
 	WantReplaced(t, s, us[0], us[1], us[2])
 	for _, u := range us {
 		if !InHand(s.G.Players[0], u.Inst) || InDiscardPile(s.G.Players[0], u.Inst) {
@@ -204,7 +204,7 @@ func TestFR_REP_001_ByproductLethalSourceStillReplacesEveryDeathInThePass(t *tes
 	for i := range us {
 		us[i] = s.Put(0, ZoneReserves, Unit("Victim", 1, 1, ability.Keywords{}))
 	}
-	s.Sweep(0, AlliedUnits)
+	s.Sweep(0, OtherAlliedUnits)
 	WantReplaced(t, s, us[0], us[1], us[2], us[3], us[4])
 	for _, u := range us {
 		if s.Alive(u) || !InHand(s.G.Players[0], u.Inst) || InDiscardPile(s.G.Players[0], u.Inst) {
@@ -255,7 +255,7 @@ func TestFR_REP_001_ControllerChoosesBetweenReplacementsForEachDeath(t *testing.
 	u1 := s.Put(0, ZoneReserves, Unit("Victim", 1, 1, ability.Keywords{}))
 	u2 := s.Put(0, ZoneReserves, Unit("Victim", 1, 1, ability.Keywords{}))
 	s.Script(0, Answer{Picks: []int{0}}, Answer{Picks: []int{1}})
-	s.Sweep(0, AlliedUnits)
+	s.Sweep(0, OtherAlliedUnits)
 	asks := ReplacementAsks(s, 0)
 	if len(asks) != 2 {
 		t.Fatalf("player 0 was asked %d replacement questions, want 2, one per death (SVY-R23)", len(asks))
@@ -287,7 +287,7 @@ func TestFR_REP_001_ReplacementChoiceTimesOutToFixedOrder(t *testing.T) {
 	u1 := s.Put(0, ZoneReserves, Unit("Victim", 1, 1, ability.Keywords{}))
 	u2 := s.Put(0, ZoneReserves, Unit("Victim", 1, 1, ability.Keywords{}))
 	s.Script(0, Answer{Timeout: true}, Answer{Timeout: true})
-	s.Sweep(0, AlliedUnits)
+	s.Sweep(0, OtherAlliedUnits)
 	if n := len(ReplacementAsks(s, 0)); n != 2 {
 		t.Fatalf("player 0 was asked %d replacement questions, want 2 (SVY-R23)", n)
 	}
@@ -304,15 +304,15 @@ func TestFR_REP_001_ReplacementChoiceTimesOutToPrintedOrderWithinASource(t *test
 	// applies the first printed one (return to hand), not the second (deck).
 	s := NewScene(t)
 	src := Structure("Twin Guardian", 1, 4, ability.Keywords{})
-	toHand := ability.Replacement{Event: ability.WouldBeDestroyed, Filter: AlliedUnits,
+	toHand := ability.Replacement{Event: ability.WouldBeDestroyed, Filter: OtherAlliedUnits,
 		Steps: []ability.Step{{Op: ability.OpReturnToHand, Subject: ability.SubjectReplaced}}}
-	toDeck := ability.Replacement{Event: ability.WouldBeDestroyed, Filter: AlliedUnits,
+	toDeck := ability.Replacement{Event: ability.WouldBeDestroyed, Filter: OtherAlliedUnits,
 		Steps: []ability.Step{{Op: ability.OpPutOnDeck, Subject: ability.SubjectReplaced}}}
 	src.Ability = &ability.Def{Replacements: []ability.Replacement{toHand, toDeck}}
 	g := s.Put(0, ZoneMainTheater, src)
 	u := s.Put(0, ZoneReserves, Unit("Victim", 1, 1, ability.Keywords{}))
 	s.Script(0, Answer{Timeout: true})
-	s.Sweep(0, AlliedUnits)
+	s.Sweep(0, OtherAlliedUnits)
 	asks := ReplacementAsks(s, 0)
 	if len(asks) != 1 {
 		t.Fatalf("player 0 was asked %d replacement questions, want 1: two replacements apply to the one death (SVY-R23)", len(asks))
@@ -335,7 +335,7 @@ func TestFR_REP_001_OneApplicableReplacementAsksNothing(t *testing.T) {
 	g := s.Put(0, ZoneMainTheater, GuardianStructure(3))
 	u := s.Put(0, ZoneReserves, Unit("Victim", 1, 1, ability.Keywords{}))
 	s.Script(0, Answer{Picks: []int{1}})
-	s.Sweep(0, AlliedUnits)
+	s.Sweep(0, OtherAlliedUnits)
 	for p := PlayerID(0); p < 2; p++ {
 		if n := len(ReplacementAsks(s, p)); n != 0 {
 			t.Errorf("player %d was asked %d replacement questions, want none: only one replacement applies (SVY-R23)", p, n)
@@ -358,7 +358,7 @@ func TestFR_REP_001_LethalSourceIsStillAChoice(t *testing.T) {
 	a := s.Put(0, ZoneMainTheater, GuardianUnit(1))
 	b := s.Put(0, ZoneReserves, GuardianUnit(4))
 	s.Script(0, Answer{Picks: []int{0}})
-	s.Sweep(0, AlliedUnits)
+	s.Sweep(0, OtherAlliedUnits)
 	asks := ReplacementAsks(s, 0)
 	if len(asks) != 1 {
 		t.Fatalf("player 0 was asked %d replacement questions, want 1: only the unit's death has two replacements (SVY-R23)", len(asks))

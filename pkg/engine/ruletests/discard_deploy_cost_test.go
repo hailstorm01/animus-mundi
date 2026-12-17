@@ -8,12 +8,12 @@ import (
 )
 
 // Tests for T-0215 (FR-TRN-003, FR-TRN-003a, directive #128): DiscardDeployCost,
-// the reader a client plans a discard deploy with. It uses T-0214's DdUnit,
+// the reader a client plans a discard deploy with. It uses T-0214's DiscardDeployUnit,
 // whose permission costs killing an allied unit. Player 0 owns every card.
 
 func TestDiscardDeployCost_PermissionAndPayableCosts(t *testing.T) {
 	s := NewScene(t)
-	inst := s.InDiscard(0, DdUnit("Phoenix", 2, 1))[0]
+	inst := s.InDiscard(0, DiscardDeployUnit("Phoenix", 2, 1))[0]
 	if req, tac, ok := s.G.DiscardDeployCost(inst); req != 2 || tac != 1 || ok {
 		t.Errorf("with no allied unit to kill: got R%d T%d %v, want R2 T1 false (FR-TRN-003a)", req, tac, ok)
 	}
@@ -30,7 +30,7 @@ func TestDiscardDeployCost_PermissionAndPayableCosts(t *testing.T) {
 func TestDiscardDeployCost_OnlyAPermittedCardInItsOwnersPile(t *testing.T) {
 	s := NewScene(t)
 	s.Put(0, ZoneMainTheater, Unit("Ally", 1, 5, ability.Keywords{}))
-	inHand := s.Give(0, DdUnit("Phoenix", 2, 0))
+	inHand := s.Give(0, DiscardDeployUnit("Phoenix", 2, 0))
 	if _, _, ok := s.G.DiscardDeployCost(inHand); ok {
 		t.Errorf("a permitted card in hand: ok true, want false")
 	}

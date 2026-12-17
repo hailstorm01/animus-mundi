@@ -28,7 +28,7 @@ import (
 func wmAttack(s *Scene, def *Asset, answers ...Answer) (askedAtPlace, places int) {
 	s.Script(0, answers...)
 	askedAtPlace = -1
-	s.PtPlaceHook(func(asked int, _ StackItem) {
+	s.OnAbilityPlaced(func(asked int, _ StackItem) {
 		if places == 0 {
 			askedAtPlace = asked
 		}
@@ -58,7 +58,7 @@ func TestCard_EternalWatchman_KillingAUnitReturnsTheChosenUnitCardToHand(t *test
 		t.Errorf("the target is chosen before the trigger is placed (SVY-R3): %d placed, %d asked by then, want 1 and 1", places, atPlace)
 	}
 	p := s.G.Players[0]
-	if PtLast(p.Hand) != cards[1] || InDiscardPile(p, cards[1]) {
+	if LastInstance(p.Hand) != cards[1] || InDiscardPile(p, cards[1]) {
 		t.Errorf("the chosen card is the last card of its owner's hand and leaves the pile")
 	}
 	if !InDiscardPile(p, cards[0]) || InHand(p, cards[0]) {
@@ -80,7 +80,7 @@ func TestCard_EternalWatchman_KillingAStructureReturnsAUnitCard(t *testing.T) {
 		t.Errorf("killing a structure asks one Target decision before placement: %d asked, %d at place", len(s.Asked(0)), atPlace)
 	}
 	p := s.G.Players[0]
-	if PtLast(p.Hand) != cards[0] || InDiscardPile(p, cards[0]) {
+	if LastInstance(p.Hand) != cards[0] || InDiscardPile(p, cards[0]) {
 		t.Errorf("the chosen unit card is returned to hand")
 	}
 	if !InDiscardPile(p, cards[1]) {

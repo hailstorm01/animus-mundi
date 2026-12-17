@@ -23,7 +23,7 @@ func mandScene(t *testing.T, n int) (*Scene, *Asset, []*Instance) {
 	t.Helper()
 	s := NewScene(t)
 	s.G.Players[0].Hand = nil
-	a := s.Put(0, ZoneMainTheater, ActUnit("Engine", nil, ActAbility(mandDiscard, ActHQDamage(1))))
+	a := s.Put(0, ZoneMainTheater, ActivatedUnit("Engine", nil, ActivatedAbility(mandDiscard, DamageOpposingHQ(1))))
 	var hand []*Instance
 	for i := 0; i < n; i++ {
 		hand = append(hand, s.Give(0, Unit(string(rune('A'+i)), 1, 1, ability.Keywords{})))
@@ -138,7 +138,7 @@ func TestFR_TRN_003a_MandatoryDiscardCostIsChosenBeforeTheTargets(t *testing.T) 
 			Steps:   []ability.Step{{Op: ability.OpAddArmor, Amount: ability.Value{N: 1}, Subject: ability.SubjectTarget, Target: 0}},
 		},
 	}
-	a := s.Put(0, ZoneMainTheater, ActUnit("Engine", nil, act))
+	a := s.Put(0, ZoneMainTheater, ActivatedUnit("Engine", nil, act))
 	s.Put(0, ZoneMainTheater, Unit("Other", 1, 5, ability.Keywords{}))
 	s.Give(0, Unit("A", 1, 1, ability.Keywords{}))
 	s.Give(0, Unit("B", 1, 1, ability.Keywords{}))
@@ -154,7 +154,7 @@ func TestFR_TRN_003_ManeuverCantPayItsOwnMandatoryDiscard(t *testing.T) {
 	s := NewScene(t)
 	p := s.G.Players[0]
 	p.Hand = nil
-	c := Maneuver("Tithe", 0, 0, Steps(HqPing()))
+	c := Maneuver("Tithe", 0, 0, Steps(DamageOpposingHQ(1)))
 	c.Ability.ExtraCosts = mandDiscard
 	m := s.Give(0, c)
 	if OffersEnact(s.G, m) {
@@ -180,8 +180,8 @@ func TestFR_TRN_003_ManeuverCantPayItsOwnMandatoryDiscard(t *testing.T) {
 func TestFR_TRN_003a_UpToDiscardCostStillPaysWithNone(t *testing.T) {
 	s := NewScene(t)
 	s.G.Players[0].Hand = nil
-	a := s.Put(0, ZoneMainTheater, ActUnit("Engine", nil,
-		ActAbility([]ability.Cost{{Kind: ability.CostDiscard, UpTo: 1}}, ActHQDamage(1))))
+	a := s.Put(0, ZoneMainTheater, ActivatedUnit("Engine", nil,
+		ActivatedAbility([]ability.Cost{{Kind: ability.CostDiscard, UpTo: 1}}, DamageOpposingHQ(1))))
 	if !OffersActivate(s.G, a, 0) {
 		t.Fatalf("an up-to-1 discard cost is payable with an empty hand (FR-TRN-003a, SVY-R36)")
 	}

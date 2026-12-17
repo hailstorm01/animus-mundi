@@ -112,7 +112,7 @@ func TestCard_Samsara_DeploysToTheMainTheaterAsSixSeven(t *testing.T) {
 
 func TestCard_Samsara_AttackAsksTheTargetOnPlacementThenTheLook(t *testing.T) {
 	// Covers: FR-TGT-001, FR-CBT-002, SVY-R57, FR-MOD-001
-	sm, insts := smSetup(t, nil, Answer{Picks: []int{1, 2}}, LtOther("A"), IfdUnit("B"), LtOther("C"))
+	sm, insts := smSetup(t, nil, Answer{Picks: []int{1, 2}}, BlankManeuver("A"), VanillaUnit("B"), BlankManeuver("C"))
 	oppDeck := slices.Clone(sm.G.Players[1].Deck)
 	sm.attack()
 	asks := sm.Asked(0)
@@ -145,7 +145,7 @@ func TestCard_Samsara_AttackAsksTheTargetOnPlacementThenTheLook(t *testing.T) {
 	if !InDiscardPile(sm.Scene.G.Players[0], insts[0]) {
 		t.Errorf("A is in player 0's discard pile (FR-MOD-001 4)")
 	}
-	LtWantDeck(t, sm.Scene, insts, "C is left on top", 2)
+	WantDeckOrder(t, sm.Scene, insts, "C is left on top", 2)
 	sm.WantDamage(sm.x, 2)
 	smWantWent(sm)
 	if !slices.Equal(sm.G.Players[1].Deck, oppDeck) {
@@ -157,7 +157,7 @@ func TestCard_Samsara_AttackAsksTheTargetOnPlacementThenTheLook(t *testing.T) {
 func TestCard_Samsara_OnlyADiscardedManeuverDealsDamage(t *testing.T) {
 	// Covers: FR-TGT-001, FR-MOD-001, SVY-R57
 	t.Run("UnitDiscarded", func(t *testing.T) {
-		sm, insts := smSetup(t, nil, Answer{Picks: []int{0, 3}}, LtOther("A"), IfdUnit("B"), LtOther("C"))
+		sm, insts := smSetup(t, nil, Answer{Picks: []int{0, 3}}, BlankManeuver("A"), VanillaUnit("B"), BlankManeuver("C"))
 		sm.attack()
 		if !InHand(sm.Scene.G.Players[0], insts[0]) || !InDiscardPile(sm.Scene.G.Players[0], insts[1]) {
 			t.Errorf("A (maneuver) is in hand and B (unit) in the discard pile")
@@ -168,7 +168,7 @@ func TestCard_Samsara_OnlyADiscardedManeuverDealsDamage(t *testing.T) {
 		}
 	})
 	t.Run("AlliedTarget", func(t *testing.T) {
-		sm, insts := smSetup(t, smHQ(0), Answer{Picks: []int{1, 2}}, LtOther("A"), IfdUnit("B"), LtOther("C"))
+		sm, insts := smSetup(t, smHQ(0), Answer{Picks: []int{1, 2}}, BlankManeuver("A"), VanillaUnit("B"), BlankManeuver("C"))
 		sm.attack()
 		if !InDiscardPile(sm.Scene.G.Players[0], insts[0]) || !InHand(sm.Scene.G.Players[0], insts[1]) {
 			t.Errorf("A (maneuver) is in the discard pile and B in hand")
@@ -181,7 +181,7 @@ func TestCard_Samsara_OnlyADiscardedManeuverDealsDamage(t *testing.T) {
 func TestCard_Samsara_TimeoutPutsTheTopCardIntoHand(t *testing.T) {
 	// Covers: SVY-R41, FR-MOD-001
 	t.Run("ManeuverOnTop", func(t *testing.T) {
-		sm, insts := smSetup(t, nil, Answer{Timeout: true}, LtOther("A"), IfdUnit("B"))
+		sm, insts := smSetup(t, nil, Answer{Timeout: true}, BlankManeuver("A"), VanillaUnit("B"))
 		sm.attack()
 		if !InHand(sm.Scene.G.Players[0], insts[0]) || !InDiscardPile(sm.Scene.G.Players[0], insts[1]) {
 			t.Errorf("a timeout puts the top card A into hand and B into the discard pile (SVY-R41)")
@@ -189,7 +189,7 @@ func TestCard_Samsara_TimeoutPutsTheTopCardIntoHand(t *testing.T) {
 		sm.WantDamage(sm.x, 0)
 	})
 	t.Run("UnitOnTop", func(t *testing.T) {
-		sm, insts := smSetup(t, nil, Answer{Timeout: true}, IfdUnit("B"), LtOther("A"))
+		sm, insts := smSetup(t, nil, Answer{Timeout: true}, VanillaUnit("B"), BlankManeuver("A"))
 		sm.attack()
 		if !InHand(sm.Scene.G.Players[0], insts[0]) || !InDiscardPile(sm.Scene.G.Players[0], insts[1]) {
 			t.Errorf("a timeout puts the top card B into hand and A into the discard pile (SVY-R41)")
@@ -201,7 +201,7 @@ func TestCard_Samsara_TimeoutPutsTheTopCardIntoHand(t *testing.T) {
 func TestCard_Samsara_OneCardLeftGoesIntoHandAndDealsNothing(t *testing.T) {
 	// Covers: SVY-R60, FR-MOD-001
 	check := func(t *testing.T, ans Answer, wantHow string) {
-		sm, insts := smSetup(t, nil, ans, LtOther("A"))
+		sm, insts := smSetup(t, nil, ans, BlankManeuver("A"))
 		discBefore := slices.Clone(sm.G.Players[0].Discard)
 		sm.attack()
 		looks := AskedKind(sm.Scene, 0, DecideLook)
@@ -216,14 +216,14 @@ func TestCard_Samsara_OneCardLeftGoesIntoHandAndDealsNothing(t *testing.T) {
 			t.Errorf("exactly one option, Card 1, A: into your hand: %+v (SVY-R60)", d.Options)
 		}
 		if wantHow != "" {
-			if rec := LtLookEvent(sm.Scene); rec == nil || rec.How != wantHow {
+			if rec := LookRecord(sm.Scene); rec == nil || rec.How != wantHow {
 				t.Errorf("a deck inspection takes no fast path even with one option: want How %q, got %v (FR-MOD-001 1)", wantHow, rec)
 			}
 		}
 		if !InHand(sm.Scene.G.Players[0], insts[0]) {
 			t.Errorf("with one card left it goes into hand (SVY-R60)")
 		}
-		LtWantDeck(t, sm.Scene, insts, "the deck is empty")
+		WantDeckOrder(t, sm.Scene, insts, "the deck is empty")
 		if !slices.Equal(sm.G.Players[0].Discard, discBefore) {
 			t.Errorf("no card is put into the discard pile (SVY-R60)")
 		}
@@ -252,7 +252,7 @@ func TestCard_Samsara_EmptyDeckAsksNoLookAndDealsNothing(t *testing.T) {
 
 func TestCard_Samsara_DiscardedCardFiresItsEnterDiscardTrigger(t *testing.T) {
 	// Covers: FR-ZON-004
-	sm, insts := smSetup(t, nil, Answer{Picks: []int{0, 3}}, LtOther("B"), EdMonk("A"), LtOther("D"))
+	sm, insts := smSetup(t, nil, Answer{Picks: []int{0, 3}}, BlankManeuver("B"), DrawOnDiscardUnit("A"), BlankManeuver("D"))
 	sm.attack()
 	if !InHand(sm.Scene.G.Players[0], insts[0]) || !InDiscardPile(sm.Scene.G.Players[0], insts[1]) {
 		t.Errorf("B is in hand and A in the discard pile")
@@ -260,6 +260,6 @@ func TestCard_Samsara_DiscardedCardFiresItsEnterDiscardTrigger(t *testing.T) {
 	if !InHand(sm.Scene.G.Players[0], insts[2]) {
 		t.Errorf("A's enter-discard trigger fires and draws D (FR-ZON-004)")
 	}
-	LtWantDeck(t, sm.Scene, insts, "D was drawn, so the deck is empty")
+	WantDeckOrder(t, sm.Scene, insts, "D was drawn, so the deck is empty")
 	sm.WantDamage(sm.x, 0)
 }

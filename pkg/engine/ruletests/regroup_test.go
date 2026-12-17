@@ -116,8 +116,8 @@ func TestFR_KWD_002n_RegroupAllReadiesEachExhaustedMatch(t *testing.T) {
 
 func TestFR_KWD_002n_RegroupSelfReadiesTheSource(t *testing.T) {
 	s := NewScene(t)
-	src := s.Put(0, ZoneMainTheater, ActUnit("Runner", nil,
-		ActAbility([]ability.Cost{ActExhaust}, ability.Step{Op: ability.OpReady, Subject: ability.SubjectSelf})))
+	src := s.Put(0, ZoneMainTheater, ActivatedUnit("Runner", nil,
+		ActivatedAbility([]ability.Cost{ExhaustSelfCost}, ability.Step{Op: ability.OpReady, Subject: ability.SubjectSelf})))
 	from := len(s.G.Log)
 	s.Do(Activate(src, 0))
 	if src.Exhausted {
@@ -141,7 +141,7 @@ func TestFR_KWD_002n_RegroupStepCountsForIfDone(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			s := NewScene(t)
 			s.OnTop(0, Filler(3)...)
-			src := s.Put(0, ZoneMainTheater, ActUnit("Engine", nil, ActAbility(nil, readyAllAllied,
+			src := s.Put(0, ZoneMainTheater, ActivatedUnit("Engine", nil, ActivatedAbility(nil, readyAllAllied,
 				ability.Step{Op: ability.OpDraw, Amount: ability.Value{N: 1}, IfDone: true})))
 			u := s.Put(0, ZoneMainTheater, Unit("Unit", 1, 5, ability.Keywords{}))
 			u.Exhausted = c.exhausted

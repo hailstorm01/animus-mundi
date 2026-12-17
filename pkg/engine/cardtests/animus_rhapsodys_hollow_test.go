@@ -95,22 +95,22 @@ func TestCard_RhapsodysHollow_NotOfferedWithoutTarget(t *testing.T) {
 	// Covers: SVY-R36, FR-ACT-001
 	t.Run("no other asset", func(t *testing.T) {
 		s, h := hollowScene(t)
-		ActNotOffered(t, s, h, 0, "no other asset on the battlefield")
+		WantAbilityNotOffered(t, s, h, 0, "no other asset on the battlefield")
 	})
 	t.Run("only an allied unit", func(t *testing.T) {
 		s, h := hollowScene(t)
 		s.Put(0, ZoneMainTheater, Unit("Ally", 2, 5, ability.Keywords{}))
-		ActNotOffered(t, s, h, 0, "only an allied unit in the Main Theater")
+		WantAbilityNotOffered(t, s, h, 0, "only an allied unit in the Main Theater")
 	})
 	t.Run("only an opposing unit in Reserves", func(t *testing.T) {
 		s, h := hollowScene(t)
 		s.Put(1, ZoneReserves, Unit("Reserve", 2, 5, ability.Keywords{}))
-		ActNotOffered(t, s, h, 0, "only an opposing unit in its Reserves")
+		WantAbilityNotOffered(t, s, h, 0, "only an opposing unit in its Reserves")
 	})
 	t.Run("only an opposing structure", func(t *testing.T) {
 		s, h := hollowScene(t)
 		s.Put(1, ZoneMainTheater, Structure("Wall", 0, 5, ability.Keywords{}))
-		ActNotOffered(t, s, h, 0, "only an opposing structure in the Main Theater")
+		WantAbilityNotOffered(t, s, h, 0, "only an opposing structure in the Main Theater")
 	})
 }
 
@@ -120,7 +120,7 @@ func TestCard_RhapsodysHollow_CostsNeedTacticsAndReadied(t *testing.T) {
 		s, h := hollowScene(t)
 		s.Put(1, ZoneMainTheater, Unit("Foe", 2, 5, ability.Keywords{}))
 		s.SetPool(0, 5, 2)
-		ActNotOffered(t, s, h, 0, "R5 T2 cannot pay T3")
+		WantAbilityNotOffered(t, s, h, 0, "R5 T2 cannot pay T3")
 	})
 	t.Run("Exhausted", func(t *testing.T) {
 		s, h := hollowScene(t)

@@ -100,8 +100,8 @@ func TestEffectEvents_CardMoveNamesTheCardWhileItIsPublic(t *testing.T) {
 		t.Run(c.zone.String(), func(t *testing.T) {
 			s := NewScene(t)
 			inst := s.InDiscard(0, Unit("Relic", 1, 1, ability.Keywords{}))[0]
-			a := s.Put(0, ZoneMainTheater, ActUnit("Recaller", nil, ability.Activated{
-				Effect: ability.Effect{Targets: []ability.Target{pile}, Steps: []ability.Step{PtStep(c.op, 0)}},
+			a := s.Put(0, ZoneMainTheater, ActivatedUnit("Recaller", nil, ability.Activated{
+				Effect: ability.Effect{Targets: []ability.Target{pile}, Steps: []ability.Step{TargetStep(c.op, 0)}},
 			}))
 			s.Script(0, Answer{Picks: []int{0}})
 			inPileAtEvent := false

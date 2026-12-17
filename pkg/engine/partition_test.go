@@ -18,9 +18,9 @@ func ptE() Decision {
 		Player: 0, Kind: DecideLook, Prompt: "partition E", Hidden: true, Min: 3, Max: 3,
 		Parts: []Part{{Label: "First", Min: 1, Max: 1}, {Label: "Rest", Min: 2, Max: 2}},
 		Options: []Option{
-			PtOpt("1 rest", 1, 1),
-			PtOpt("2 first (Reserves)", 2, 0), PtOpt("2 first (Main Theater)", 2, 0), PtOpt("2 rest", 2, 1),
-			PtOpt("3 first", 3, 0), PtOpt("3 rest", 3, 1),
+			PartOption("1 rest", 1, 1),
+			PartOption("2 first (Reserves)", 2, 0), PartOption("2 first (Main Theater)", 2, 0), PartOption("2 rest", 2, 1),
+			PartOption("3 first", 3, 0), PartOption("3 rest", 3, 1),
 		},
 	}
 }
@@ -30,7 +30,7 @@ func TestFR_MOD_001_PartitionTimeoutFillsPartsInPrintedOrder(t *testing.T) {
 	t.Run("TopCardFirst", func(t *testing.T) {
 		s := NewScene(t)
 		s.Script(0, Answer{Timeout: true})
-		got := s.G.Choose(PtD())
+		got := s.G.Choose(PartitionDecision())
 		if want := []int{0, 5, 7}; !slices.Equal(got, want) {
 			t.Errorf("a timeout fills First from the top, leaves optional Second empty, and puts the rest in the order seen: got %v, want %v (SVY-R41, SVY-R42)", got, want)
 		}
@@ -46,11 +46,11 @@ func TestFR_MOD_001_PartitionTimeoutFillsPartsInPrintedOrder(t *testing.T) {
 	t.Run("InvalidAnswer", func(t *testing.T) {
 		s := NewScene(t)
 		s.Script(0, Answer{Picks: []int{3, 4, 7}})
-		got := s.G.Choose(PtD())
+		got := s.G.Choose(PartitionDecision())
 		if want := []int{0, 5, 7}; !slices.Equal(got, want) {
 			t.Errorf("an invalid answer gets the timeout's answer: got %v, want %v", got, want)
 		}
-		if rec := LtLookEvent(s); rec == nil || rec.How != "invalid" {
+		if rec := LookRecord(s); rec == nil || rec.How != "invalid" {
 			t.Errorf("the decision is recorded with How invalid: %v", rec)
 		}
 	})

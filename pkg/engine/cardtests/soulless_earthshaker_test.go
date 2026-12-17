@@ -230,7 +230,7 @@ func TestCard_EarthshakerColossus_TargetGoneDealsNothing(t *testing.T) {
 	s := NewScene(t)
 	foe := s.Put(1, ZoneMainTheater, Unit("Fleeting", 1, 5, ability.Keywords{}))
 	StormChoose(s, func() *Asset { return foe })
-	s.PtPlaceHook(func(int, StackItem) {
+	s.OnAbilityPlaced(func(int, StackItem) {
 		if s.Alive(foe) {
 			StormKill(s, foe)
 		}
@@ -257,7 +257,7 @@ func TestCard_EarthshakerColossus_SourceGoneStillDeals(t *testing.T) {
 	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 1, 5, ability.Keywords{}))
 	StormChoose(s, func() *Asset { return foe })
 	c := s.Card("Earthshaker Colossus")
-	s.PtPlaceHook(func(int, StackItem) {
+	s.OnAbilityPlaced(func(int, StackItem) {
 		if col := AssetOf(s.G, c); col != nil {
 			StormKill(s, col)
 		}

@@ -72,12 +72,8 @@ func TestFR_TRN_003a_KillCostMustBePayable(t *testing.T) {
 func TestFR_TRN_003a_CostTriggersResolveBeforeTheManeuver(t *testing.T) {
 	// Covers: FR-TRN-003, FR-MNV-001
 	s := NewScene(t)
-	hqDamage := func(n int) ability.Step {
-		return ability.Step{Op: ability.OpDealDamage, Amount: ability.Value{N: n}, Subject: ability.SubjectAll,
-			Filter: ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindHeadquarters}}
-	}
-	martyr := s.Put(0, ZoneMainTheater, Mortal("Martyr", 1, 1, KilledTrigger(hqDamage(2))))
-	inst := s.Give(0, killCostManeuver("Sacrifice", 0, 0, Steps(hqDamage(1))))
+	martyr := s.Put(0, ZoneMainTheater, Mortal("Martyr", 1, 1, KilledTrigger(DamageOpposingHQ(2))))
+	inst := s.Give(0, killCostManeuver("Sacrifice", 0, 0, Steps(DamageOpposingHQ(1))))
 	s.Do(EnactAction(inst))
 	if s.Alive(martyr) {
 		t.Fatalf("precondition: the only allied unit was killed as the cost")
@@ -148,7 +144,7 @@ func TestFR_TRN_003a_CostPaidAfterTargetsAreChosen(t *testing.T) {
 	card := func() *Card {
 		return killCostManeuver("Recall", 0, 0, ability.Effect{
 			Targets: []ability.Target{pileSlot},
-			Steps:   []ability.Step{PtStep(ability.OpReturnToHand, 0)},
+			Steps:   []ability.Step{TargetStep(ability.OpReturnToHand, 0)},
 		})
 	}
 	t.Run("the card the cost would put in the pile does not count", func(t *testing.T) {
@@ -172,7 +168,7 @@ func TestFR_TRN_003a_CostPaidAfterTargetsAreChosen(t *testing.T) {
 		if !OffersEnact(s.G, inst) {
 			t.Fatalf("with a unit card in the discard pile and an allied unit to kill, the Maneuver is offered")
 		}
-		KcScript(s, piled[0], u2)
+		ScriptTargetAndPayer(s, piled[0], u2)
 		s.Do(EnactAction(inst))
 		asks := s.Asked(0)
 		if len(asks) != 2 || asks[0].Kind != DecideTarget || asks[1].Kind != DecidePick {

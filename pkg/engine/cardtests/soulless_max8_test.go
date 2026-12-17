@@ -107,7 +107,7 @@ func TestCard_MAX8AutonomousWarsuit_AsksTwoSlotsDamageFirst(t *testing.T) {
 	b.U0.Damage = 2
 	mxChoose(s, mxFixed(b.U1), mxFixed(b.U0))
 	askedAtPlace := -1
-	s.PtPlaceHook(func(n int, _ StackItem) {
+	s.OnAbilityPlaced(func(n int, _ StackItem) {
 		if askedAtPlace < 0 {
 			askedAtPlace = n
 		}
@@ -310,7 +310,7 @@ func TestCard_MAX8AutonomousWarsuit_DamageTargetGoneStillHeals(t *testing.T) {
 	ally := s.Put(0, ZoneMainTheater, Unit("Hurt", 1, 9, ability.Keywords{}))
 	ally.Damage = 2
 	mxChoose(s, mxFixed(foe), mxFixed(ally))
-	s.PtPlaceHook(func(int, StackItem) {
+	s.OnAbilityPlaced(func(int, StackItem) {
 		if s.Alive(foe) {
 			StormKill(s, foe)
 		}
@@ -332,7 +332,7 @@ func TestCard_MAX8AutonomousWarsuit_HealTargetGoneStillDamages(t *testing.T) {
 	ally := s.Put(0, ZoneMainTheater, Unit("Fleeting", 1, 9, ability.Keywords{}))
 	ally.Damage = 2
 	mxChoose(s, mxFixed(foe), mxFixed(ally))
-	s.PtPlaceHook(func(int, StackItem) {
+	s.OnAbilityPlaced(func(int, StackItem) {
 		if s.Alive(ally) {
 			StormKill(s, ally)
 		}
@@ -352,7 +352,7 @@ func TestCard_MAX8AutonomousWarsuit_SourceGoneStillResolves(t *testing.T) {
 	ally.Damage = 2
 	mxChoose(s, mxFixed(foe), mxFixed(ally))
 	c := s.Card(mxName)
-	s.PtPlaceHook(func(int, StackItem) {
+	s.OnAbilityPlaced(func(int, StackItem) {
 		if war := AssetOf(s.G, c); war != nil {
 			StormKill(s, war)
 		}

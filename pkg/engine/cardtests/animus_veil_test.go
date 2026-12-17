@@ -22,15 +22,15 @@ func TestCard_VeilRender_DiscardDeployKillsTheChosenAlliedUnit(t *testing.T) {
 	inst := s.InDiscard(0, s.Card("Veil Render"))[0]
 	p := s.G.Players[0]
 	s.SetPool(0, 2, 3)
-	if n := DdOffers(s.G, inst); n != 0 {
+	if n := CountDiscardDeploys(s.G, inst); n != 0 {
 		t.Errorf("at R2 T3 (one Requisition short) no discard deploy of Veil Render is offered: %d (FR-TRN-003)", n)
 	}
 	s.SetPool(0, 3, 3)
-	if n := DdOffers(s.G, inst); n != 1 {
+	if n := CountDiscardDeploys(s.G, inst); n != 1 {
 		t.Fatalf("at R3 T3 with allied units, the discard deploy is offered exactly once (Reserves only): %d (FR-TRN-003)", n)
 	}
-	KcScript(s, nil, main)
-	s.Do(DdDeploy(inst))
+	ScriptTargetAndPayer(s, nil, main)
+	s.Do(DeployFromDiscardAction(inst))
 	if s.Alive(main) || !InDiscardPile(p, main.Inst) {
 		t.Errorf("the allied unit chosen for the cost is dead and in its owner's discard pile (FR-TRN-003a)")
 	}
@@ -59,11 +59,11 @@ func TestCard_VeilRender_ScratchCompanyCanPay(t *testing.T) {
 	inst := s.InDiscard(0, s.Card("Veil Render"))[0]
 	p := s.G.Players[0]
 	s.SetPool(0, 3, 3)
-	if n := DdOffers(s.G, inst); n != 1 {
+	if n := CountDiscardDeploys(s.G, inst); n != 1 {
 		t.Fatalf("a Scratch Company can pay the kill, so the discard deploy is offered: %d (SVY-R46)", n)
 	}
 	s.Script(0)
-	s.Do(DdDeploy(inst))
+	s.Do(DeployFromDiscardAction(inst))
 	if s.Alive(sc) || !InDiscardPile(p, sc.Inst) {
 		t.Errorf("the Scratch Company is killed into player 0's discard pile (SVY-R46)")
 	}
@@ -80,10 +80,10 @@ func TestCard_VeilRender_NotDeployableWithoutAnAlliedUnit(t *testing.T) {
 	inst := s.InDiscard(0, s.Card("Veil Render"))[0]
 	p := s.G.Players[0]
 	s.SetPool(0, 5, 5)
-	if n := DdOffers(s.G, inst); n != 0 {
+	if n := CountDiscardDeploys(s.G, inst); n != 0 {
 		t.Errorf("only a Structure and the Headquarters are allied: no discard deploy is offered, got %d (SVY-R46, SVY-R29)", n)
 	}
-	s.Reject(DdDeploy(inst))
+	s.Reject(DeployFromDiscardAction(inst))
 	if !InDiscardPile(p, inst) {
 		t.Errorf("Veil Render stays in the discard pile (SVY-R29)")
 	}
@@ -108,7 +108,7 @@ func TestCard_VeilRender_TimedOutCostKillsTheFirstAlliedUnit(t *testing.T) {
 	inst := s.InDiscard(0, s.Card("Veil Render"))[0]
 	s.SetPool(0, 3, 3)
 	s.Script(0, Answer{Timeout: true})
-	s.Do(DdDeploy(inst))
+	s.Do(DeployFromDiscardAction(inst))
 	asks := s.Asked(0)
 	if len(asks) != 1 {
 		t.Fatalf("exactly one decision (the cost's pick) is asked: %d (FR-MOD-001)", len(asks))
@@ -139,7 +139,7 @@ func TestCard_VeilRender_CostDeathTriggerResolvesFirst(t *testing.T) {
 	p := s.G.Players[0]
 	s.SetPool(0, 3, 3)
 	s.Script(0)
-	s.Do(DdDeploy(inst))
+	s.Do(DeployFromDiscardAction(inst))
 	if !InHand(p, tide.Inst) || InDiscardPile(p, tide.Inst) {
 		t.Errorf("Unceasing Tide's death trigger returns it to its owner's hand, not the discard pile (FR-TRN-003a)")
 	}
@@ -174,7 +174,7 @@ func TestCard_VeilRender_ReplacedKillStillPays(t *testing.T) {
 	p := s.G.Players[0]
 	s.SetPool(0, 3, 3)
 	s.ScriptRefs(0, nil, sc)
-	s.Do(DdDeploy(inst))
+	s.Do(DeployFromDiscardAction(inst))
 	if s.Alive(sc) || !InHand(p, sc.Inst) || InDiscardPile(p, sc.Inst) {
 		t.Errorf("the Scratch Company chosen for the cost is returned to its owner's hand instead of the discard pile (FR-REP-001)")
 	}
@@ -211,7 +211,7 @@ func TestCard_VeilRender_FreeDeployWaivesTheKill(t *testing.T) {
 	s := NewScene(t)
 	ally := s.Put(0, ZoneMainTheater, Unit("Ally", 1, 5, ability.Keywords{}))
 	inst := s.InDiscard(0, s.Card("Veil Render"))[0]
-	man := s.Give(0, DfManeuver(0, 0, ability.ZoneAny))
+	man := s.Give(0, FreeDeployManeuver(0, 0, ability.ZoneAny))
 	s.SetPool(0, 3, 3)
 	s.Script(0)
 	s.Do(EnactAction(man))
@@ -235,10 +235,10 @@ func TestCard_VeilRender_NotFromTheOpponentsPile(t *testing.T) {
 	s.Put(0, ZoneMainTheater, Unit("Ally", 1, 5, ability.Keywords{}))
 	inst := s.InDiscard(1, s.Card("Veil Render"))[0]
 	s.SetPool(0, 5, 5)
-	if n := DdOffers(s.G, inst); n != 0 {
+	if n := CountDiscardDeploys(s.G, inst); n != 0 {
 		t.Errorf("a card in the opponent's discard pile is never offered: %d (FR-TRN-003)", n)
 	}
-	s.Reject(DdDeploy(inst))
+	s.Reject(DeployFromDiscardAction(inst))
 	if !InDiscardPile(s.G.Players[1], inst) {
 		t.Errorf("Veil Render stays in player 1's discard pile (FR-TRN-003)")
 	}

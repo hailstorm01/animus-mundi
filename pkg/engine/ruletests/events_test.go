@@ -330,7 +330,7 @@ func TestEvents_Case4_EnactActionEventNamesItsCard(t *testing.T) {
 func TestEvents_Case4_ActivateActionEventNamesItsAsset(t *testing.T) {
 	for _, idx := range []int{1, 0} {
 		s := NewScene(t)
-		a := s.Put(0, ZoneMainTheater, ActUnit("Engine", nil, ActAbility(nil, DrawN(1)), ActAbility(nil, DrawN(1))))
+		a := s.Put(0, ZoneMainTheater, ActivatedUnit("Engine", nil, ActivatedAbility(nil, DrawN(1)), ActivatedAbility(nil, DrawN(1))))
 		s.Do(Activate(a, idx))
 		acts := EventsOfKind(s.G.Log, "action")
 		if len(acts) != 1 || acts[0].Detail != "Activate" {

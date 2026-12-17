@@ -6,11 +6,15 @@ import (
 	"testing"
 )
 
+// DealerBoard is player 1's units X (power 4), Y (power 1) and Z (power 2), each
+// with 30 health, in the Main Theater of a NewScene, for tests of a unit dealing
+// damage equal to its power.
 type DealerBoard struct {
 	S       *Scene
 	X, Y, Z *engine.Asset
 }
 
+// NewDealerBoard builds the DealerBoard.
 func NewDealerBoard(t *testing.T) *DealerBoard {
 	t.Helper()
 	s := NewScene(t)
@@ -22,6 +26,7 @@ func NewDealerBoard(t *testing.T) *DealerBoard {
 	}
 }
 
+// AnyUnit is a chosen-target slot for one unit of either side, any zone.
 func AnyUnit() ability.Target { return Tgt(ability.AllegianceAny, ability.KindUnit, false) }
 
 // DealerStep is "the unit chosen for slot dealer deals damage equal to its
@@ -37,10 +42,13 @@ func DealerMode() ability.Effect {
 	return Mode([]ability.Target{AnyUnit(), AnyUnit()}, DealerStep(1, 1))
 }
 
+// ReturnMode is a mode that returns one chosen unit of either side to its owner's hand.
 func ReturnMode() ability.Effect {
 	return Mode([]ability.Target{AnyUnit()}, ability.Step{Op: ability.OpReturnToHand, Subject: ability.SubjectTarget})
 }
 
+// WantDamageFrom fails unless victim took exactly one damage event, of amount and
+// dealt by dealer.
 func WantDamageFrom(t *testing.T, g *engine.Game, victim, dealer *engine.Asset, amount int, why string) {
 	t.Helper()
 	ev := DamageTo(g.Log, victim)
@@ -62,13 +70,10 @@ func (s *Scene) DeployTo(p engine.PlayerID, c *engine.Card, z engine.Zone) *engi
 	return AssetOf(s.G, c)
 }
 
-var (
-	alliedUnitsOnly = ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit}
-	redirectEvent   = ability.Replacement{
-		Event:  ability.WouldBeDealtDamage,
-		Filter: ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, ZoneRef: ability.ZoneRefSame},
-	}
-)
+var redirectEvent = ability.Replacement{
+	Event:  ability.WouldBeDealtDamage,
+	Filter: ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, ZoneRef: ability.ZoneRefSame},
+}
 
 // Redirector is a structure printing the redirection above, with the given
 // Maximum Health and keywords, and any triggers.
@@ -79,8 +84,9 @@ func Redirector(name string, health int, kw ability.Keywords, trigs ...ability.T
 }
 
 // DealToAlliedUnits has player 0 enact a free Maneuver dealing n damage to
-// every allied unit, one damage instance per unit.
-func (s *Scene) DealToAlliedUnits(n int) { s.EnactWith(nil, AllDamage(n, alliedUnitsOnly)) }
+// every allied unit, one damage instance per unit. Like EnactWith, it first
+// empties player 0's hand.
+func (s *Scene) DealToAlliedUnits(n int) { s.EnactWith(nil, AllDamage(n, AlliedUnitFilter)) }
 
 // KillStep is "kill each asset matching f".
 func KillStep(f ability.Filter) ability.Step {
@@ -93,7 +99,8 @@ func (s *Scene) Killer(p engine.PlayerID, steps ...ability.Step) {
 	s.DeployFromHand(p, TrigUnit("Killer", DeployTrigger(steps...)))
 }
 
-var AlliedUnits = ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, Other: true}
+// OtherAlliedUnits matches allied units other than the source, unlike AlliedUnitFilter.
+var OtherAlliedUnits = ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, Other: true}
 
 func guardianReplacement() ability.Replacement {
 	return ability.Replacement{
@@ -145,6 +152,8 @@ func ReplaceTargets(s *Scene) []int {
 	return out
 }
 
+// WantReplaced fails unless the replace events of the log targeted exactly the
+// assets in want, in order.
 func WantReplaced(t *testing.T, s *Scene, want ...*engine.Asset) {
 	t.Helper()
 	got := ReplaceTargets(s)
@@ -158,6 +167,7 @@ func WantReplaced(t *testing.T, s *Scene, want ...*engine.Asset) {
 	}
 }
 
+// NoOrderAsked fails if player p was asked a DecideOrder question.
 func NoOrderAsked(t *testing.T, s *Scene, p engine.PlayerID) {
 	t.Helper()
 	for _, d := range s.Asked(p) {
@@ -207,11 +217,12 @@ func Unbowed(targets []ability.Target, steps ...ability.Step) ability.Trigger {
 	return ability.Trigger{Hook: ability.HookDamaged, Effect: ability.Effect{Targets: targets, Steps: steps}}
 }
 
-// HealSelf is "this unit heals n". ArmorSelf is "this unit gains n armor".
+// HealSelf is "this unit heals n".
 func HealSelf(n int) ability.Step {
 	return ability.Step{Op: ability.OpHeal, Amount: ability.Value{N: n}, Subject: ability.SubjectSelf}
 }
 
+// ArmorSelf is "this unit gains n armor".
 func ArmorSelf(n int) ability.Step {
 	return ability.Step{Op: ability.OpAddArmor, Amount: ability.Value{N: n}, Subject: ability.SubjectSelf}
 }

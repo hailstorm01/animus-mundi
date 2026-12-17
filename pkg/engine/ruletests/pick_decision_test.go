@@ -20,10 +20,10 @@ func TestFR_TGT_001_UntargetedPickAsksAPickDecision(t *testing.T) {
 	s.Put(0, ZoneMainTheater, Unit("C", 0, 5, ability.Keywords{}))
 	v1 := s.Put(1, ZoneMainTheater, Unit("Victim", 0, 5, ability.Keywords{}))
 	s.Put(1, ZoneMainTheater, Unit("Bystander", 0, 5, ability.Keywords{}))
-	targets := []ability.Target{{Filter: IydEnemy}, {Filter: IydAlly}}
+	targets := []ability.Target{{Filter: OpposingUnit}, {Filter: OtherAlliedUnits}}
 	kill1 := ability.Step{Op: ability.OpKill, Subject: ability.SubjectTarget, Target: 1}
 	s.ScriptPlan(0, nil, nil, Pick(v1), Pick(a), Pick(b))
-	s.IydDeploy(IydTrigger(false, targets, kill1, IydPick(IydAlly, 0)))
+	s.DeploySource(DeployTriggerWith(false, targets, kill1, KillPicked(OtherAlliedUnits, 0)))
 	want := []DecisionKind{DecideTarget, DecideTarget, DecidePick}
 	if got := KindsOf(s.Asked(0)); !slices.Equal(got, want) {
 		t.Fatalf("the chosen targets are asked as Targets on placement and the untargeted pick as a Pick on resolution: got %v, want %v (SVY-R3)", got, want)

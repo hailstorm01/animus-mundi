@@ -306,7 +306,7 @@ func TestCard_DolusMacrocannon_TargetGainsWardDealsNothing(t *testing.T) {
 	foe := s.Put(1, ZoneMainTheater, Unit("Warding", 1, 5, ability.Keywords{}))
 	ChooseAsset(s, foe)
 	fired, askedAtFire, stackAtFire := 0, 0, 0
-	s.PtPlaceHook(func(asked int, _ StackItem) {
+	s.OnAbilityPlaced(func(asked int, _ StackItem) {
 		// The synthetic trigger is placed after the exhaust cost is paid, above the
 		// ability, which is already on the stack with its target chosen.
 		if m.Exhausted && !foe.Inst.Card.Keywords.Ward {

@@ -31,7 +31,7 @@ func TestDecisionSource_ManeuverModes(t *testing.T) {
 func TestDecisionSource_ActivatedCostPicks(t *testing.T) {
 	s := NewScene(t)
 	costs := []ability.Cost{{Kind: ability.CostDiscard, UpTo: 1}, {Kind: ability.CostKill, Filter: AlliedUnitFilter}}
-	a := s.Put(0, ZoneMainTheater, ActUnit("Engine", nil, ActAbility(costs, DrawN(1))))
+	a := s.Put(0, ZoneMainTheater, ActivatedUnit("Engine", nil, ActivatedAbility(costs, DrawN(1))))
 	s.Put(0, ZoneMainTheater, Unit("Fodder", 1, 1, ability.Keywords{}))
 	s.Give(0, Unit("Spare", 1, 1, ability.Keywords{}))
 	s.Script(0, Answer{Picks: []int{}}, Answer{Picks: []int{1}})
@@ -49,6 +49,6 @@ func TestDecisionSource_DeployCostPick(t *testing.T) {
 	c := KillCostUnit("Sacrificer", 0, 0)
 	inst := s.Give(0, c)
 	s.Script(0, Answer{Picks: []int{0}})
-	s.Do(DcDeployToReserves(inst))
+	s.Do(DeployToReservesAction(inst))
 	WantSources(t, s.Asked(0), c)
 }

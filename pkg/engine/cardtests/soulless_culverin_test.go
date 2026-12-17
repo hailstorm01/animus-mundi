@@ -198,7 +198,7 @@ func TestCard_CulverinBrigade_OneTargetGoneTheOtherStillTakesOne(t *testing.T) {
 	stay := cbFoe(s, "Staying", ZoneReserves, 5)
 	s.ScriptPlan(0, nil, nil, Pick(gone, stay))
 	done := false
-	s.PtPlaceHook(func(int, StackItem) {
+	s.OnAbilityPlaced(func(int, StackItem) {
 		if !done && s.Alive(gone) {
 			done = true
 			StormKill(s, gone)
@@ -221,7 +221,7 @@ func TestCard_CulverinBrigade_TargetGainsWardDealsNothingToIt(t *testing.T) {
 	other := cbFoe(s, "Other", ZoneReserves, 5)
 	s.ScriptPlan(0, nil, nil, Pick(warded, other))
 	done := false
-	s.PtPlaceHook(func(int, StackItem) {
+	s.OnAbilityPlaced(func(int, StackItem) {
 		if !done {
 			done = true
 			warded.Inst.Card.Keywords.Ward = true
@@ -241,7 +241,7 @@ func TestCard_CulverinBrigade_SourceGoneStillDeals(t *testing.T) {
 	foe := cbFoe(s, "Foe", ZoneMainTheater, 5)
 	s.ScriptPlan(0, nil, nil, Pick(foe))
 	c := s.Card("Culverin Brigade")
-	s.PtPlaceHook(func(int, StackItem) {
+	s.OnAbilityPlaced(func(int, StackItem) {
 		if cb := AssetOf(s.G, c); cb != nil {
 			StormKill(s, cb)
 		}

@@ -142,7 +142,7 @@ func TestCard_CliffOfPortents_NeedsOneRequisitionAndOneTactics(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			s, a, _ := CliffScene(t, "Cliff of Portents", 3)
 			s.SetPool(0, tc.req, tc.tac)
-			ActNotOffered(t, s, a, 0, tc.name)
+			WantAbilityNotOffered(t, s, a, 0, tc.name)
 			p := s.G.Players[0]
 			if p.Req != tc.req || p.Tac != tc.tac {
 				t.Errorf("the pool is unchanged: R%d T%d, want R%d T%d (FR-ACT-001)", p.Req, p.Tac, tc.req, tc.tac)

@@ -16,7 +16,7 @@ import (
 
 func TestCard_ReaversRush_DeploysChosenUnitCardForFree(t *testing.T) {
 	// Covers: FR-TRN-003a, FR-CST-001
-	s, rush := RrScene(t, "Reaver's Rush")
+	s, rush := CardInHandScene(t, "Reaver's Rush")
 	c := RrUnit("Costly", 3)
 	c.ReqCost, c.TacCost = 2, 1
 	pile := s.InDiscard(0, c)[0]
@@ -46,7 +46,7 @@ func TestCard_ReaversRush_DeploysChosenUnitCardForFree(t *testing.T) {
 
 func TestCard_ReaversRush_OffersOnlyUnitCardsPowerThreeOrLess(t *testing.T) {
 	// Covers: FR-TGT-001, FR-ZON-004
-	s, rush := RrScene(t, "Reaver's Rush")
+	s, rush := CardInHandScene(t, "Reaver's Rush")
 	mine := s.InDiscard(0, RrUnit("P3", 3), RrUnit("P2", 2), RrUnit("P4", 4),
 		Structure("Wall1", 1, 3, ability.Keywords{}), Maneuver("Spell", 0, 0, Steps()))
 	s.InDiscard(1, RrUnit("Theirs1", 1))
@@ -89,26 +89,26 @@ func TestCard_ReaversRush_NotEnactableWithoutLegalCard(t *testing.T) {
 		}
 	}
 	t.Run("empty pile", func(t *testing.T) {
-		s, rush := RrScene(t, "Reaver's Rush")
+		s, rush := CardInHandScene(t, "Reaver's Rush")
 		notOffered(t, s, rush, "an empty discard pile")
 	})
 	t.Run("only power 4", func(t *testing.T) {
-		s, rush := RrScene(t, "Reaver's Rush")
+		s, rush := CardInHandScene(t, "Reaver's Rush")
 		s.InDiscard(0, s.Card("Chainbreaker Phalanx"))
 		notOffered(t, s, rush, "only a power-4 unit card in the pile")
 	})
 	t.Run("only a Maneuver card", func(t *testing.T) {
-		s, rush := RrScene(t, "Reaver's Rush")
+		s, rush := CardInHandScene(t, "Reaver's Rush")
 		s.InDiscard(0, Maneuver("Spell", 0, 0, Steps()))
 		notOffered(t, s, rush, "only a Maneuver card in the pile")
 	})
 	t.Run("only the opponent's pile", func(t *testing.T) {
-		s, rush := RrScene(t, "Reaver's Rush")
+		s, rush := CardInHandScene(t, "Reaver's Rush")
 		s.InDiscard(1, RrUnit("Theirs1", 1))
 		notOffered(t, s, rush, "a legal card only in the opposing pile")
 	})
 	t.Run("offered with a power-3 unit card", func(t *testing.T) {
-		s, rush := RrScene(t, "Reaver's Rush")
+		s, rush := CardInHandScene(t, "Reaver's Rush")
 		s.InDiscard(0, RrUnit("P3", 3))
 		if !OffersEnact(s.G, rush) {
 			t.Errorf("Enact is offered with a power-3 unit card in the pile (FR-MNV-001)")
@@ -118,7 +118,7 @@ func TestCard_ReaversRush_NotEnactableWithoutLegalCard(t *testing.T) {
 
 func TestCard_ReaversRush_GuerrillasZoneTimeoutEntersReserves(t *testing.T) {
 	// Covers: SVY-R43, FR-MOD-001
-	s, g, foe := RrGuerrillas(t, "Reaver's Rush", "Devilhorn Guerrillas", Answer{Timeout: true})
+	s, g, foe := DeployFromPileScene(t, "Reaver's Rush", "Devilhorn Guerrillas", Answer{Timeout: true})
 	a := AssetOf(s.G, g)
 	if a == nil || a.Zone != ZoneReserves || a.Controller != 0 {
 		t.Fatalf("a timed-out free-deploy zone choice enters player 0's Reserves (SVY-R43): %v", a)
@@ -128,7 +128,7 @@ func TestCard_ReaversRush_GuerrillasZoneTimeoutEntersReserves(t *testing.T) {
 
 func TestCard_ReaversRush_GuerrillasMainTheaterFiresDeployTrigger(t *testing.T) {
 	// Covers: FR-TRN-003a
-	s, g, foe := RrGuerrillas(t, "Reaver's Rush", "Devilhorn Guerrillas", Answer{Picks: []int{1}})
+	s, g, foe := DeployFromPileScene(t, "Reaver's Rush", "Devilhorn Guerrillas", Answer{Picks: []int{1}})
 	a := AssetOf(s.G, g)
 	if a == nil || a.Zone != ZoneMainTheater {
 		t.Fatalf("answering the second option deploys into the Main Theater (FR-TRN-003a 1): %v", a)

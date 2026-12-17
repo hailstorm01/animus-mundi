@@ -22,13 +22,13 @@ import (
 // whose steps are the look and then a Scratch 1, which takes the deck's new top.
 
 // ltLook is a look at amount cards whose parts are deploy for free (up to
-// upTo, each meeting LtFilter) and the bottom.
+// upTo, each meeting UnitUpToCost3) and the bottom.
 func ltLook(amount, upTo int) ability.Step {
-	return ability.Step{Op: ability.OpLookTop, Amount: ability.Value{N: amount}, Look: []ability.LookPart{{To: ability.LookDeploy, UpTo: upTo, Filter: LtFilter}, {To: ability.LookBottom}}}
+	return ability.Step{Op: ability.OpLookTop, Amount: ability.Value{N: amount}, Look: []ability.LookPart{{To: ability.LookDeploy, UpTo: upTo, Filter: UnitUpToCost3}, {To: ability.LookBottom}}}
 }
 
 // ltScene makes the deck exactly cards (cards[0] on top) and enacts a Maneuver
-// whose steps are the look (amount cards, upTo, LtFilter), then any extra
+// whose steps are the look (amount cards, upTo, UnitUpToCost3), then any extra
 // steps given before the closing Scratch 1. Seat 0 is scripted with answers.
 func ltScene(t *testing.T, amount, upTo int, cards []*Card, mid []ability.Step, answers ...Answer) (*Scene, []*Instance) {
 	t.Helper()
@@ -46,14 +46,14 @@ func ltScene(t *testing.T, amount, upTo int, cards []*Card, mid []ability.Step, 
 
 func TestFR_MOD_001_LookTopTimeoutDeploysNothingKeepsOrderSeen(t *testing.T) {
 	// Covers: SVY-R41, SVY-R42
-	deck := []*Card{LtEligible("A"), LtEligible("B"), LtEligible("C"), LtEligible("D")}
+	deck := []*Card{Cost3Unit("A"), Cost3Unit("B"), Cost3Unit("C"), Cost3Unit("D")}
 	s, insts := ltScene(t, 3, 1, deck, nil, Answer{Timeout: true})
 	if n := len(s.Asked(0)); n != 1 {
 		t.Errorf("the DecideLook is the only decision player 0 was asked, got %d", n)
 	}
 	// 3 cards, each with 2 zones and the bottom: 9 options.
-	LtOneLook(t, s, 3, 9)
-	if rec := LtLookEvent(s); rec == nil || !slices.Equal(rec.Picks, []int{2, 5, 8}) {
+	WantOneLook(t, s, 3, 9)
+	if rec := LookRecord(s); rec == nil || !slices.Equal(rec.Picks, []int{2, 5, 8}) {
 		t.Errorf("a timed-out look is recorded as the three bottom options in look order, [2 5 8]: %v (SVY-R41, SVY-R42)", rec)
 	}
 	for _, i := range []int{0, 1, 2} {
@@ -65,32 +65,32 @@ func TestFR_MOD_001_LookTopTimeoutDeploysNothingKeepsOrderSeen(t *testing.T) {
 	if a == nil || !a.FaceDown || a.Zone != ZoneReserves {
 		t.Errorf("the Scratch takes the new top card D into Reserves face down: %v", a)
 	}
-	LtWantDeck(t, s, insts, "the looked cards go to the bottom in the order seen, top first (SVY-R42)", 0, 1, 2)
+	WantDeckOrder(t, s, insts, "the looked cards go to the bottom in the order seen, top first (SVY-R42)", 0, 1, 2)
 }
 
 func TestFR_MOD_001_LookTopKeepsThePlayersBottomOrder(t *testing.T) {
 	// Covers: FR-MOD-001
-	deck := []*Card{LtEligible("A"), LtEligible("B"), LtEligible("C"), LtEligible("D")}
+	deck := []*Card{Cost3Unit("A"), Cost3Unit("B"), Cost3Unit("C"), Cost3Unit("D")}
 	// Deploy nothing; the bottoms are options 2 (A), 5 (B), 8 (C): C, A, B.
 	s, insts := ltScene(t, 3, 1, deck, nil, Answer{Picks: []int{8, 2, 5}})
-	LtOneLook(t, s, 3, 9)
+	WantOneLook(t, s, 3, 9)
 	for _, i := range []int{0, 1, 2} {
 		if a := OnField(s.G, insts[i]); a != nil {
 			t.Errorf("the answer deploys nothing, but card %d is on the battlefield", i)
 		}
 	}
-	LtWantDeck(t, s, insts, "the answer puts the looked cards on the bottom as C, A, B (FR-MOD-001 4)", 2, 0, 1)
+	WantDeckOrder(t, s, insts, "the answer puts the looked cards on the bottom as C, A, B (FR-MOD-001 4)", 2, 0, 1)
 }
 
 func TestFR_MOD_001_LookTopZoneChosenInTheSamePrompt(t *testing.T) {
 	// Covers: SVY-R43, FR-TRN-003a, FR-CST-001
-	dear := LtEligible("C")
+	dear := Cost3Unit("C")
 	dear.ReqCost = 4
-	deck := []*Card{LtOther("A"), LtEligible("B"), dear, LtEligible("D")}
+	deck := []*Card{BlankManeuver("A"), Cost3Unit("B"), dear, Cost3Unit("D")}
 	// A: bottom (0); B: Reserves (1), Main Theater (2), bottom (3); C: bottom (4).
 	// B to the Main Theater, then C and A on the bottom.
 	s, insts := ltScene(t, 3, 1, deck, nil, Answer{Picks: []int{2, 4, 0}})
-	LtOneLook(t, s, 3, 5)
+	WantOneLook(t, s, 3, 5)
 	if n := len(s.Asked(0)); n != 1 {
 		t.Errorf("the zone is chosen in the look's prompt, the only decision asked, got %d (SVY-R43)", n)
 	}
@@ -98,20 +98,20 @@ func TestFR_MOD_001_LookTopZoneChosenInTheSamePrompt(t *testing.T) {
 	if a == nil || a.Controller != 0 || a.Zone != ZoneMainTheater || a.FaceDown {
 		t.Errorf("B enters the Main Theater under player 0 (FR-TRN-003a 1): %v", a)
 	}
-	LtWantDeck(t, s, insts, "C, A are the bottom order the answer chose", 2, 0)
+	WantDeckOrder(t, s, insts, "C, A are the bottom order the answer chose", 2, 0)
 }
 
 func TestFR_MOD_001_LookTopOffersOnlyEligibleCards(t *testing.T) {
 	// Covers: FR-TRN-003a, FR-TGT-001
-	cheap := LtEligible("Cheap")
+	cheap := Cost3Unit("Cheap")
 	cheap.ReqCost = 1
 	cheap.Unsupported = []string{"Rules text the kernel cannot run."}
-	dear := LtEligible("Dear")
+	dear := Cost3Unit("Dear")
 	dear.ReqCost = 4
-	deck := []*Card{LtOther("Spell"), dear, cheap, LtEligible("D")}
+	deck := []*Card{BlankManeuver("Spell"), dear, cheap, Cost3Unit("D")}
 	// Nothing is eligible, so only the 3 bottom options, all in part 1.
 	s, insts := ltScene(t, 3, 1, deck, nil, Answer{Picks: []int{2, 1, 0}})
-	d := LtOneLook(t, s, 3, 3)
+	d := WantOneLook(t, s, 3, 3)
 	if d.Parts[0].Min != 0 || d.Parts[0].Max != 0 {
 		t.Errorf("nothing may be deployed, so the deploy part is {0, 0}: %+v (FR-TRN-003a)", d.Parts[0])
 	}
@@ -125,15 +125,15 @@ func TestFR_MOD_001_LookTopOffersOnlyEligibleCards(t *testing.T) {
 			t.Errorf("card %d is not an eligible deploy (not a supported unit costing 3 or less) yet it is deployed (FR-TRN-003a)", i)
 		}
 	}
-	LtWantDeck(t, s, insts, "the looked cards in reverse look order", 2, 1, 0)
+	WantDeckOrder(t, s, insts, "the looked cards in reverse look order", 2, 1, 0)
 }
 
 func TestFR_MOD_001_LookTopRequiredPickTimesOutToTheFirstEligible(t *testing.T) {
 	// Covers: SVY-R41
-	deck := []*Card{LtOther("A"), LtEligible("B"), LtEligible("C"), LtEligible("D")}
+	deck := []*Card{BlankManeuver("A"), Cost3Unit("B"), Cost3Unit("C"), Cost3Unit("D")}
 	s, insts := ltScene(t, 3, 0, deck, nil, Answer{Timeout: true})
 	// A: bottom (0); B: Reserves, Main Theater, bottom (1-3); C: the same (4-6).
-	d := LtOneLook(t, s, 3, 7)
+	d := WantOneLook(t, s, 3, 7)
 	if d.Parts[0].Min != 1 || d.Parts[0].Max != 1 || d.Parts[1].Min != 2 || d.Parts[1].Max != 2 {
 		t.Errorf("a required deploy: Deploy {1, 1}, Bottom {2, 2}: %+v (SVY-R41)", d.Parts)
 	}
@@ -144,14 +144,14 @@ func TestFR_MOD_001_LookTopRequiredPickTimesOutToTheFirstEligible(t *testing.T) 
 	if a := OnField(s.G, insts[2]); a != nil {
 		t.Errorf("only one card is deployed by a required pick, but C is on the battlefield (SVY-R41)")
 	}
-	LtWantDeck(t, s, insts, "the rest go to the bottom in the order seen, A then C (SVY-R41)", 0, 2)
+	WantDeckOrder(t, s, insts, "the rest go to the bottom in the order seen, A then C (SVY-R41)", 0, 2)
 }
 
 func TestFR_MOD_001_LookTopShortDeckLooksAtWhatIsThere(t *testing.T) {
 	// Covers: FR-MOD-001
 	t.Run("TwoCards", func(t *testing.T) {
-		s, _ := ltScene(t, 3, 1, []*Card{LtEligible("A"), LtEligible("B")}, nil, Answer{Timeout: true})
-		d := LtOneLook(t, s, 2, 6) // 2 cards, each with 2 zones and the bottom
+		s, _ := ltScene(t, 3, 1, []*Card{Cost3Unit("A"), Cost3Unit("B")}, nil, Answer{Timeout: true})
+		d := WantOneLook(t, s, 2, 6) // 2 cards, each with 2 zones and the bottom
 		if d.Prompt != "Look at the top 2 cards of your deck" {
 			t.Errorf("the prompt names the 2 cards there are: %q (FR-MOD-001 4)", d.Prompt)
 		}
@@ -171,9 +171,9 @@ func TestFR_MOD_001_LookTopShortDeckLooksAtWhatIsThere(t *testing.T) {
 
 func TestFR_MOD_001_LookTopIsHiddenSoNoFastPath(t *testing.T) {
 	// Covers: FR-MOD-001
-	s, _ := ltScene(t, 3, 1, []*Card{LtOther("A")}, nil, Answer{Picks: []int{0}})
-	LtOneLook(t, s, 1, 1)
-	rec := LtLookEvent(s)
+	s, _ := ltScene(t, 3, 1, []*Card{BlankManeuver("A")}, nil, Answer{Picks: []int{0}})
+	WantOneLook(t, s, 1, 1)
+	rec := LookRecord(s)
 	if rec == nil || rec.How != "answer" {
 		t.Errorf("a deck inspection takes no fast path even with one option: want How answer, got %v (FR-MOD-001 1)", rec)
 	}
@@ -185,7 +185,7 @@ func TestFR_TRN_003a_LookTopDeployCountsForIfDone(t *testing.T) {
 		t.Helper()
 		draw := DrawN(1)
 		draw.IfDone = true
-		deck := []*Card{LtEligible("A"), LtOther("B"), LtOther("C"), LtOther("D"), LtOther("E")}
+		deck := []*Card{Cost3Unit("A"), BlankManeuver("B"), BlankManeuver("C"), BlankManeuver("D"), BlankManeuver("E")}
 		s := NewScene(t)
 		s.G.Players[0].Deck = nil
 		s.OnTop(0, deck...)
@@ -207,9 +207,9 @@ func TestFR_TRN_003a_LookTopDeployCountsForIfDone(t *testing.T) {
 
 func TestFR_TRN_003a_LookTopDeployFiresDeployTriggers(t *testing.T) {
 	// Covers: SVY-R1
-	trig := LtEligible("Triggered")
+	trig := Cost3Unit("Triggered")
 	trig.Ability = &ability.Def{Triggers: []ability.Trigger{DeployTrigger(DrawN(1))}}
-	deck := []*Card{trig, LtOther("B"), LtOther("C"), LtOther("D"), LtOther("E")}
+	deck := []*Card{trig, BlankManeuver("B"), BlankManeuver("C"), BlankManeuver("D"), BlankManeuver("E")}
 	// [0 3 4]: Triggered into Reserves, bottom B, C.
 	s := NewScene(t)
 	s.G.Players[0].Deck = nil
@@ -229,11 +229,11 @@ func TestFR_TRN_003a_LookTopDeployFiresDeployTriggers(t *testing.T) {
 
 func TestFR_MOD_001_LookTopOneOptionPerCardAndDestination(t *testing.T) {
 	// Covers: FR-MOD-001, SVY-R43
-	onlyReserves := LtEligible("C")
+	onlyReserves := Cost3Unit("C")
 	onlyReserves.DeployZones = []Zone{ZoneReserves}
-	deck := []*Card{LtOther("A"), LtEligible("B"), onlyReserves, LtEligible("D")}
+	deck := []*Card{BlankManeuver("A"), Cost3Unit("B"), onlyReserves, Cost3Unit("D")}
 	s, insts := ltScene(t, 3, 1, deck, nil, Answer{Timeout: true})
-	d := LtOneLook(t, s, 3, 6)
+	d := WantOneLook(t, s, 3, 6)
 	wantParts := []Part{{Label: "Deploy for free", Min: 0, Max: 1}, {Label: "Bottom of your deck", Min: 2, Max: 3}}
 	if !slices.Equal(d.Parts, wantParts) {
 		t.Errorf("Parts = %+v, want %+v (SVY-R41, SVY-R43)", d.Parts, wantParts)
@@ -262,11 +262,11 @@ func TestFR_MOD_001_LookTopOneOptionPerCardAndDestination(t *testing.T) {
 
 func TestFR_MOD_001_LookTopCopiesAreDistinctOptions(t *testing.T) {
 	// Covers: FR-MOD-001
-	deck := []*Card{LtEligible("Twin"), LtEligible("Twin"), LtEligible("Twin"), LtOther("D")}
+	deck := []*Card{Cost3Unit("Twin"), Cost3Unit("Twin"), Cost3Unit("Twin"), BlankManeuver("D")}
 	// Each copy: Reserves, Main Theater, bottom (0-2, 3-5, 6-8). Deploy the second
 	// copy to Reserves (3), then copies 3 and 1 to the bottom (8, 2).
 	s, insts := ltScene(t, 3, 1, deck, nil, Answer{Picks: []int{3, 8, 2}})
-	d := LtOneLook(t, s, 3, 9)
+	d := WantOneLook(t, s, 3, 9)
 	if d.Options[3].Label != "Card 2, Twin: deploy to Reserves" {
 		t.Fatalf("option 3 is %q, want the second copy's deploy to Reserves", d.Options[3].Label)
 	}
@@ -279,16 +279,16 @@ func TestFR_MOD_001_LookTopCopiesAreDistinctOptions(t *testing.T) {
 		}
 	}
 	// The deck was 4th, 3rd, 1st; the closing Scratch took the 4th.
-	LtWantDeck(t, s, insts, "the bottom is the third copy, then the first, as the answer ordered them", 2, 0)
+	WantDeckOrder(t, s, insts, "the bottom is the third copy, then the first, as the answer ordered them", 2, 0)
 }
 
 func TestFR_MOD_001_LookTopInvalidAnswerFallsBack(t *testing.T) {
 	// Covers: FR-MOD-001, SVY-R41, SVY-R42
-	deck := []*Card{LtEligible("A"), LtEligible("B"), LtEligible("C"), LtEligible("D")}
+	deck := []*Card{Cost3Unit("A"), Cost3Unit("B"), Cost3Unit("C"), Cost3Unit("D")}
 	// A and B to Reserves (0, 3) and C to the bottom (8): two deploys, over UpTo 1.
 	s, insts := ltScene(t, 3, 1, deck, nil, Answer{Picks: []int{0, 3, 8}})
-	LtOneLook(t, s, 3, 9)
-	if rec := LtLookEvent(s); rec == nil || rec.How != "invalid" {
+	WantOneLook(t, s, 3, 9)
+	if rec := LookRecord(s); rec == nil || rec.How != "invalid" {
 		t.Errorf("an answer deploying two cards with UpTo 1 is recorded with How invalid: %v", rec)
 	}
 	for _, i := range []int{0, 1, 2} {
@@ -296,5 +296,5 @@ func TestFR_MOD_001_LookTopInvalidAnswerFallsBack(t *testing.T) {
 			t.Errorf("an invalid answer deploys no card (the fallback deploys nothing), but card %d is on the battlefield (SVY-R41)", i)
 		}
 	}
-	LtWantDeck(t, s, insts, "the fallback puts A, B, C on the bottom in the order seen (SVY-R42)", 0, 1, 2)
+	WantDeckOrder(t, s, insts, "the fallback puts A, B, C on the bottom in the order seen (SVY-R42)", 0, 1, 2)
 }

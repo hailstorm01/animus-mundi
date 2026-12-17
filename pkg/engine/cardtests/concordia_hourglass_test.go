@@ -35,7 +35,7 @@ func hdWantDiviner(t *testing.T, s *Scene, c *Card) {
 
 func TestCard_HourglassDiviner_DeploysToReservesAsOneThree(t *testing.T) {
 	// Covers: FR-TRN-003
-	s, c, _ := hdDeploy(t, []*Card{LtOther("A"), LtOther("B")}, Answer{Timeout: true})
+	s, c, _ := hdDeploy(t, []*Card{BlankManeuver("A"), BlankManeuver("B")}, Answer{Timeout: true})
 	a := AssetOf(s.G, c)
 	if a == nil || a.Zone != ZoneReserves || a.Controller != 0 {
 		t.Fatalf("the Diviner is on the battlefield in player 0's Reserves after deploying (FR-TRN-003)")
@@ -78,7 +78,7 @@ func TestCard_HourglassDiviner_PutsTheChosenCardIntoHand(t *testing.T) {
 		"Card 2, B: into your hand", "Card 2, B: bottom of your deck",
 	}
 	wantPart := []int{0, 1, 0, 1}
-	deck := func() []*Card { return []*Card{LtOther("A"), LtOther("B"), LtOther("C")} }
+	deck := func() []*Card { return []*Card{BlankManeuver("A"), BlankManeuver("B"), BlankManeuver("C")} }
 	check := func(t *testing.T, picks []int, inHandIdx, notInHandIdx int, wantDeck []int) {
 		s := NewScene(t)
 		s.G.Players[0].Deck = nil
@@ -87,7 +87,7 @@ func TestCard_HourglassDiviner_PutsTheChosenCardIntoHand(t *testing.T) {
 		oppDeck := slices.Clone(s.G.Players[1].Deck)
 		c := s.Card("Hourglass Diviner")
 		DeployPaid(s, 0, c, ZoneReserves, 2, 0)
-		d := LpParts(t, s, []Part{hand, bottom})
+		d := WantLookParts(t, s, []Part{hand, bottom})
 		if d.Player != 0 || d.Min != 2 || d.Max != 2 {
 			t.Errorf("one pick per looked card, Min = Max = 2, asked of player 0: %+v (FR-MOD-001 4)", d)
 		}
@@ -105,7 +105,7 @@ func TestCard_HourglassDiviner_PutsTheChosenCardIntoHand(t *testing.T) {
 		if InHand(s.G.Players[0], insts[notInHandIdx]) {
 			t.Errorf("the other card is not in hand (it goes on the bottom)")
 		}
-		LtWantDeck(t, s, insts, "C stays on top and the other looked card is on the bottom", wantDeck...)
+		WantDeckOrder(t, s, insts, "C stays on top and the other looked card is on the bottom", wantDeck...)
 		hdWantDiviner(t, s, c)
 		if !slices.Equal(s.G.Players[1].Deck, oppDeck) {
 			t.Errorf("player 1's deck is unchanged (the look is its controller's)")
@@ -117,7 +117,7 @@ func TestCard_HourglassDiviner_PutsTheChosenCardIntoHand(t *testing.T) {
 
 func TestCard_HourglassDiviner_TimeoutPutsTheTopCardIntoHand(t *testing.T) {
 	// Covers: SVY-R41, SVY-R42
-	s, c, insts := hdDeploy(t, []*Card{LtOther("A"), LtOther("B"), LtOther("C")}, Answer{Timeout: true})
+	s, c, insts := hdDeploy(t, []*Card{BlankManeuver("A"), BlankManeuver("B"), BlankManeuver("C")}, Answer{Timeout: true})
 	if n := len(AskedKind(s, 0, DecideLook)); n != 1 {
 		t.Fatalf("player 0 is asked one DecideLook, got %d", n)
 	}
@@ -127,7 +127,7 @@ func TestCard_HourglassDiviner_TimeoutPutsTheTopCardIntoHand(t *testing.T) {
 	if InHand(s.G.Players[0], insts[1]) {
 		t.Errorf("B is not in hand")
 	}
-	LtWantDeck(t, s, insts, "C on top, then B on the bottom (the rest in the order seen, SVY-R42)", 2, 1)
+	WantDeckOrder(t, s, insts, "C on top, then B on the bottom (the rest in the order seen, SVY-R42)", 2, 1)
 	hdWantDiviner(t, s, c)
 }
 
@@ -136,21 +136,21 @@ func TestCard_HourglassDiviner_OneCardLeftGoesIntoHand(t *testing.T) {
 	hand := Part{Label: "Into your hand", Min: 1, Max: 1}
 	bottom := Part{Label: "Bottom of your deck", Min: 0, Max: 0}
 	check := func(t *testing.T, ans Answer) (*Scene, []*Instance) {
-		s, c, insts := hdDeploy(t, []*Card{LtOther("A")}, ans)
-		d := LpParts(t, s, []Part{hand, bottom})
+		s, c, insts := hdDeploy(t, []*Card{BlankManeuver("A")}, ans)
+		d := WantLookParts(t, s, []Part{hand, bottom})
 		if len(d.Options) != 1 || d.Options[0].Label != "Card 1, A: into your hand" {
 			t.Errorf("exactly one option, Card 1, A: into your hand: %+v (SVY-R60)", d.Options)
 		}
 		if !InHand(s.G.Players[0], insts[0]) {
 			t.Errorf("with one card left it goes into hand, the first destination (SVY-R60)")
 		}
-		LtWantDeck(t, s, insts, "the deck is empty")
+		WantDeckOrder(t, s, insts, "the deck is empty")
 		hdWantDiviner(t, s, c)
 		return s, insts
 	}
 	t.Run("Answered", func(t *testing.T) {
 		s, _ := check(t, Answer{Picks: []int{0}})
-		if rec := LtLookEvent(s); rec == nil || rec.How != "answer" {
+		if rec := LookRecord(s); rec == nil || rec.How != "answer" {
 			t.Errorf("a deck inspection takes no fast path even with one option: want How answer, got %v (FR-MOD-001 1)", rec)
 		}
 	})

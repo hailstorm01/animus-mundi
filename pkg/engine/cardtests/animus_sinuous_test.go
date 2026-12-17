@@ -75,12 +75,12 @@ func TestCard_SinuousGrowth_OwnCardCannotBeChosen(t *testing.T) {
 	other.Subtypes = []string{"Mutant"}
 	t.Run("empty pile", func(t *testing.T) {
 		s, a := sgScene(t)
-		ActNotOffered(t, s, a, 0, "an empty discard pile")
+		WantAbilityNotOffered(t, s, a, 0, "an empty discard pile")
 	})
 	t.Run("only non-matching cards", func(t *testing.T) {
 		s, a := sgScene(t)
 		s.InDiscard(0, other, s.Card("Funeral Fungus"))
-		ActNotOffered(t, s, a, 0, "a pile with no Fungus or Plant card")
+		WantAbilityNotOffered(t, s, a, 0, "a pile with no Fungus or Plant card")
 	})
 }
 
@@ -117,7 +117,7 @@ func TestCard_SinuousGrowth_OpponentsPileDoesNotCount(t *testing.T) {
 	// Covers: FR-TGT-001
 	s, a := sgScene(t)
 	s.InDiscard(1, s.Card("Animoceps Shambler"))
-	ActNotOffered(t, s, a, 0, "only the opponent's discard pile holds a match")
+	WantAbilityNotOffered(t, s, a, 0, "only the opponent's discard pile holds a match")
 }
 
 func TestCard_SinuousGrowth_NeedsOneTactics(t *testing.T) {
@@ -125,7 +125,7 @@ func TestCard_SinuousGrowth_NeedsOneTactics(t *testing.T) {
 	s, a := sgScene(t)
 	s.SetPool(0, 5, 0)
 	s.InDiscard(0, s.Card("Animoceps Shambler"))
-	ActNotOffered(t, s, a, 0, "no Tactics in the pool")
+	WantAbilityNotOffered(t, s, a, 0, "no Tactics in the pool")
 	if s.G.Players[0].Req != 5 {
 		t.Errorf("Requisition cannot pay a Tactics cost: pool R%d, want R5 (FR-ACT-001)", s.G.Players[0].Req)
 	}

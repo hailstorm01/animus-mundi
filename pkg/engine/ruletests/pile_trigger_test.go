@@ -98,7 +98,7 @@ func TestFR_TRG_002_DiscardCostFiresTheTriggerAboveTheItem(t *testing.T) {
 	s.Script(1)
 	s.G.Players[0].Hand = nil
 	rem := s.Give(0, remnant("Remnant"))
-	m := s.Give(0, DiscardCostManeuver("Steel Rain", 0, 0, 1, Steps(HqPing())))
+	m := s.Give(0, DiscardCostManeuver("Steel Rain", 0, 0, 1, Steps(DamageOpposingHQ(1))))
 	s.Do(EnactAction(m))
 	if OnField(s.G, rem) == nil {
 		t.Fatalf("Remnant discarded as a cost fires its trigger and is deployed (FR-TRN-003a, FR-ZON-004)")

@@ -24,21 +24,28 @@ func RecordPlaced(s *Scene) *[]engine.StackItem {
 	return &items
 }
 
-// Fixture lines. A carries an apostrophe so case 6 can swap it.
+// The rules-text lines FixtureDir prints on its cards.
 const (
+	// LineA is a line with an apostrophe in it, printed once by "Test Unit" and twice by "Twin Unit".
 	LineA = "Return chosen unit to its owner's hand."
+	// LineB is the line "Test Unit" prints after LineA.
 	LineB = "Whenever you generate Tactics, draw a card."
+	// LineM is the one line "Test Maneuver" prints.
 	LineM = "Draw two cards."
 )
 
+// The CSV header rows of the files FixtureDir writes.
 const (
-	UnitHeader     = `"name","cardType","faction","subtypes","requisitionCost","tacticsCost","deploymentZones","rulesText","power","health","requisitionYield","tacticsYield","rarity","needsRework"`
+	// UnitHeader is the header row of units.csv.
+	UnitHeader = `"name","cardType","faction","subtypes","requisitionCost","tacticsCost","deploymentZones","rulesText","power","health","requisitionYield","tacticsYield","rarity","needsRework"`
+	// ManeuverHeader is the header row of maneuvers.csv.
 	ManeuverHeader = `"name","cardType","faction","requisitionCost","tacticsCost","rulesText","rarity","needsRework"`
 )
 
-// FixtureDir writes a data/cards-style directory: a unit "Test Unit" printing
-// Ward then unitLines, a unit "Twin Unit" printing A twice, and a Maneuver
-// "Test Maneuver" printing M.
+// FixtureDir writes a data/cards-style directory in a temporary folder and
+// returns its path. units.csv holds "Test Unit", printing Ward, LineA and
+// LineB, and "Twin Unit", printing LineA twice; maneuvers.csv holds "Test
+// Maneuver", printing LineM.
 func FixtureDir(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -90,6 +97,7 @@ func ValidPicks(d engine.Decision, picks []int) bool {
 	return true
 }
 
+// InvalidLogs returns the invalid-answer events in g's log, in order.
 func InvalidLogs(g *engine.Game) []engine.Event {
 	var out []engine.Event
 	for _, e := range g.Log {
@@ -133,9 +141,10 @@ func OnAlliedKinds(op ability.Op, n int, kinds ability.Kinds) ability.Step {
 
 // EffectSource is a unit in the Main Theater whose free ability runs step.
 func (s *Scene) EffectSource(step ability.Step) *engine.Asset {
-	return s.Put(0, engine.ZoneMainTheater, ActUnit("Engine", nil, ActAbility(nil, step)))
+	return s.Put(0, engine.ZoneMainTheater, ActivatedUnit("Engine", nil, ActivatedAbility(nil, step)))
 }
 
+// Wall puts a 0/9 structure named "Wall" into player 0's Main Theater and returns it.
 func (s *Scene) Wall() *engine.Asset {
 	return s.Put(0, engine.ZoneMainTheater, Structure("Wall", 0, 9, ability.Keywords{}))
 }
@@ -171,6 +180,7 @@ type Recorder struct {
 	OnSettled    func(s engine.Snapshot)
 }
 
+// Event keeps e, then calls OnEvent on it if that is set.
 func (r *Recorder) Event(e engine.Event) {
 	r.Events = append(r.Events, e)
 	if r.OnEvent != nil {
@@ -178,6 +188,7 @@ func (r *Recorder) Event(e engine.Event) {
 	}
 }
 
+// Settled keeps the snapshot s, then calls OnSettled on it if that is set.
 func (r *Recorder) Settled(s engine.Snapshot) {
 	r.SettledSnaps = append(r.SettledSnaps, s)
 	if r.OnSettled != nil {
@@ -185,6 +196,7 @@ func (r *Recorder) Settled(s engine.Snapshot) {
 	}
 }
 
+// EventsOfKind returns the events of log whose Kind is kind, in order.
 func EventsOfKind(log []engine.Event, kind string) []engine.Event {
 	var out []engine.Event
 	for _, e := range log {
@@ -218,12 +230,14 @@ func Exhausted(a *engine.Asset) *engine.Asset {
 	return a
 }
 
-// FsSub gives c the printed subtypes subs and returns it.
-func FsSub(c *engine.Card, subs ...string) *engine.Card {
+// WithSubtypes gives c the printed subtypes subs and returns it.
+func WithSubtypes(c *engine.Card, subs ...string) *engine.Card {
 	c.Subtypes = subs
 	return c
 }
 
+// WantLocked fails unless the stack item locked a zone: it must be zone and, unless that is
+// the Main Theater, belong to player p.
 func WantLocked(t *testing.T, it *engine.StackItem, zone engine.Zone, p engine.PlayerID, why string) {
 	t.Helper()
 	if it.Locked == nil {
@@ -237,7 +251,9 @@ func WantLocked(t *testing.T, it *engine.StackItem, zone engine.Zone, p engine.P
 	}
 }
 
-func MhWant(t *testing.T, s *Scene, a *engine.Asset, maxH, cur, dmg int, when string) {
+// WantHealth fails unless a has Maximum Health maxH, Current Health cur and dmg
+// damage counters; when names the moment in the failure message.
+func WantHealth(t *testing.T, s *Scene, a *engine.Asset, maxH, cur, dmg int, when string) {
 	t.Helper()
 	if got := s.G.MaxHealth(a); got != maxH {
 		t.Errorf("%s: Maximum Health %d, want %d (FR-LAY-002)", when, got, maxH)
@@ -250,7 +266,9 @@ func MhWant(t *testing.T, s *Scene, a *engine.Asset, maxH, cur, dmg int, when st
 	}
 }
 
-func MhEventsNaming(s *Scene, from int, kind string, a *engine.Asset) int {
+// CountEventsTargeting counts the events of kind logged from Log index from on
+// whose Target is a.
+func CountEventsTargeting(s *Scene, from int, kind string, a *engine.Asset) int {
 	n := 0
 	for _, e := range EffectEvents(s.G, from, kind) {
 		if e.Target == a.ID {
@@ -260,6 +278,7 @@ func MhEventsNaming(s *Scene, from int, kind string, a *engine.Asset) int {
 	return n
 }
 
+// ReturnSelf is a step returning its own source to its owner's hand.
 func ReturnSelf() ability.Step {
 	return ability.Step{Op: ability.OpReturnToHand, Subject: ability.SubjectSelf}
 }
@@ -294,6 +313,8 @@ func PlacedOrder(s *Scene, of ...*engine.Asset) []int {
 	return out
 }
 
+// WantPlaced fails unless the triggers of the assets in of were placed on the
+// stack in the order of the sources in want; why names the case in the failure message.
 func WantPlaced(t *testing.T, s *Scene, why string, want []*engine.Asset, of ...*engine.Asset) {
 	t.Helper()
 	ids := make([]int, len(want))

@@ -20,7 +20,7 @@ import (
 func damageInsteadReplacement() ability.Replacement {
 	return ability.Replacement{
 		Event:  ability.WouldBeDestroyed,
-		Filter: AlliedUnits,
+		Filter: OtherAlliedUnits,
 		Steps: []ability.Step{
 			{Op: ability.OpDealDamage, Amount: ability.Value{N: 1}, Subject: ability.SubjectSelf},
 		},
@@ -45,7 +45,7 @@ func TestFR_REP_003_ReplacementAppliesOncePerSweep(t *testing.T) {
 	s := NewScene(t)
 	src := s.Put(0, ZoneMainTheater, damageInsteadStructure())
 	u := s.Put(0, ZoneReserves, Unit("Victim", 1, 1, ability.Keywords{}))
-	s.Sweep(0, AlliedUnits)
+	s.Sweep(0, OtherAlliedUnits)
 	WantReplaced(t, s, u)
 	if s.Alive(u) || !InDiscardPile(s.G.Players[0], u.Inst) {
 		t.Errorf("the replacement does not apply to the unit again, so the sweep's next pass destroys it (FR-REP-003, SVY-R24)")
@@ -62,7 +62,7 @@ func TestFR_REP_003_NextPassAppliesAnotherReplacement(t *testing.T) {
 	b := s.Put(0, ZoneMainTheater, damageInsteadStructure())
 	u := s.Put(0, ZoneReserves, Unit("Victim", 1, 1, ability.Keywords{}))
 	s.Script(0, Answer{Picks: []int{1}})
-	s.Sweep(0, AlliedUnits)
+	s.Sweep(0, OtherAlliedUnits)
 	asks := ReplacementAsks(s, 0)
 	if len(asks) != 1 {
 		t.Fatalf("player 0 was asked %d replacement questions, want 1: only the first pass has two applicable replacements (SVY-R23, SVY-R24)", len(asks))
@@ -85,14 +85,14 @@ func TestFR_REP_003_ReplacementThatHealsSaves(t *testing.T) {
 	src := Structure("Healing Guardian", 1, 10, ability.Keywords{})
 	src.Ability = &ability.Def{Replacements: []ability.Replacement{{
 		Event:  ability.WouldBeDestroyed,
-		Filter: AlliedUnits,
+		Filter: OtherAlliedUnits,
 		Steps: []ability.Step{
 			{Op: ability.OpHeal, Amount: ability.Value{N: 5}, Subject: ability.SubjectReplaced},
 		},
 	}}}
 	s.Put(0, ZoneMainTheater, src)
 	u := s.Put(0, ZoneReserves, Unit("Victim", 1, 1, ability.Keywords{}))
-	s.Sweep(0, AlliedUnits)
+	s.Sweep(0, OtherAlliedUnits)
 	WantReplaced(t, s, u)
 	if !s.Alive(u) {
 		t.Fatalf("a replacement that clears the unit's damage saves it: it stays on the battlefield (FR-REP-001, FR-REP-003)")
@@ -111,7 +111,7 @@ func TestFR_REP_003_KillThenSweepAppliesAgain(t *testing.T) {
 	s := NewScene(t)
 	src := s.Put(0, ZoneMainTheater, damageInsteadStructure())
 	u := s.Put(0, ZoneReserves, Unit("Victim", 1, 1, ability.Keywords{}))
-	s.Killer(0, AllDamage(1, AlliedUnits), KillStep(AlliedUnits))
+	s.Killer(0, AllDamage(1, OtherAlliedUnits), KillStep(OtherAlliedUnits))
 	WantReplaced(t, s, u, u)
 	if s.Alive(u) || !InDiscardPile(s.G.Players[0], u.Inst) {
 		t.Errorf("the unit is destroyed in the sweep's next pass after both applications (FR-REP-003, SVY-R24)")
@@ -126,7 +126,7 @@ func TestFR_REP_003_ReplacementSavesFromAKill(t *testing.T) {
 	s := NewScene(t)
 	src := s.Put(0, ZoneMainTheater, damageInsteadStructure())
 	u := s.Put(0, ZoneReserves, Unit("Victim", 1, 3, ability.Keywords{}))
-	s.Killer(0, KillStep(AlliedUnits))
+	s.Killer(0, KillStep(OtherAlliedUnits))
 	WantReplaced(t, s, u)
 	if !s.Alive(u) {
 		t.Fatalf("a kill replaced by damage to the source leaves a unit with Health left on the battlefield (FR-REP-001)")

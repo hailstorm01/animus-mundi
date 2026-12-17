@@ -8,26 +8,30 @@ import (
 )
 
 var (
-	ActExhaust = ability.Cost{Kind: ability.CostExhaustSelf}
-	ActKill    = ability.Cost{Kind: ability.CostKillSelf}
+	// ExhaustSelfCost is the cost "exhaust this asset".
+	ExhaustSelfCost = ability.Cost{Kind: ability.CostExhaustSelf}
+	// KillSelfCost is the cost "kill this asset".
+	KillSelfCost = ability.Cost{Kind: ability.CostKillSelf}
 )
 
-// ActAbility is one activated ability paying costs for the steps.
-func ActAbility(costs []ability.Cost, ss ...ability.Step) ability.Activated {
+// ActivatedAbility is one activated ability paying costs for the steps.
+func ActivatedAbility(costs []ability.Cost, ss ...ability.Step) ability.Activated {
 	return ability.Activated{Costs: costs, Effect: ability.Effect{Steps: ss}}
 }
 
-// ActUnit is a 1/5 unit printing the activated abilities, and the triggers if any.
-func ActUnit(name string, trigs []ability.Trigger, acts ...ability.Activated) *engine.Card {
+// ActivatedUnit is a 1/5 unit printing the activated abilities, and the triggers if any.
+func ActivatedUnit(name string, trigs []ability.Trigger, acts ...ability.Activated) *engine.Card {
 	c := Unit(name, 1, 5, ability.Keywords{})
 	c.Ability = &ability.Def{Triggers: trigs, Activated: acts}
 	return c
 }
 
+// Activate is the action of a's controller activating ability i of a.
 func Activate(a *engine.Asset, i int) engine.Action {
 	return engine.Action{Kind: engine.ActActivate, Player: a.Controller, Asset: a.ID, Ability: i}
 }
 
+// OffersActivate reports whether the legal actions of g include activating ability i of a.
 func OffersActivate(g *engine.Game, a *engine.Asset, i int) bool {
 	for _, x := range g.LegalActions() {
 		if x.Kind == engine.ActActivate && x.Asset == a.ID && x.Ability == i {
@@ -37,24 +41,27 @@ func OffersActivate(g *engine.Game, a *engine.Asset, i int) bool {
 	return false
 }
 
-func ActHQDamage(n int) ability.Step {
+// DamageOpposingHQ is a step dealing n damage to the opposing Headquarters.
+func DamageOpposingHQ(n int) ability.Step {
 	return ability.Step{Op: ability.OpDealDamage, Amount: ability.Value{N: n}, Subject: ability.SubjectAll,
 		Filter: ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindHeadquarters}}
 }
 
+// SetPool sets p's Requisition pool to req and Tactics pool to tac.
 func (s *Scene) SetPool(p engine.PlayerID, req, tac int) {
 	s.G.Players[p].Req, s.G.Players[p].Tac = req, tac
 }
 
+// SortedCopy returns xs in ascending order, leaving xs as it is.
 func SortedCopy(xs []int) []int {
 	out := append([]int{}, xs...)
 	sort.Ints(out)
 	return out
 }
 
-// ActNotOffered checks ability i of a is neither offered nor accepted, and that
+// WantAbilityNotOffered checks ability i of a is neither offered nor accepted, and that
 // the rejection changes nothing the cost would have changed.
-func ActNotOffered(t *testing.T, s *Scene, a *engine.Asset, i int, why string) {
+func WantAbilityNotOffered(t *testing.T, s *Scene, a *engine.Asset, i int, why string) {
 	t.Helper()
 	p := s.G.Players[a.Controller]
 	req, tac, pile, hand := p.Req, p.Tac, len(p.Discard), len(p.Hand)
@@ -80,14 +87,14 @@ func KillCostUnit(name string, req, tac int) *engine.Card {
 	return c
 }
 
-// DcDeployToReserves is player 0 deploying inst to Reserves.
-func DcDeployToReserves(inst *engine.Instance) engine.Action {
+// DeployToReservesAction is player 0 deploying inst to Reserves.
+func DeployToReservesAction(inst *engine.Instance) engine.Action {
 	return engine.Action{Kind: engine.ActDeploy, Player: 0, Card: inst.ID, Zone: engine.ZoneReserves}
 }
 
-// ddPermission is the printed "deploy from your discard pile by killing an
+// discardDeployPermission is the printed "deploy from your discard pile by killing an
 // allied unit" permission.
-func ddPermission() ability.Static {
+func discardDeployPermission() ability.Static {
 	return ability.Static{
 		Kind:       ability.StaticDeployPermission,
 		ActiveZone: ability.ZoneDiscard,
@@ -95,23 +102,23 @@ func ddPermission() ability.Static {
 	}
 }
 
-// DdUnit is a Reserves-only Unit costing req Requisition and tac Tactics that
+// DiscardDeployUnit is a Reserves-only Unit costing req Requisition and tac Tactics that
 // prints only the discard deploy permission.
-func DdUnit(name string, req, tac int) *engine.Card {
+func DiscardDeployUnit(name string, req, tac int) *engine.Card {
 	c := Unit(name, 1, 1, ability.Keywords{})
 	c.ReqCost, c.TacCost = req, tac
 	c.DeployZones = []engine.Zone{engine.ZoneReserves}
-	c.Ability = &ability.Def{Statics: []ability.Static{ddPermission()}}
+	c.Ability = &ability.Def{Statics: []ability.Static{discardDeployPermission()}}
 	return c
 }
 
-// DdDeploy is player 0 deploying inst to Reserves from their discard pile.
-func DdDeploy(inst *engine.Instance) engine.Action {
+// DeployFromDiscardAction is player 0 deploying inst to Reserves from their discard pile.
+func DeployFromDiscardAction(inst *engine.Instance) engine.Action {
 	return engine.Action{Kind: engine.ActDeploy, Player: 0, Card: inst.ID, Zone: engine.ZoneReserves, From: engine.ZoneDiscard}
 }
 
-// DdOffers counts the discard deploys of inst in LegalActions.
-func DdOffers(g *engine.Game, inst *engine.Instance) int {
+// CountDiscardDeploys counts the discard deploys of inst in LegalActions.
+func CountDiscardDeploys(g *engine.Game, inst *engine.Instance) int {
 	n := 0
 	for _, a := range g.LegalActions() {
 		if a.Kind == engine.ActDeploy && a.Card == inst.ID && a.From == engine.ZoneDiscard {
@@ -121,10 +128,10 @@ func DdOffers(g *engine.Game, inst *engine.Instance) int {
 	return n
 }
 
-// DfManeuver is a Maneuver costing req and tac whose one pile target is a unit
+// FreeDeployManeuver is a Maneuver costing req and tac whose one pile target is a unit
 // card in the controller's discard pile and whose one step is OpDeployFree
 // into to (ZoneAny: the card's printed zones).
-func DfManeuver(req, tac int, to ability.Zone) *engine.Card {
+func FreeDeployManeuver(req, tac int, to ability.Zone) *engine.Card {
 	return Maneuver("Free Deploy", req, tac, ability.Effect{
 		Targets: []ability.Target{{Filter: ability.Filter{
 			Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, Zone: ability.ZoneDiscard}}},
@@ -132,24 +139,19 @@ func DfManeuver(req, tac int, to ability.Zone) *engine.Card {
 	})
 }
 
-func DfUnit(name string, zones ...engine.Zone) *engine.Card {
+// UnitDeployingTo is a 2/2 unit named name that may deploy only into zones.
+func UnitDeployingTo(name string, zones ...engine.Zone) *engine.Card {
 	c := Unit(name, 2, 2, ability.Keywords{})
 	c.DeployZones = zones
 	return c
 }
 
-// DiscardCostManeuver is maneuver(...) with the printed cost "As an
+// DiscardCostManeuver is Maneuver(name, req, tac, e) with the printed cost "As an
 // additional cost to enact this maneuver, discard up to upTo cards."
 func DiscardCostManeuver(name string, req, tac, upTo int, e ability.Effect) *engine.Card {
 	c := Maneuver(name, req, tac, e)
 	c.Ability.ExtraCosts = []ability.Cost{{Kind: ability.CostDiscard, UpTo: upTo}}
 	return c
-}
-
-// HqPing is a step dealing 1 damage to the opposing Headquarters.
-func HqPing() ability.Step {
-	return ability.Step{Op: ability.OpDealDamage, Amount: ability.Value{N: 1}, Subject: ability.SubjectAll,
-		Filter: ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindHeadquarters}}
 }
 
 // PingCount counts damage events of 1 to player 1's Headquarters.
@@ -163,13 +165,14 @@ func PingCount(s *Scene) int {
 	return n
 }
 
+// AlliedUnitFilter matches allied units.
 var AlliedUnitFilter = ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit}
 
-// KcScript installs a chooser for seat 0 that records every Decision. A
+// ScriptTargetAndPayer installs a chooser for seat 0 that records every Decision. A
 // DecideTarget is answered with the option referring to target (an *Asset or
 // an *Instance, by ID) and a DecidePick with the option referring to payer;
 // either that is nil is timed out. A missing option is a test error.
-func KcScript(s *Scene, target any, payer *engine.Asset) {
+func ScriptTargetAndPayer(s *Scene, target any, payer *engine.Asset) {
 	if s.Asks == nil {
 		s.Asks = map[engine.PlayerID][]engine.Decision{}
 	}
@@ -200,8 +203,11 @@ func KcScript(s *Scene, target any, payer *engine.Asset) {
 	})
 }
 
+// AlliedScratchFilter matches allied Scratch Company units only.
 var AlliedScratchFilter = ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, Scratch: ability.ScratchOnly}
 
+// KillCountManeuverOf is a Maneuver "Mass Sacrifice" costing no Requisition or Tactics, with
+// effect e and the additional cost "kill units matching f", counts being the numbers of units it may kill.
 func KillCountManeuverOf(f ability.Filter, e ability.Effect, counts ...int) *engine.Card {
 	c := Maneuver("Mass Sacrifice", 0, 0, e)
 	c.Ability.ExtraCosts = []ability.Cost{{Kind: ability.CostKill, Filter: f, Counts: counts}}
@@ -215,6 +221,7 @@ func Maneuver(name string, req, tac int, e ability.Effect) *engine.Card {
 		Ability: &ability.Def{Effect: e}}
 }
 
+// Steps is an effect with the steps ss and no targets.
 func Steps(ss ...ability.Step) ability.Effect { return ability.Effect{Steps: ss} }
 
 // EnactAction is player 0 enacting inst.
@@ -222,6 +229,7 @@ func EnactAction(inst *engine.Instance) engine.Action {
 	return engine.Action{Kind: engine.ActEnact, Player: 0, Card: inst.ID}
 }
 
+// OffersEnact reports whether the legal actions of g include player 0 enacting inst.
 func OffersEnact(g *engine.Game, inst *engine.Instance) bool {
 	for _, a := range g.LegalActions() {
 		if a.Kind == engine.ActEnact && a.Card == inst.ID {
@@ -231,6 +239,7 @@ func OffersEnact(g *engine.Game, inst *engine.Instance) bool {
 	return false
 }
 
+// LastDiscard returns the instance last put on p's discard pile, or nil if it is empty.
 func LastDiscard(p *engine.Player) *engine.Instance {
 	if len(p.Discard) == 0 {
 		return nil
@@ -238,6 +247,8 @@ func LastDiscard(p *engine.Player) *engine.Instance {
 	return p.Discard[len(p.Discard)-1]
 }
 
+// KillChosenUnit is an effect with one chosen unit of allegiance a and the
+// step "kill the target".
 func KillChosenUnit(a ability.Allegiance) ability.Effect {
 	return ability.Effect{
 		Targets: []ability.Target{Tgt(a, ability.KindUnit, false)},
@@ -273,15 +284,16 @@ func MorphManeuver(then ...ability.Step) *engine.Card {
 	})
 }
 
+// MorphEnact has player 0 take c into hand and enact it.
 func MorphEnact(s *Scene, c *engine.Card) {
 	s.T.Helper()
 	s.Do(EnactAction(s.Give(0, c)))
 }
 
-// PdScript installs seat 0's chooser and records every Decision. A DecideHand
+// ScriptDiscardsAndTargets installs seat 0's chooser and records every Decision. A DecideHand
 // is answered with the leading discards options; a DecideTarget with the
 // options referring to targets in order, or a timeout when timeoutTargets.
-func PdScript(s *Scene, discards int, timeoutTargets bool, targets ...*engine.Asset) {
+func ScriptDiscardsAndTargets(s *Scene, discards int, timeoutTargets bool, targets ...*engine.Asset) {
 	if s.Asks == nil {
 		s.Asks = map[engine.PlayerID][]engine.Decision{}
 	}
@@ -329,6 +341,7 @@ func ManeuverDamage(s *Scene) (amounts, targets []int) {
 	return
 }
 
+// GainControlStep gains control of the effect's target 0.
 var GainControlStep = ability.Step{Op: ability.OpGainControl, Subject: ability.SubjectTarget, Target: 0}
 
 // GainOpposing has player 0 enact a free Maneuver that gains control of one

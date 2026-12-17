@@ -123,7 +123,7 @@ func TestFR_TGT_001_DiscardCostCardsNotTargetableInPile(t *testing.T) {
 	pileSlot := ability.Target{Filter: ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, Zone: ability.ZoneDiscard}}
 	inst := s.Give(0, DiscardCostManeuver("Recall", 0, 0, 2, ability.Effect{
 		Targets: []ability.Target{pileSlot},
-		Steps:   []ability.Step{PtStep(ability.OpReturnToHand, 0)},
+		Steps:   []ability.Step{TargetStep(ability.OpReturnToHand, 0)},
 	}))
 	piled := s.InDiscard(0, Unit("C", 1, 1, ability.Keywords{}), Unit("D", 1, 1, ability.Keywords{}))
 	hand := []*Instance{s.Give(0, Unit("A", 1, 1, ability.Keywords{})), s.Give(0, Unit("B", 1, 1, ability.Keywords{}))}

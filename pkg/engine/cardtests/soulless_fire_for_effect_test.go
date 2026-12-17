@@ -160,7 +160,7 @@ func TestCard_FireForEffect_LaterDamageThisTurnIsAmplified(t *testing.T) {
 	chosen := s.Put(1, ZoneMainTheater, Unit("Chosen", 1, 20, ability.Keywords{}))
 	def := s.Put(1, ZoneMainTheater, Unit("Defender", 1, 20, ability.Keywords{}))
 	att := s.Put(0, ZoneMainTheater, Unit("Attacker", 3, 20, ability.Keywords{}))
-	ping := s.Put(0, ZoneMainTheater, ActUnit("Pinger", nil, ActAbility(nil, ability.Step{
+	ping := s.Put(0, ZoneMainTheater, ActivatedUnit("Pinger", nil, ActivatedAbility(nil, ability.Step{
 		Op: ability.OpDealDamage, Amount: ability.Value{N: 1}, Subject: ability.SubjectAll,
 		Filter: ability.Filter{Allegiance: ability.AllegianceOpposing, Zone: ability.ZoneMainTheater}})))
 	ffeResolve(s, chosen)

@@ -31,7 +31,7 @@ func healthScene(t *testing.T, victimHealth int, steps ...ability.Step) (s *Scen
 	}
 	s = NewScene(t)
 	c := Structure("Test Cathedral", 0, 7, ability.Keywords{})
-	c.Ability = &ability.Def{Activated: []ability.Activated{ActAbility([]ability.Cost{ActExhaust}, steps...)}}
+	c.Ability = &ability.Def{Activated: []ability.Activated{ActivatedAbility([]ability.Cost{ExhaustSelfCost}, steps...)}}
 	c.Ability.Activated[0].Effect.Targets = []ability.Target{{Filter: ability.Filter{Kinds: ability.KindUnit}}}
 	cathedral = s.Put(0, ZoneMainTheater, c)
 	victim = s.Put(1, ZoneMainTheater, Unit("Victim", 1, victimHealth, ability.Keywords{}))
@@ -172,7 +172,7 @@ func TestFR_REP_004_DamageAmountBelowZeroCountsAsZero(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			s := NewScene(t)
 			cc := Structure("Test Cathedral", 0, 7, ability.Keywords{})
-			cc.Ability = &ability.Def{Activated: []ability.Activated{ActAbility([]ability.Cost{ActExhaust}, c.steps...)}}
+			cc.Ability = &ability.Def{Activated: []ability.Activated{ActivatedAbility([]ability.Cost{ExhaustSelfCost}, c.steps...)}}
 			cc.Ability.Activated[0].Effect.Targets = []ability.Target{{Filter: ability.Filter{Kinds: ability.KindUnit}}}
 			cat := s.Put(0, ZoneMainTheater, cc)
 			victim := s.Put(1, ZoneMainTheater, Unit("Victim", 1, 20, ability.Keywords{Resistant: c.resistant}))

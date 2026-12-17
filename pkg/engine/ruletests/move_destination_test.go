@@ -21,8 +21,8 @@ import (
 // mdEffect is "choose an allied unit; move it to the Main Theater or Reserves".
 func mdEffect() ability.Effect {
 	return ability.Effect{
-		Targets: []ability.Target{{Filter: MzAlliedUnits}},
-		Steps:   []ability.Step{MdChosenMove()},
+		Targets: []ability.Target{{Filter: AlliedUnitFilter}},
+		Steps:   []ability.Step{MoveToChosenZone()},
 	}
 }
 
@@ -41,7 +41,7 @@ func TestFR_TGT_001_MoveDestinationIsAskedOnPlacementAfterTheTarget(t *testing.T
 		name   string
 		pickA  bool
 		answer Answer
-	}{{"A in Reserves", true, MdMain}, {"B in the Main Theater", false, MdReserves}} {
+	}{{"A in Reserves", true, ChooseMainTheater}, {"B in the Main Theater", false, ChooseReserves}} {
 		t.Run(c.name, func(t *testing.T) {
 			s := NewScene(t)
 			a, b := mdPair(s, mdPlain)
@@ -49,7 +49,7 @@ func TestFR_TGT_001_MoveDestinationIsAskedOnPlacementAfterTheTarget(t *testing.T
 			if c.pickA {
 				pick = a.ID
 			}
-			asked := s.MdChooser(0, []int{pick}, []Answer{c.answer})
+			asked := s.ScriptTargetsAndZones(0, []int{pick}, []Answer{c.answer})
 			s.EnactFree(mdEffect())
 			kinds := KindsOf(*asked)
 			if len(kinds) != 2 || kinds[0] != DecideTarget || kinds[1] != DecideZone {
@@ -69,7 +69,7 @@ func TestFR_ZON_002_ChosenDestinationMovesTheUnit(t *testing.T) {
 	t.Run("Reserves to the Main Theater", func(t *testing.T) {
 		s := NewScene(t)
 		a, _ := mdPair(s, mdPlain)
-		s.MdChooser(0, []int{a.ID}, []Answer{MdMain})
+		s.ScriptTargetsAndZones(0, []int{a.ID}, []Answer{ChooseMainTheater})
 		s.EnactFree(mdEffect())
 		if got := s.G.Asset(a.ID); got == nil || got.Zone != ZoneMainTheater || got.Controller != 0 {
 			t.Errorf("A moves to player 0's Main Theater (SVY-R62, FR-ZON-002): %v", got)
@@ -81,7 +81,7 @@ func TestFR_ZON_002_ChosenDestinationMovesTheUnit(t *testing.T) {
 	t.Run("Main Theater to Reserves", func(t *testing.T) {
 		s := NewScene(t)
 		_, b := mdPair(s, mdPlain)
-		s.MdChooser(0, []int{b.ID}, []Answer{MdReserves})
+		s.ScriptTargetsAndZones(0, []int{b.ID}, []Answer{ChooseReserves})
 		s.EnactFree(mdEffect())
 		if got := s.G.Asset(b.ID); got == nil || got.Zone != ZoneReserves || got.Controller != 0 {
 			t.Errorf("B moves to player 0's Reserves (SVY-R62, FR-ZON-002): %v", got)
@@ -97,7 +97,7 @@ func TestFR_ZON_002_ChoosingTheUnitsOwnZoneMovesNothing(t *testing.T) {
 	t.Run("Reserves chosen for a unit in Reserves", func(t *testing.T) {
 		s := NewScene(t)
 		a, _ := mdPair(s, MoveWatcher)
-		s.MdChooser(0, []int{a.ID}, []Answer{MdReserves})
+		s.ScriptTargetsAndZones(0, []int{a.ID}, []Answer{ChooseReserves})
 		s.EnactFree(mdEffect())
 		if got := s.G.Asset(a.ID); got == nil || got.Zone != ZoneReserves {
 			t.Errorf("A stays in Reserves (SVY-R62): %v", got)
@@ -110,7 +110,7 @@ func TestFR_ZON_002_ChoosingTheUnitsOwnZoneMovesNothing(t *testing.T) {
 	t.Run("Main Theater chosen for a unit in the Main Theater", func(t *testing.T) {
 		s := NewScene(t)
 		_, b := mdPair(s, MoveWatcher)
-		s.MdChooser(0, []int{b.ID}, []Answer{MdMain})
+		s.ScriptTargetsAndZones(0, []int{b.ID}, []Answer{ChooseMainTheater})
 		s.EnactFree(mdEffect())
 		if got := s.G.Asset(b.ID); got == nil || got.Zone != ZoneMainTheater {
 			t.Errorf("B stays in the Main Theater (SVY-R62): %v", got)
@@ -131,7 +131,7 @@ func TestFR_MOD_001_MoveDestinationTimeoutTakesReserves(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			s := NewScene(t)
 			_, b := mdPair(s, mdPlain)
-			s.MdChooser(0, []int{b.ID}, []Answer{c.ans})
+			s.ScriptTargetsAndZones(0, []int{b.ID}, []Answer{c.ans})
 			s.EnactFree(mdEffect())
 			if got := s.G.Asset(b.ID); got == nil || got.Zone != ZoneReserves || got.Controller != 0 {
 				t.Errorf("an unanswered zone question takes Reserves (FR-MOD-001 sec. 6, SVY-R62): %v", got)
@@ -144,7 +144,7 @@ func TestFR_TGT_001_MoveDestinationIsNotAskedAgainOnResolution(t *testing.T) {
 	// Covers: SVY-R62, FR-TGT-001
 	s := NewScene(t)
 	a, _ := mdPair(s, mdPlain)
-	asked := s.MdChooser(0, []int{a.ID}, []Answer{MdMain})
+	asked := s.ScriptTargetsAndZones(0, []int{a.ID}, []Answer{ChooseMainTheater})
 	s.EnactFree(mdEffect())
 	if n := len(*asked); n != 2 {
 		t.Errorf("player 0 is asked only the target and the zone, both on placement, and nothing on resolution: %d decisions %v (SVY-R62)", n, KindsOf(*asked))
@@ -163,7 +163,7 @@ func TestFR_TGT_001_EachPlacementChoosesItsOwnDestination(t *testing.T) {
 	s.Put(0, ZoneMainTheater, card)
 	a, b := mdPair(s, mdPlain)
 	s.EndTurn()
-	s.MdChooser(0, []int{a.ID, b.ID}, []Answer{MdMain, MdReserves})
+	s.ScriptTargetsAndZones(0, []int{a.ID, b.ID}, []Answer{ChooseMainTheater, ChooseReserves})
 	s.EndTurn()
 	if got := s.G.Asset(a.ID); got == nil || got.Zone != ZoneMainTheater {
 		t.Errorf("A, chosen by the first trigger with the Main Theater, ends there (SVY-R62): %v", got)

@@ -15,7 +15,7 @@ import (
 // (one card into hand, the rest into the discard pile), then 2 damage to the
 // target with IfDiscarded.
 
-var ifdLook = ability.Step{Op: ability.OpLookTop, Amount: ability.Value{N: 2}, Look: []ability.LookPart{LpHandOne, LpDiscOne}}
+var ifdLook = ability.Step{Op: ability.OpLookTop, Amount: ability.Value{N: 2}, Look: []ability.LookPart{HandOnePart, DiscardOnePart}}
 
 func ifdGate(f ability.Filter) ability.Step {
 	st := DmgTo(2, 0)
@@ -40,7 +40,7 @@ func ifdScene(t *testing.T, cards []*Card, ss ...ability.Step) (s *Scene, insts 
 
 func TestFR_MOD_001_IfDiscardedRunsWhenTheDiscardedCardMatches(t *testing.T) {
 	// Covers: FR-MOD-001, FR-TGT-001
-	s, insts, man, target := ifdScene(t, []*Card{IfdUnit("U"), LtOther("M")}, ifdLook, ifdGate(ifdManeuverGate))
+	s, insts, man, target := ifdScene(t, []*Card{VanillaUnit("U"), BlankManeuver("M")}, ifdLook, ifdGate(ifdManeuverGate))
 	s.Script(0, Answer{Picks: []int{0, 3}})
 	s.Do(EnactAction(man))
 	if !InHand(s.G.Players[0], insts[0]) || !InDiscardPile(s.G.Players[0], insts[1]) {
@@ -52,7 +52,7 @@ func TestFR_MOD_001_IfDiscardedRunsWhenTheDiscardedCardMatches(t *testing.T) {
 func TestFR_MOD_001_IfDiscardedSkipsWhenTheDiscardedCardDoesNotMatch(t *testing.T) {
 	// Covers: FR-MOD-001, FR-TGT-001
 	t.Run("ManeuverGate", func(t *testing.T) {
-		s, insts, man, target := ifdScene(t, []*Card{IfdUnit("U"), LtOther("M")}, ifdLook, ifdGate(ifdManeuverGate))
+		s, insts, man, target := ifdScene(t, []*Card{VanillaUnit("U"), BlankManeuver("M")}, ifdLook, ifdGate(ifdManeuverGate))
 		s.Script(0, Answer{Picks: []int{1, 2}})
 		s.Do(EnactAction(man))
 		if !InDiscardPile(s.G.Players[0], insts[0]) || !InHand(s.G.Players[0], insts[1]) {
@@ -61,7 +61,7 @@ func TestFR_MOD_001_IfDiscardedSkipsWhenTheDiscardedCardDoesNotMatch(t *testing.
 		s.WantDamage(target, 0)
 	})
 	t.Run("UnitGateReadsItsFilter", func(t *testing.T) {
-		s, insts, man, target := ifdScene(t, []*Card{IfdUnit("U"), LtOther("M")}, ifdLook, ifdGate(ability.Filter{Kinds: ability.KindUnit}))
+		s, insts, man, target := ifdScene(t, []*Card{VanillaUnit("U"), BlankManeuver("M")}, ifdLook, ifdGate(ability.Filter{Kinds: ability.KindUnit}))
 		s.Script(0, Answer{Picks: []int{1, 2}})
 		s.Do(EnactAction(man))
 		if !InDiscardPile(s.G.Players[0], insts[0]) || !InHand(s.G.Players[0], insts[1]) {
@@ -74,7 +74,7 @@ func TestFR_MOD_001_IfDiscardedSkipsWhenTheDiscardedCardDoesNotMatch(t *testing.
 func TestFR_MOD_001_IfDiscardedTimeoutFollowsThePrintedOrder(t *testing.T) {
 	// Covers: SVY-R41, SVY-R42, FR-MOD-001
 	t.Run("ManeuverOnTop", func(t *testing.T) {
-		s, insts, man, target := ifdScene(t, []*Card{LtOther("M"), IfdUnit("U")}, ifdLook, ifdGate(ifdManeuverGate))
+		s, insts, man, target := ifdScene(t, []*Card{BlankManeuver("M"), VanillaUnit("U")}, ifdLook, ifdGate(ifdManeuverGate))
 		s.Script(0, Answer{Timeout: true})
 		s.Do(EnactAction(man))
 		if !InHand(s.G.Players[0], insts[0]) || !InDiscardPile(s.G.Players[0], insts[1]) {
@@ -83,7 +83,7 @@ func TestFR_MOD_001_IfDiscardedTimeoutFollowsThePrintedOrder(t *testing.T) {
 		s.WantDamage(target, 0)
 	})
 	t.Run("UnitOnTop", func(t *testing.T) {
-		s, insts, man, target := ifdScene(t, []*Card{IfdUnit("U"), LtOther("M")}, ifdLook, ifdGate(ifdManeuverGate))
+		s, insts, man, target := ifdScene(t, []*Card{VanillaUnit("U"), BlankManeuver("M")}, ifdLook, ifdGate(ifdManeuverGate))
 		s.Script(0, Answer{Timeout: true})
 		s.Do(EnactAction(man))
 		if !InHand(s.G.Players[0], insts[0]) || !InDiscardPile(s.G.Players[0], insts[1]) {
@@ -96,10 +96,10 @@ func TestFR_MOD_001_IfDiscardedTimeoutFollowsThePrintedOrder(t *testing.T) {
 func TestFR_MOD_001_IfDiscardedSkipsWhenNothingIsDiscarded(t *testing.T) {
 	// Covers: SVY-R60, FR-MOD-001
 	t.Run("OneCardLeft", func(t *testing.T) {
-		s, insts, man, target := ifdScene(t, []*Card{LtOther("M")}, ifdLook, ifdGate(ifdManeuverGate))
+		s, insts, man, target := ifdScene(t, []*Card{BlankManeuver("M")}, ifdLook, ifdGate(ifdManeuverGate))
 		s.Script(0, Answer{Picks: []int{0}})
 		s.Do(EnactAction(man))
-		LpParts(t, s, []Part{{Label: "Into your hand", Min: 1, Max: 1}, {Label: "Into your discard pile", Min: 0, Max: 0}})
+		WantLookParts(t, s, []Part{{Label: "Into your hand", Min: 1, Max: 1}, {Label: "Into your discard pile", Min: 0, Max: 0}})
 		if !InHand(s.G.Players[0], insts[0]) {
 			t.Errorf("M is put into hand, the first destination (SVY-R60)")
 		}
@@ -121,7 +121,7 @@ func TestFR_MOD_001_IfDiscardedSkipsWhenNothingIsDiscarded(t *testing.T) {
 
 func TestFR_TGT_001_IfDiscardedTargetIsChosenOnPlacement(t *testing.T) {
 	// Covers: FR-TGT-001
-	s, insts, man, a := ifdScene(t, []*Card{IfdUnit("U"), LtOther("M")}, ifdLook, ifdGate(ifdManeuverGate))
+	s, insts, man, a := ifdScene(t, []*Card{VanillaUnit("U"), BlankManeuver("M")}, ifdLook, ifdGate(ifdManeuverGate))
 	b := s.Put(1, ZoneMainTheater, Unit("Target B", 1, 3, ability.Keywords{}))
 	s.Asks = map[PlayerID][]Decision{}
 	s.Fx.SetChooser(0, func(_ *Game, d Decision) Answer {
@@ -159,7 +159,7 @@ func TestFR_TGT_001_IfDiscardedTargetIsChosenOnPlacement(t *testing.T) {
 
 func TestFR_TGT_003_IfDiscardedTargetGoneTheLookStillResolves(t *testing.T) {
 	// Covers: FR-TGT-003, FR-TGT-001
-	s, insts, man, target := ifdScene(t, []*Card{IfdUnit("U"), LtOther("M")}, ifdLook, ifdGate(ifdManeuverGate))
+	s, insts, man, target := ifdScene(t, []*Card{VanillaUnit("U"), BlankManeuver("M")}, ifdLook, ifdGate(ifdManeuverGate))
 	s.AtPlace(func(e Event) bool { return e.Card == "Gated Look" }, func() { s.Fx.Remove(target) })
 	s.Script(0, Answer{Picks: []int{0, 3}})
 	s.Do(EnactAction(man))
@@ -180,7 +180,7 @@ func TestFR_TGT_003_IfDiscardedTargetGoneTheLookStillResolves(t *testing.T) {
 func TestFR_MOD_001_IfDiscardedReadsOnlyTheLookJustBeforeIt(t *testing.T) {
 	// Covers: FR-MOD-001
 	s, insts, man, target := ifdScene(t,
-		[]*Card{LtOther("M"), IfdUnit("U"), IfdUnit("U2"), IfdUnit("U3")},
+		[]*Card{BlankManeuver("M"), VanillaUnit("U"), VanillaUnit("U2"), VanillaUnit("U3")},
 		ifdLook, ifdLook, ifdGate(ifdManeuverGate))
 	// First look: M into the discard pile (1), U into hand (2). Second: U2 into hand (0), U3 into the discard pile (3).
 	s.Script(0, Answer{Picks: []int{1, 2}}, Answer{Picks: []int{0, 3}})
