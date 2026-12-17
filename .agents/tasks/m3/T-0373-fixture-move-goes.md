@@ -4,7 +4,7 @@ title: "Fixture.Move goes: a move that fires triggers is a rule step (#217, harn
 kind: harness
 tier: flash
 wave: D.2
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-d.2/T-0373-fixture-move-goes
 depends_on: [T-0372]
 claims: [file:pkg/engine/fixture.go, file:pkg/engine/export_test.go]
