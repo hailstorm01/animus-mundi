@@ -3,7 +3,6 @@ package enginetest
 import (
 	"animus-mundi/pkg/engine"
 	"animus-mundi/pkg/engine/ability"
-	"slices"
 	"strings"
 	"testing"
 )
@@ -169,34 +168,6 @@ func EnactOn(s *Scene, a ability.Allegiance, step ability.Step) {
 		Steps:   []ability.Step{step},
 	}))
 	s.Do(EnactAction(inst))
-}
-
-func WantPower(t *testing.T, s *Scene, a *engine.Asset, want int, when string) {
-	t.Helper()
-	if got := s.G.Power(a); got != want {
-		t.Errorf("%s: power %d, want %d (FR-LAY-003)", when, got, want)
-	}
-}
-
-func PaSorted(xs []int) []int {
-	out := slices.Clone(xs)
-	slices.Sort(out)
-	return out
-}
-
-// PaTargetAsk returns the one DecideTarget decision asked of seat 0.
-func PaTargetAsk(t *testing.T, s *Scene) engine.Decision {
-	t.Helper()
-	var out []engine.Decision
-	for _, d := range s.Asked(0) {
-		if d.Kind == engine.DecideTarget {
-			out = append(out, d)
-		}
-	}
-	if len(out) != 1 {
-		t.Fatalf("expected exactly one target question, got %d (%v)", len(out), KindsOf(s.Asked(0)))
-	}
-	return out[0]
 }
 
 // PowerStep is "deal damage equal to its power to chosen <slot>".

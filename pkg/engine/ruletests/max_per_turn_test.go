@@ -25,7 +25,7 @@ import (
 func TestFR_TRN_001_LimitedTriggerFiresOnceForTwoDamageInstancesInOneTurn(t *testing.T) {
 	s := NewScene(t)
 	h := s.Hitters(2)
-	def := s.Put(1, ZoneMainTheater, Bowed("Rager", 0, 9, ability.Keywords{}, Limited(1, Unbowed(nil, ScratchN(1)))))
+	def := s.Put(1, ZoneMainTheater, Striker("Rager", 0, 9, ability.Keywords{}, Limited(1, Unbowed(nil, ScratchN(1)))))
 	s.Do(s.Attack(h[0], def))
 	s.WantScratches(1, 1, "the first damage instance fires the once-each-turn trigger (FR-REP-004 Stage 5)")
 	s.Do(s.Attack(h[1], def))
@@ -36,7 +36,7 @@ func TestFR_TRN_001_LimitedTriggerFiresOnceForTwoDamageInstancesInOneTurn(t *tes
 func TestFR_TRN_001_UnlimitedTriggerStillFiresEveryTime(t *testing.T) {
 	s := NewScene(t)
 	h := s.Hitters(2)
-	def := s.Put(1, ZoneMainTheater, Bowed("Bowed", 0, 9, ability.Keywords{}, Limited(0, Unbowed(nil, ScratchN(1)))))
+	def := s.Put(1, ZoneMainTheater, Striker("Bowed", 0, 9, ability.Keywords{}, Limited(0, Unbowed(nil, ScratchN(1)))))
 	s.Do(s.Attack(h[0], def))
 	s.Do(s.Attack(h[1], def))
 	s.WantScratches(1, 2, "MaxPerTurn 0 means no limit: each damage instance fires the trigger")
@@ -45,7 +45,7 @@ func TestFR_TRN_001_UnlimitedTriggerStillFiresEveryTime(t *testing.T) {
 func TestFR_TRN_001_LimitOfTwoAllowsTwoFiringsAndNotAThird(t *testing.T) {
 	s := NewScene(t)
 	h := s.Hitters(3)
-	def := s.Put(1, ZoneMainTheater, Bowed("Twice", 0, 9, ability.Keywords{}, Limited(2, Unbowed(nil, ScratchN(1)))))
+	def := s.Put(1, ZoneMainTheater, Striker("Twice", 0, 9, ability.Keywords{}, Limited(2, Unbowed(nil, ScratchN(1)))))
 	s.Do(s.Attack(h[0], def))
 	s.Do(s.Attack(h[1], def))
 	s.WantScratches(1, 2, "MaxPerTurn 2 allows two firings in a turn")
@@ -58,8 +58,8 @@ func TestFR_TRN_001_EachAssetHasItsOwnAllowance(t *testing.T) {
 	s := NewScene(t)
 	h := s.Hitters(4)
 	trig := Limited(1, Unbowed(nil, ScratchN(1)))
-	a := s.Put(1, ZoneMainTheater, Bowed("Rager A", 0, 9, ability.Keywords{}, trig))
-	b := s.Put(1, ZoneMainTheater, Bowed("Rager B", 0, 9, ability.Keywords{}, trig))
+	a := s.Put(1, ZoneMainTheater, Striker("Rager A", 0, 9, ability.Keywords{}, trig))
+	b := s.Put(1, ZoneMainTheater, Striker("Rager B", 0, 9, ability.Keywords{}, trig))
 	s.Do(s.Attack(h[0], a))
 	s.Do(s.Attack(h[1], a))
 	s.WantScratches(1, 1, "asset A fired once and is spent for the turn")
@@ -74,7 +74,7 @@ func TestFR_TRN_001_EachAssetHasItsOwnAllowance(t *testing.T) {
 func TestFR_TRN_001_LimitResetsOnTheControllersNextTurn(t *testing.T) {
 	s := NewScene(t)
 	h := s.Hitters(2)
-	def := s.Put(1, ZoneMainTheater, Bowed("Rager", 0, 9, ability.Keywords{}, Limited(1, Unbowed(nil, ScratchN(1)))))
+	def := s.Put(1, ZoneMainTheater, Striker("Rager", 0, 9, ability.Keywords{}, Limited(1, Unbowed(nil, ScratchN(1)))))
 	s.Do(s.Attack(h[0], def))
 	s.WantScratches(1, 1, "fires on turn 1")
 	s.EndTurn() // player 1's turn
@@ -87,7 +87,7 @@ func TestFR_TRN_001_LimitResetsOnTheOpponentsNextTurn(t *testing.T) {
 	// Player 0's Rager takes retaliation on player 0's turn, then takes
 	// combat damage from player 1's attack on player 1's turn.
 	s := NewScene(t)
-	rager := s.Put(0, ZoneMainTheater, Bowed("Rager", 1, 9, ability.Keywords{}, Limited(1, Unbowed(nil, ScratchN(1)))))
+	rager := s.Put(0, ZoneMainTheater, Striker("Rager", 1, 9, ability.Keywords{}, Limited(1, Unbowed(nil, ScratchN(1)))))
 	wall := s.Put(1, ZoneMainTheater, Unit("Wall", 2, 9, ability.Keywords{}))
 	s.Do(s.Attack(rager, wall)) // retaliation damages the Rager
 	s.WantScratches(0, 1, "fires on player 0's own turn from retaliation")
@@ -99,7 +99,7 @@ func TestFR_TRN_001_LimitResetsOnTheOpponentsNextTurn(t *testing.T) {
 func TestFR_TRN_001_OneFiringOnTheOpponentsTurnAndOneOnTheControllersNext(t *testing.T) {
 	s := NewScene(t)
 	h := s.Hitters(1)
-	def := s.Put(1, ZoneMainTheater, Bowed("Rager", 2, 9, ability.Keywords{}, Limited(1, Unbowed(nil, ScratchN(1)))))
+	def := s.Put(1, ZoneMainTheater, Striker("Rager", 2, 9, ability.Keywords{}, Limited(1, Unbowed(nil, ScratchN(1)))))
 	foe := s.Put(0, ZoneMainTheater, Unit("Foe", 1, 9, ability.Keywords{}))
 	s.Do(s.Attack(h[0], def)) // opponent's turn (player 0's)
 	s.WantScratches(1, 1, "one firing on the opponent's turn")
@@ -121,7 +121,7 @@ func TestFR_TRN_001_AFizzledFiringStillUsesTheTurnsAllowance(t *testing.T) {
 	fragile := s.Put(0, ZoneMainTheater, Unit("Fragile", 1, 1, ability.Keywords{}))
 	spare := s.Put(0, ZoneMainTheater, Unit("Spare", 1, 9, ability.Keywords{}))
 	trig := Limited(1, Unbowed([]ability.Target{Tgt(ability.AllegianceOpposing, ability.KindUnit, true)}, DmgTo(1, 0)))
-	def := s.Put(1, ZoneMainTheater, Bowed("Rager", 0, 9, ability.Keywords{}, trig))
+	def := s.Put(1, ZoneMainTheater, Striker("Rager", 0, 9, ability.Keywords{}, trig))
 	first := true
 	s.Fx.SetChooser(1, func(_ *Game, d Decision) Answer {
 		if d.Kind == DecideOrder {

@@ -140,7 +140,7 @@ func TestCard_SeismicInstability_UnbowedStructureTriggersTwice(t *testing.T) {
 	wallCard := Structure("Bowed Wall", 0, 20, ability.Keywords{})
 	wallCard.Ability = &ability.Def{Triggers: []ability.Trigger{Unbowed(nil, ScratchN(1))}}
 	s.Put(1, ZoneMainTheater, wallCard)
-	s.Put(0, ZoneMainTheater, Bowed("Bowed Unit", 1, 20, ability.Keywords{}, Unbowed(nil, ScratchN(1))))
+	s.Put(0, ZoneMainTheater, Striker("Bowed Unit", 1, 20, ability.Keywords{}, Unbowed(nil, ScratchN(1))))
 	s.Do(EnactAction(EnactFor(s, "Seismic Instability")))
 	s.WantScratches(1, 2, "the structure takes two damage instances, so its Unbowed triggers twice (FR-KWD-002a)")
 	s.WantScratches(0, 1, "the unit takes one damage instance, so its Unbowed triggers once (FR-KWD-002a)")

@@ -18,18 +18,10 @@ func DeckCard(name, faction, rarity string) *engine.Card {
 		DeployZones: []engine.Zone{engine.ZoneReserves, engine.ZoneMainTheater}}
 }
 
-func LpInHand(s *Scene, inst *engine.Instance) bool {
-	return slices.Contains(s.G.Players[0].Hand, inst)
-}
-
-func LpInDiscard(s *Scene, inst *engine.Instance) bool {
-	return slices.Contains(s.G.Players[0].Discard, inst)
-}
-
 // LpParts checks the one DecideLook's Parts and returns it.
 func LpParts(t *testing.T, s *Scene, want []engine.Part) engine.Decision {
 	t.Helper()
-	looks := LtLooks(s)
+	looks := AskedKind(s, 0, engine.DecideLook)
 	if len(looks) != 1 {
 		t.Fatalf("player 0 is asked one DecideLook, got %d (FR-MOD-001 4)", len(looks))
 	}
@@ -65,16 +57,6 @@ func LtOther(name string) *engine.Card {
 	return Maneuver(name, 0, 0, ability.Effect{})
 }
 
-func LtLooks(s *Scene) []engine.Decision {
-	var out []engine.Decision
-	for _, d := range s.Asked(0) {
-		if d.Kind == engine.DecideLook {
-			out = append(out, d)
-		}
-	}
-	return out
-}
-
 // ltDeck is player 0's deck as indexes into insts, top first.
 func ltDeck(s *Scene, insts []*engine.Instance) []int {
 	var out []int
@@ -92,19 +74,9 @@ func LtWantDeck(t *testing.T, s *Scene, insts []*engine.Instance, why string, wa
 	}
 }
 
-// LtAsset is the battlefield asset a card instance became, or nil.
-func LtAsset(s *Scene, inst *engine.Instance) *engine.Asset {
-	for _, a := range s.G.Assets() {
-		if a.Inst == inst {
-			return a
-		}
-	}
-	return nil
-}
-
 func LtOneLook(t *testing.T, s *Scene, looked, wantOptions int) engine.Decision {
 	t.Helper()
-	looks := LtLooks(s)
+	looks := AskedKind(s, 0, engine.DecideLook)
 	if len(looks) != 1 {
 		t.Fatalf("player 0 is asked one DecideLook, got %d (FR-MOD-001 4)", len(looks))
 	}
@@ -161,29 +133,11 @@ func (s *Scene) PpScript(picks ...engine.Answer) {
 	})
 }
 
-// PpRefs returns the option refs in option order (unlike refs, which sorts).
-func PpRefs(d engine.Decision) []int {
-	out := make([]int, len(d.Options))
-	for i, o := range d.Options {
-		out[i] = o.Ref
-	}
-	return out
-}
-
-func PpInstIDs(is ...*engine.Instance) []int {
+// InstIDs returns the IDs of is in the order given (SortedCopy sorts them).
+func InstIDs(is ...*engine.Instance) []int {
 	out := make([]int, len(is))
 	for i, in := range is {
 		out[i] = in.ID
-	}
-	return out
-}
-
-func PpPicks(s *Scene) []engine.Decision {
-	var out []engine.Decision
-	for _, d := range s.Asked(0) {
-		if d.Kind == engine.DecidePick {
-			out = append(out, d)
-		}
 	}
 	return out
 }
@@ -261,15 +215,9 @@ func AskedKind(s *Scene, p engine.PlayerID, k engine.DecisionKind) []engine.Deci
 
 // OnField returns the battlefield asset of inst, or nil.
 func OnField(g *engine.Game, inst *engine.Instance) *engine.Asset {
-	lists := [][]*engine.Asset{g.Theater}
-	for _, p := range g.Players {
-		lists = append(lists, []*engine.Asset{p.HQ}, p.Reserves)
-	}
-	for _, list := range lists {
-		for _, a := range list {
-			if a != nil && a.Inst == inst {
-				return a
-			}
+	for _, a := range g.Assets() {
+		if a.Inst == inst {
+			return a
 		}
 	}
 	return nil
@@ -326,23 +274,6 @@ func (s *Scene) NamedDeck(p engine.PlayerID, n int) []*engine.Instance {
 		cards[i] = Unit(fmt.Sprintf("Card %d", i), 1, 1, ability.Keywords{})
 	}
 	return s.OnTop(p, cards...)
-}
-
-func InstIDs(xs []*engine.Instance) []int {
-	out := []int{}
-	for _, x := range xs {
-		out = append(out, x.ID)
-	}
-	return out
-}
-
-func InDiscard(p *engine.Player, inst *engine.Instance) bool {
-	for _, d := range p.Discard {
-		if d == inst {
-			return true
-		}
-	}
-	return false
 }
 
 func InDiscardPile(p *engine.Player, inst *engine.Instance) bool {
@@ -409,15 +340,7 @@ func RemnantOrdersScene(t *testing.T, orders, remnant string, opt engine.Answer)
 func RemnantExhaustedInReserves(s *Scene, p engine.PlayerID, inst *engine.Instance) bool {
 	a := OnField(s.G, inst)
 	return a != nil && a.Controller == p && a.Zone == engine.ZoneReserves && a.Exhausted &&
-		!InZone(s.G.Players[p].Discard, inst)
-}
-
-func SctLabels(d engine.Decision) []string {
-	var out []string
-	for _, o := range d.Options {
-		out = append(out, o.Label)
-	}
-	return out
+		!slices.Contains(s.G.Players[p].Discard, inst)
 }
 
 // SctScript scripts seat 0: a DecideLook is answered with the options labelled
@@ -447,7 +370,7 @@ func SctScript(s *Scene, look []string) {
 				}
 			}
 			if !found {
-				s.T.Errorf("no DecideLook option is labelled %q; options: %v", l, SctLabels(d))
+				s.T.Errorf("no DecideLook option is labelled %q; options: %v", l, Labels(d))
 				return engine.Answer{Timeout: true}
 			}
 		}

@@ -54,14 +54,6 @@ func isEntered(p *Player, before []*Instance) []*Instance {
 	return out
 }
 
-func idsOf(cs []*Instance) []int {
-	out := []int{}
-	for _, c := range cs {
-		out = append(out, c.ID)
-	}
-	return out
-}
-
 func TestCard_InspiredSalvage_ReturnsTwoChosenMechanizedCards(t *testing.T) {
 	// Covers: FR-MNV-001, FR-TGT-001
 	s := NewScene(t)
@@ -75,7 +67,7 @@ func TestCard_InspiredSalvage_ReturnsTwoChosenMechanizedCards(t *testing.T) {
 	if len(asks) != 1 || asks[0].Kind != DecideTarget {
 		t.Fatalf("one target question is asked, got %d decisions (FR-TGT-001)", len(asks))
 	}
-	if got, want := SortedCopy(Refs(asks[0])), SortedCopy(idsOf(piles)); !reflect.DeepEqual(got, want) {
+	if got, want := SortedCopy(Refs(asks[0])), SortedCopy(InstIDs(piles...)); !reflect.DeepEqual(got, want) {
 		t.Errorf("the question offers all three Mechanized cards in the pile: got %v, want %v (FR-TGT-001)", got, want)
 	}
 	if asks[0].Min != 0 || asks[0].Max != 2 {
@@ -90,7 +82,7 @@ func TestCard_InspiredSalvage_ReturnsTwoChosenMechanizedCards(t *testing.T) {
 	if !InDiscardPile(p, rest) || InHand(p, rest) {
 		t.Errorf("the unchosen Mechanized card stays in the discard pile (FR-TGT-001)")
 	}
-	if got := SortedCopy(idsOf(isEntered(p, before))); !reflect.DeepEqual(got, SortedCopy([]int{a.ID, b.ID})) {
+	if got := SortedCopy(InstIDs(isEntered(p, before)...)); !reflect.DeepEqual(got, SortedCopy([]int{a.ID, b.ID})) {
 		t.Errorf("only the two chosen cards enter the hand: new hand cards %v (FR-MNV-001)", got)
 	}
 	if LastDiscard(p) != inst {
@@ -191,7 +183,7 @@ func TestCard_InspiredSalvage_SameCardCannotBeChosenTwice(t *testing.T) {
 		}
 	}
 	if got := isEntered(p, before); len(got) != 0 {
-		t.Errorf("nothing enters the hand: new hand cards %v (SVY-R11)", idsOf(got))
+		t.Errorf("nothing enters the hand: new hand cards %v (SVY-R11)", InstIDs(got...))
 	}
 }
 
@@ -211,7 +203,7 @@ func TestCard_InspiredSalvage_EnactableWithNoMechanizedCard(t *testing.T) {
 		}
 		p := s.G.Players[0]
 		if got := isEntered(p, before); len(got) != 0 {
-			t.Errorf("nothing is returned to the hand: new hand cards %v (FR-TGT-002)", idsOf(got))
+			t.Errorf("nothing is returned to the hand: new hand cards %v (FR-TGT-002)", InstIDs(got...))
 		}
 		if LastDiscard(p) != inst {
 			t.Errorf("the Maneuver resolves into its owner's discard pile (FR-MNV-001)")

@@ -3,6 +3,7 @@ package ruletests
 import (
 	. "animus-mundi/pkg/engine"
 	. "animus-mundi/pkg/engine/enginetest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -44,10 +45,10 @@ func TestFR_ZON_004_DiscardedFromHandTriggerDeploysItself(t *testing.T) {
 	if a == nil || a.Controller != 0 {
 		t.Fatalf("the accepted trigger deploys Remnant under player 0 (FR-ZON-004)")
 	}
-	if !InZone(units(p.Reserves), inst) {
+	if !slices.Contains(units(p.Reserves), inst) {
 		t.Errorf("Remnant enters Reserves, the only zone it prints (FR-ZON-004)")
 	}
-	if InZone(p.Discard, inst) {
+	if slices.Contains(p.Discard, inst) {
 		t.Errorf("Remnant has left the discard pile (FR-ZON-004)")
 	}
 	if len(s.G.Stack) != 0 {
@@ -85,7 +86,7 @@ func TestFR_MOD_001_DiscardedFromHandTriggerDeclinedLeavesTheCard(t *testing.T) 
 	if OnField(s.G, inst) != nil {
 		t.Errorf("an optional trigger that times out is declined: Remnant is not deployed (FR-MOD-001 sec. 6, SVY-R9)")
 	}
-	if !InZone(s.G.Players[0].Discard, inst) {
+	if !slices.Contains(s.G.Players[0].Discard, inst) {
 		t.Errorf("Remnant stays in player 0's discard pile (FR-ZON-004)")
 	}
 }
@@ -133,7 +134,7 @@ func TestFR_TRG_003_OpponentsDiscardFiresTheOwnersTrigger(t *testing.T) {
 		t.Fatalf("the card's owner, player 1, is asked the optional question, got %d (FR-TRG-003)", len(got))
 	}
 	a := OnField(s.G, inst)
-	if a == nil || a.Controller != 1 || !InZone(units(s.G.Players[1].Reserves), inst) {
+	if a == nil || a.Controller != 1 || !slices.Contains(units(s.G.Players[1].Reserves), inst) {
 		t.Errorf("Remnant enters player 1's Reserves under player 1 (FR-ZON-004, FR-TRG-003)")
 	}
 }
@@ -227,7 +228,7 @@ func TestFR_ZON_004_PileTriggerFizzlesIfItsCardLeftThePile(t *testing.T) {
 	if !InHand(s.G.Players[0], inst) {
 		t.Errorf("the return trigger resolves first and puts Wanderer in its owner's hand (FR-ZON-004)")
 	}
-	if OnField(s.G, inst) != nil || InZone(s.G.Players[0].Discard, inst) {
+	if OnField(s.G, inst) != nil || slices.Contains(s.G.Players[0].Discard, inst) {
 		t.Errorf("the deploy trigger finds Wanderer out of the pile and does nothing (FR-ZON-004)")
 	}
 	if len(s.G.Stack) != 0 {
@@ -246,7 +247,7 @@ func TestFR_ZON_004_PileTriggerMovesOnlyItsOwnInstance(t *testing.T) {
 	if OnField(s.G, inst) == nil {
 		t.Fatalf("the discarded copy is deployed (FR-ZON-004)")
 	}
-	if OnField(s.G, other) != nil || !InZone(s.G.Players[0].Discard, other) {
+	if OnField(s.G, other) != nil || !slices.Contains(s.G.Players[0].Discard, other) {
 		t.Errorf("the other copy of the same card stays in the discard pile (FR-ZON-004, FR-TRG-006)")
 	}
 }
@@ -264,7 +265,7 @@ func TestFR_ZON_004_OnlyADiscardFromHandFiresIt(t *testing.T) {
 	if PileLogPlaces(s, "Remnant") != 0 {
 		t.Errorf("nothing is placed for Remnant (FR-ZON-004)")
 	}
-	if !InZone(s.G.Players[1].Discard, inst) {
+	if !slices.Contains(s.G.Players[1].Discard, inst) {
 		t.Errorf("the destroyed Remnant stays in its owner's discard pile (FR-ZON-004)")
 	}
 
@@ -283,7 +284,7 @@ func TestFR_ZON_004_OnlyADiscardFromHandFiresIt(t *testing.T) {
 	if got := PileLogPlaces(s, "Remnant Maneuver"); got != 1 {
 		t.Errorf("only the Maneuver's own placement is on the log, got %d place events (FR-ZON-004)", got)
 	}
-	if !InZone(s.G.Players[0].Discard, mi) {
+	if !slices.Contains(s.G.Players[0].Discard, mi) {
 		t.Errorf("the Maneuver card is in its owner's discard pile (FR-MNV-001)")
 	}
 }
@@ -302,7 +303,7 @@ func TestFR_ZON_004_ActiveZoneGatesTheSource(t *testing.T) {
 	if len(s.Asked(0)) != 0 || PileLogPlaces(s, "Battlefield Hook") != 0 {
 		t.Errorf("a trigger with no ActiveZone works from the battlefield only, so a card in the discard pile fires nothing (G1)")
 	}
-	if OnField(s.G, inst) != nil || !InZone(s.G.Players[0].Discard, inst) {
+	if OnField(s.G, inst) != nil || !slices.Contains(s.G.Players[0].Discard, inst) {
 		t.Errorf("the card stays in the discard pile (G1)")
 	}
 

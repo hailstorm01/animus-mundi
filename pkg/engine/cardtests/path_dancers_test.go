@@ -4,6 +4,7 @@ import (
 	. "animus-mundi/pkg/engine"
 	"animus-mundi/pkg/engine/ability"
 	. "animus-mundi/pkg/engine/enginetest"
+	"slices"
 	"testing"
 )
 
@@ -72,7 +73,7 @@ func TestCard_MacabreDancers_LethalUnbowedTriggersAndFizzles(t *testing.T) {
 	if s.Alive(d) {
 		t.Fatalf("Heal 2 cannot save the asset: 6 damage on 6 Health destroys it at the death sweep (SVY-R13)")
 	}
-	if !InZone(s.G.Players[1].Discard, inst) {
+	if !slices.Contains(s.G.Players[1].Discard, inst) {
 		t.Errorf("Macabre Dancers is in its owner's discard pile and stays there: the self-aimed Heal fizzles (FR-KWD-002a)")
 	}
 	if len(placedWhileAlive) != 1 {

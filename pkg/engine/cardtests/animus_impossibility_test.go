@@ -42,7 +42,7 @@ func TestCard_ShiftingImpossibility_ReturnsAScratchCompanyKilledAtTheSweep(t *te
 	if !InHand(s.G.Players[0], sc.Inst) {
 		t.Errorf("an allied Scratch Company that would be killed is returned to its owner's hand (FR-REP-001, FR-ZON-005)")
 	}
-	if InDiscard(s.G.Players[0], sc.Inst) {
+	if InDiscardPile(s.G.Players[0], sc.Inst) {
 		t.Errorf("a replaced kill does not put the Scratch Company into the discard pile (FR-REP-001)")
 	}
 	if sc.Inst.Card.Name != "Filler" {
@@ -64,10 +64,10 @@ func TestCard_ShiftingImpossibility_ReplacesOnlyAlliedScratchCompanies(t *testin
 	// The sweep hits every other unit, Shifting Impossibility too, which takes
 	// exactly that 1 damage and none from a replacement.
 	s.Sweep(0, ability.Filter{Kinds: ability.KindUnit, Other: true})
-	if s.Alive(ally) || !InDiscard(s.G.Players[0], ally.Inst) {
+	if s.Alive(ally) || !InDiscardPile(s.G.Players[0], ally.Inst) {
 		t.Errorf("an allied unit that is not a Scratch Company is destroyed into the discard pile (FR-REP-001)")
 	}
-	if s.Alive(foeSc) || !InDiscard(s.G.Players[1], foeSc.Inst) {
+	if s.Alive(foeSc) || !InDiscardPile(s.G.Players[1], foeSc.Inst) {
 		t.Errorf("an opposing Scratch Company is not 'allied', so it is destroyed into its owner's discard pile (FR-REP-001)")
 	}
 	if len(ReplaceTargets(s)) != 0 {
@@ -84,7 +84,7 @@ func TestCard_ShiftingImpossibility_ReplacedKillStillCountsAsDone(t *testing.T) 
 	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 0, 5, ability.Keywords{}))
 	s.ScriptPlan(0, nil, []Answer{Yes}, Pick(sc))
 	DeployApostle(s, "Infested Apostle")
-	if s.Alive(sc) || !InHand(s.G.Players[0], sc.Inst) || InDiscard(s.G.Players[0], sc.Inst) {
+	if s.Alive(sc) || !InHand(s.G.Players[0], sc.Inst) || InDiscardPile(s.G.Players[0], sc.Inst) {
 		t.Errorf("the Apostle's kill of the Scratch Company is replaced: it returns to its owner's hand (FR-REP-001)")
 	}
 	s.WantDamage(si, 1)
@@ -106,11 +106,11 @@ func TestCard_ShiftingImpossibility_ItsOwnLethalDamageStillReplacesEveryDeathInT
 	s.Sweep(0, alliedScratch)
 	WantReplaced(t, s, sc1, sc2)
 	for _, sc := range []*Asset{sc1, sc2} {
-		if s.Alive(sc) || !InHand(s.G.Players[0], sc.Inst) || InDiscard(s.G.Players[0], sc.Inst) {
+		if s.Alive(sc) || !InHand(s.G.Players[0], sc.Inst) || InDiscardPile(s.G.Players[0], sc.Inst) {
 			t.Errorf("%s is replaced and returns to its owner's hand although Shifting Impossibility is lethal (SVY-R20)", sc)
 		}
 	}
-	if s.Alive(si) || !InDiscard(s.G.Players[0], si.Inst) {
+	if s.Alive(si) || !InDiscardPile(s.G.Players[0], si.Inst) {
 		t.Errorf("Shifting Impossibility is destroyed once the sweep's replaced deaths are done (SVY-R20)")
 	}
 	last := EventSeq(s, "leave", sc2.ID)

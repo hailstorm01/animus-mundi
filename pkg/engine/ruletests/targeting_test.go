@@ -4,6 +4,7 @@ import (
 	. "animus-mundi/pkg/engine"
 	. "animus-mundi/pkg/engine/enginetest"
 	"reflect"
+	"slices"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -96,7 +97,7 @@ func TestFR_TGT_001_OptionsAreExactlyTheEntitiesMeetingEveryCriterion(t *testing
 			if d.Kind != DecideTarget || d.Player != 0 || d.Min != 1 || d.Max != 1 {
 				t.Errorf("%s: the question is a mandatory single DecideTarget for player 0: %+v", tc.name, d)
 			}
-			if got, w := Refs(d), Ids(want...); !reflect.DeepEqual(got, w) {
+			if got, w := SortedCopy(Refs(d)), SortedCopy(Ids(want...)); !reflect.DeepEqual(got, w) {
 				t.Errorf("%s: options are exactly the entities meeting every criterion (FR-TGT-001): got %v, want %v", tc.name, got, w)
 			}
 		})
@@ -116,7 +117,7 @@ func TestFR_TGT_001_AllegianceIsRelativeToTheTriggersController(t *testing.T) {
 	if len(asked) != 1 || asked[0].Player != 1 {
 		t.Fatalf("the deploying player (1) chooses: %+v", asked)
 	}
-	if got, w := Refs(asked[0]), Ids(u0, u0b); !reflect.DeepEqual(got, w) {
+	if got, w := SortedCopy(Refs(asked[0])), SortedCopy(Ids(u0, u0b)); !reflect.DeepEqual(got, w) {
 		t.Errorf("for player 1, opposing units are player 0's: got %v, want %v (FR-TGT-001)", got, w)
 	}
 	if n := len(s.Asked(0)); n != 0 {
@@ -137,7 +138,7 @@ func TestFR_KWD_002h_OpposingWardUnitIsNotAnOption(t *testing.T) {
 	if len(asked) != 1 {
 		t.Fatalf("two non-Warded options are asked once: %d", len(asked))
 	}
-	if got, w := Refs(asked[0]), Ids(plain, plain2); !reflect.DeepEqual(got, w) {
+	if got, w := SortedCopy(Refs(asked[0])), SortedCopy(Ids(plain, plain2)); !reflect.DeepEqual(got, w) {
 		t.Errorf("an opposing Ward unit cannot be chosen by a triggered ability (FR-KWD-002h): got %v, want %v", got, w)
 	}
 	s.WantDamage(ward, 0)
@@ -153,7 +154,7 @@ func TestFR_KWD_002h_AlliedWardUnitIsAnOption(t *testing.T) {
 	if len(asked) != 1 {
 		t.Fatalf("three allied options are asked once: %d", len(asked))
 	}
-	if got, w := Refs(asked[0]), Ids(ward, plain, src); !reflect.DeepEqual(got, w) {
+	if got, w := SortedCopy(Refs(asked[0])), SortedCopy(Ids(ward, plain, src)); !reflect.DeepEqual(got, w) {
 		t.Errorf("Ward restricts only opponents, so the controller's own Ward unit is an option (FR-KWD-002h): got %v, want %v", got, w)
 	}
 }
@@ -234,7 +235,7 @@ func TestFR_TGT_001_LethalDamageKillsAtThatItemsSweep(t *testing.T) {
 	inst := v.Inst
 	s.Script(0)
 	s.DeployTargeter(0, []ability.Target{Tgt(ability.AllegianceOpposing, ability.KindUnit, false)}, DmgTo(1, 0))
-	if s.Alive(v) || !InZone(s.G.Players[1].Discard, inst) {
+	if s.Alive(v) || !slices.Contains(s.G.Players[1].Discard, inst) {
 		t.Errorf("a unit taking lethal damage from the ability is destroyed into its owner's Discard (FR-ZON-002)")
 	}
 }
@@ -276,10 +277,10 @@ func TestFR_TGT_001_TwoSlotsAskInSlotOrderAndEachStepHitsItsOwnSlot(t *testing.T
 	if len(asked) != 2 {
 		t.Fatalf("two chosen targets are two questions: asked %d times", len(asked))
 	}
-	if got, w := Refs(asked[0]), Ids(u1a, u1b); !reflect.DeepEqual(got, w) {
+	if got, w := SortedCopy(Refs(asked[0])), SortedCopy(Ids(u1a, u1b)); !reflect.DeepEqual(got, w) {
 		t.Errorf("the first question is slot 0 (opposing non-Scratch unit): got %v, want %v", got, w)
 	}
-	if got, w := Refs(asked[1]), Ids(s0a, s0b); !reflect.DeepEqual(got, w) {
+	if got, w := SortedCopy(Refs(asked[1])), SortedCopy(Ids(s0a, s0b)); !reflect.DeepEqual(got, w) {
 		t.Errorf("the second question is slot 1 (allied structure): got %v, want %v", got, w)
 	}
 	hit0 := s.G.Asset(asked[0].Options[1].Ref)
@@ -331,7 +332,7 @@ func TestFR_TGT_003_TargetGoneAtResolutionTakesNoDamageButOtherStepsRun(t *testi
 	if n := len(s.Asked(0)); n != 1 {
 		t.Errorf("only the order question is asked, both targets being forced: %d questions", n)
 	}
-	if s.Alive(victim) || !InZone(s.G.Players[1].Discard, inst) {
+	if s.Alive(victim) || !slices.Contains(s.G.Players[1].Discard, inst) {
 		t.Fatalf("the first trigger to resolve kills the 1-health unit at its sweep")
 	}
 	if got := len(p0.Hand) - hand; got != 2 {
@@ -413,7 +414,7 @@ func TestFR_TGT_001_ScratchFilterTargetsOnlyScratchCompanies(t *testing.T) {
 	if len(asked) != 1 {
 		t.Fatalf("two Scratch Companies are legal, so the controller is asked once: asked %d times (FR-TGT-001)", len(asked))
 	}
-	if got, w := Refs(asked[0]), Ids(b.C0, b.C1); !reflect.DeepEqual(got, w) {
+	if got, w := SortedCopy(Refs(asked[0])), SortedCopy(Ids(b.C0, b.C1)); !reflect.DeepEqual(got, w) {
 		t.Errorf("options are exactly both players' Scratch Companies (FR-TGT-001): got %v, want %v", got, w)
 	}
 	if s.Alive(b.C0) {

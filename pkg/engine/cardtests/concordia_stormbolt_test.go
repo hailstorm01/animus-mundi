@@ -3,6 +3,7 @@ package cardtests
 import (
 	. "animus-mundi/pkg/engine"
 	. "animus-mundi/pkg/engine/enginetest"
+	"slices"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -279,7 +280,7 @@ func TestCard_StormboltRay_ReturnsToOwnersHand(t *testing.T) {
 	b := s.TargetBoard()
 	s.Script(0)
 	s.Do(Activate(r, 0))
-	if s.Alive(r) || InAssets(s.G.Theater, r) {
+	if s.Alive(r) || slices.Contains(s.G.Theater, r) {
 		t.Errorf("the Ray leaves the battlefield (FR-ZON-004)")
 	}
 	p := s.G.Players[0]

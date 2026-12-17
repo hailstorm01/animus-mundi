@@ -28,7 +28,7 @@ func TestCard_InfestedApostle_KillHappensOnResolutionAfterTargetLocked(t *testin
 	if got := KindsOf(asks); !slices.Equal(got, want) {
 		t.Fatalf("'you may' and the opposing target are asked on placement, the kill pick as the trigger resolves: got %v, want %v (SVY-R9, SVY-R3, SVY-R14)", got, want)
 	}
-	if got := Refs(asks[1]); !slices.Equal(got, Ids(v1, v2)) {
+	if got := SortedCopy(Refs(asks[1])); !slices.Equal(got, SortedCopy(Ids(v1, v2))) {
 		t.Errorf("the chosen target is an opposing unit, so only the opposing units are options: %v, want %v (SVY-R3)", got, Ids(v1, v2))
 	}
 	if pk := asks[2]; !slices.Contains(Refs(pk), ally.ID) || len(pk.Options) != 2 {
@@ -37,7 +37,7 @@ func TestCard_InfestedApostle_KillHappensOnResolutionAfterTargetLocked(t *testin
 	if s.Alive(ally) {
 		t.Errorf("the picked allied unit is killed (SVY-R14)")
 	}
-	if !InDiscard(s.G.Players[0], ally.Inst) {
+	if !InDiscardPile(s.G.Players[0], ally.Inst) {
 		t.Errorf("the killed allied unit goes to its owner's discard pile")
 	}
 	s.WantDamage(v2, 2)
@@ -67,7 +67,7 @@ func TestCard_InfestedApostle_MayKillItself(t *testing.T) {
 	if got := len(s.Asked(0)); got != 2 {
 		t.Fatalf("'you may' and the kill pick are asked, the lone opposing unit is chosen automatically: %d decisions (SVY-R14, FR-MOD-001)", got)
 	}
-	if !InDiscard(s.G.Players[0], inst) {
+	if !InDiscardPile(s.G.Players[0], inst) {
 		t.Errorf("the Apostle picked itself and is killed: it may select itself (SVY-R14)")
 	}
 	if !s.Alive(ally) {
@@ -98,7 +98,7 @@ func TestCard_InfestedApostle_TimeoutAtKillPickDealsNoDamage(t *testing.T) {
 	if got := KindsOf(s.Asked(0)); !slices.Equal(got, []DecisionKind{DecideOptional, DecidePick}) {
 		t.Fatalf("'you may' then the kill pick are asked: got %v (SVY-R14)", got)
 	}
-	if !s.Alive(ally) || InDiscard(s.G.Players[0], inst) || len(s.G.Players[0].Discard) != 0 {
+	if !s.Alive(ally) || InDiscardPile(s.G.Players[0], inst) || len(s.G.Players[0].Discard) != 0 {
 		t.Errorf("a timeout at the kill pick selects none, so nothing is killed (SVY-R14, SVY-R16)")
 	}
 	s.WantDamage(v, 0)
@@ -156,7 +156,7 @@ func TestCard_InfestedApostle_DecliningAsksNothingMoreAndDoesNothing(t *testing.
 	if got := KindsOf(s.Asked(0)); !slices.Equal(got, []DecisionKind{DecideOptional}) {
 		t.Errorf("a declined 'you may' asks no target and no pick: got %v (SVY-R9)", got)
 	}
-	if !s.Alive(ally) || len(s.G.Players[0].Discard) != 0 || InDiscard(s.G.Players[0], inst) {
+	if !s.Alive(ally) || len(s.G.Players[0].Discard) != 0 || InDiscardPile(s.G.Players[0], inst) {
 		t.Errorf("declining kills nothing (SVY-R9)")
 	}
 	s.WantDamage(v1, 0)

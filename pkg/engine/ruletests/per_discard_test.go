@@ -157,7 +157,7 @@ func TestFR_MNV_001_PerDiscardSlotNeverBlocksEnact(t *testing.T) {
 		}
 	}
 	p := s.G.Players[0]
-	if !InDiscard(p, o[0]) || !InDiscard(p, o[1]) {
+	if !InDiscardPile(p, o[0]) || !InDiscardPile(p, o[1]) {
 		t.Errorf("both picked cards end in the discard pile (FR-TRN-003a)")
 	}
 	if got := TotalDamage(s.G); got != 0 {

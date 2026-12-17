@@ -23,12 +23,12 @@ func TestFR_TGT_001_PilePickOffersMatchingCardsInYourDiscardPile(t *testing.T) {
 	s.Put(0, ZoneMainTheater, Unit("On Field", 1, 1, ability.Keywords{}))
 	s.PpScript(Answer{Picks: []int{0}})
 	s.IydDeploy(IydTrigger(false, nil, PpPick(ability.OpReturnToHand, PpAllyUnitCards, 0)))
-	asks := PpPicks(s)
+	asks := AskedKind(s, 0, DecidePick)
 	if len(asks) != 1 {
 		t.Fatalf("one pick question, got %d", len(asks))
 	}
-	want := PpInstIDs(mine[0], mine[2])
-	if got := PpRefs(asks[0]); !slices.Equal(got, want) {
+	want := InstIDs(mine[0], mine[2])
+	if got := Refs(asks[0]); !slices.Equal(got, want) {
 		t.Errorf("options are exactly the unit cards in your discard pile, bottom first: got %v, want %v (FR-TGT-001 Zone)", got, want)
 	}
 	if asks[0].Kind != DecidePick || asks[0].Player != 0 {
@@ -48,12 +48,12 @@ func TestFR_TGT_001_PilePickIsMadeOnResolutionFromWhatMatchesThen(t *testing.T) 
 	if s.Alive(ally) {
 		t.Fatalf("the kill step destroyed the chosen ally")
 	}
-	asks := PpPicks(s)
+	asks := AskedKind(s, 0, DecidePick)
 	if len(asks) != 1 {
 		t.Fatalf("two cards match when the pick resolves, so one question: got %d", len(asks))
 	}
-	want := PpInstIDs(old[0], ally.Inst)
-	if got := PpRefs(asks[0]); !slices.Equal(got, want) {
+	want := InstIDs(old[0], ally.Inst)
+	if got := Refs(asks[0]); !slices.Equal(got, want) {
 		t.Errorf("a unit card that reached the pile earlier in the same resolution is offered: got %v, want %v (SVY-R3)", got, want)
 	}
 }
@@ -170,7 +170,7 @@ func TestFR_TRG_005_IfYouDoSkipsYWhenThePilePickPicksNothing(t *testing.T) {
 	cards := s.InDiscard(0, Unit("A", 1, 1, ability.Keywords{}))
 	s.PpScript(Answer{Timeout: true})
 	s.IydDeploy(IydTrigger(true, PpOppHQ, PpPick(ability.OpPutOnDeck, PpAllyUnitCards, 1), IydIfDone(DmgTo(3, 0))))
-	if n := len(PpPicks(s)); n != 1 {
+	if n := len(AskedKind(s, 0, DecidePick)); n != 1 {
 		t.Fatalf("an 'up to' pick is asked even with one option: %d", n)
 	}
 	if !InDiscardPile(s.G.Players[0], cards[0]) {

@@ -30,7 +30,7 @@ func TestFR_TGT_001_PileTargetOffersMatchingCardsInYourDiscardPile(t *testing.T)
 	if d.Kind != DecideTarget || d.Player != 0 {
 		t.Errorf("the controller is asked a DecideTarget: %+v", d)
 	}
-	if got, want := PpRefs(d), PpInstIDs(mine[0], mine[2]); !slices.Equal(got, want) {
+	if got, want := Refs(d), InstIDs(mine[0], mine[2]); !slices.Equal(got, want) {
 		t.Errorf("options are exactly the unit cards in your discard pile, bottom first: got %v, want %v (FR-TGT-001 zone criterion)", got, want)
 	}
 	var labels []string

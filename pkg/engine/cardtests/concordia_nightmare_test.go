@@ -3,6 +3,7 @@ package cardtests
 import (
 	. "animus-mundi/pkg/engine"
 	. "animus-mundi/pkg/engine/enginetest"
+	"slices"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -28,7 +29,7 @@ func ecnEvents(s *Scene, kind string, id int) []Event {
 func ecnStays(t *testing.T, s *Scene, c *Card, why string) {
 	t.Helper()
 	nm := AssetOf(s.G, c)
-	if nm == nil || nm.Zone != ZoneReserves || !InAssets(s.G.Players[0].Reserves, nm) || InAssets(s.G.Theater, nm) {
+	if nm == nil || nm.Zone != ZoneReserves || !slices.Contains(s.G.Players[0].Reserves, nm) || slices.Contains(s.G.Theater, nm) {
 		t.Errorf("the Nightmare stays in player 0's Reserves: %s (SVY-R14)", why)
 	}
 }
@@ -41,7 +42,7 @@ func TestCard_EchoingNightmare_EntersReservesAsSixTwo(t *testing.T) {
 	c := s.Card("Echoing Nightmare")
 	DeployPaid(s, 0, c, ZoneReserves, 5, 0)
 	a := AssetOf(s.G, c)
-	if a == nil || a.Zone != ZoneReserves || !InAssets(s.G.Players[0].Reserves, a) {
+	if a == nil || a.Zone != ZoneReserves || !slices.Contains(s.G.Players[0].Reserves, a) {
 		t.Fatalf("the Nightmare is in player 0's Reserves after deploying (FR-TRN-003)")
 	}
 	if p := a.Printed(); p.Power != 6 || p.Health != 2 || p.Type != TypeUnit {
@@ -86,14 +87,14 @@ func TestCard_EchoingNightmare_ReturnsTheUnitAndMoves(t *testing.T) {
 	s.Script(0)
 	c := s.Card("Echoing Nightmare")
 	DeployPaid(s, 0, c, ZoneReserves, 5, 0)
-	if s.Alive(foe) || InAssets(s.G.Theater, foe) {
+	if s.Alive(foe) || slices.Contains(s.G.Theater, foe) {
 		t.Errorf("the returned unit is off the battlefield (FR-ZON-002)")
 	}
 	if !InHand(s.G.Players[1], inst) || InDiscardPile(s.G.Players[1], inst) {
 		t.Errorf("the unit's card is in player 1's hand, not a discard pile (FR-ZON-002)")
 	}
 	nm := AssetOf(s.G, c)
-	if nm == nil || nm.Zone != ZoneMainTheater || !InAssets(s.G.Theater, nm) || InAssets(s.G.Players[0].Reserves, nm) {
+	if nm == nil || nm.Zone != ZoneMainTheater || !slices.Contains(s.G.Theater, nm) || slices.Contains(s.G.Players[0].Reserves, nm) {
 		t.Fatalf("the Nightmare is in the Main Theater after the unit is returned (SVY-R14)")
 	}
 	if nm.Controller != 0 {
@@ -244,7 +245,7 @@ func TestCard_EchoingNightmare_TargetLeftTheMainTheaterNoMove(t *testing.T) {
 	if foe.Zone != ZoneReserves {
 		t.Fatalf("setup: the chosen unit should have moved to Reserves before resolution")
 	}
-	if !s.Alive(foe) || !InAssets(s.G.Players[1].Reserves, foe) || InHand(s.G.Players[1], foe.Inst) {
+	if !s.Alive(foe) || !slices.Contains(s.G.Players[1].Reserves, foe) || InHand(s.G.Players[1], foe.Inst) {
 		t.Errorf("the unit is no longer in the Main Theater, so it is illegal at the second check and stays in player 1's Reserves (FR-TGT-003)")
 	}
 	ecnStays(t, s, c, "the return did nothing (SVY-R14)")

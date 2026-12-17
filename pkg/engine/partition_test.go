@@ -25,15 +25,6 @@ func ptE() Decision {
 	}
 }
 
-func ptRecord(s *Scene) *DecisionRecord {
-	for _, e := range EventsOfKind(s.G.Log, "decision") {
-		if e.Decision != nil && e.Decision.Kind == DecideLook.String() {
-			return e.Decision
-		}
-	}
-	return nil
-}
-
 func TestFR_MOD_001_PartitionTimeoutFillsPartsInPrintedOrder(t *testing.T) {
 	// Covers: SVY-R41, SVY-R42, SVY-R43
 	t.Run("TopCardFirst", func(t *testing.T) {
@@ -59,7 +50,7 @@ func TestFR_MOD_001_PartitionTimeoutFillsPartsInPrintedOrder(t *testing.T) {
 		if want := []int{0, 5, 7}; !slices.Equal(got, want) {
 			t.Errorf("an invalid answer gets the timeout's answer: got %v, want %v", got, want)
 		}
-		if rec := ptRecord(s); rec == nil || rec.How != "invalid" {
+		if rec := LtLookEvent(s); rec == nil || rec.How != "invalid" {
 			t.Errorf("the decision is recorded with How invalid: %v", rec)
 		}
 	})

@@ -3,6 +3,7 @@ package ruletests
 import (
 	. "animus-mundi/pkg/engine"
 	. "animus-mundi/pkg/engine/enginetest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -40,7 +41,7 @@ func TestFR_ZON_004_EntersDiscardFiresFromHandDiscard(t *testing.T) {
 	s.ByKind(1, YesAndTimeouts)
 	inst := s.EnactWith([]*Card{EdMonk("Monk")}, DiscardN(1))[0]
 	p := s.G.Players[0]
-	if !InZone(p.Discard, inst) {
+	if !slices.Contains(p.Discard, inst) {
 		t.Fatalf("the discarded card is in its owner's discard pile (FR-ZON-004)")
 	}
 	if got := PileLogPlaces(s, "Monk"); got != 1 {
@@ -62,7 +63,7 @@ func TestFR_ZON_004_EntersDiscardFiresOnDestruction(t *testing.T) {
 	before := len(s.G.Players[1].Hand)
 	inst := KillOnP1(s, EdMonk("Monk"))
 	p1 := s.G.Players[1]
-	if !InZone(p1.Discard, inst) {
+	if !slices.Contains(p1.Discard, inst) {
 		t.Fatalf("the destroyed unit is in its owner's discard pile (FR-ZON-002)")
 	}
 	if got := PileLogPlaces(s, "Monk"); got != 1 {
@@ -79,7 +80,7 @@ func TestFR_ZON_004_EntersDiscardFiresOnDestruction(t *testing.T) {
 	a := s.Put(0, ZoneMainTheater, EdMonk("Monk"))
 	s.EnactAlliedStep(KillTarget())
 	p0 := s.G.Players[0]
-	if s.Alive(a) || !InZone(p0.Discard, a.Inst) {
+	if s.Alive(a) || !slices.Contains(p0.Discard, a.Inst) {
 		t.Fatalf("the killed unit is in its owner's discard pile (FR-ZON-002)")
 	}
 	if got := PileLogPlaces(s, "Monk"); got != 1 {
@@ -129,7 +130,7 @@ func TestFR_ZON_005_EntersDiscardFiresForADestroyedScratchCompany(t *testing.T) 
 		t.Fatalf("precondition: the Scratch Company is destroyed by the attack")
 	}
 	p1 := s.G.Players[1]
-	if !InZone(p1.Discard, down.Inst) {
+	if !slices.Contains(p1.Discard, down.Inst) {
 		t.Fatalf("the destroyed Scratch Company's card is in its owner's discard pile (FR-ZON-005)")
 	}
 	if got := PileLogPlaces(s, "Hidden Monk"); got != 1 {
@@ -151,7 +152,7 @@ func TestFR_ZON_004_EntersDiscardFiresWhenAManeuverResolves(t *testing.T) {
 	mi := s.Give(0, mc)
 	s.Do(EnactAction(mi))
 	p := s.G.Players[0]
-	if len(s.G.Stack) != 0 || !InZone(p.Discard, mi) {
+	if len(s.G.Stack) != 0 || !slices.Contains(p.Discard, mi) {
 		t.Fatalf("the resolved Maneuver is in its owner's discard pile and the stack is empty (FR-MNV-001)")
 	}
 	if len(p.Hand) != 2 {
@@ -171,7 +172,7 @@ func TestFR_ZON_003_EntersDiscardIsTheOwnersTrigger(t *testing.T) {
 	if s.Alive(stolen) {
 		t.Fatalf("precondition: the controlled unit is killed")
 	}
-	if !InZone(s.G.Players[1].Discard, stolen.Inst) || InZone(s.G.Players[0].Discard, stolen.Inst) {
+	if !slices.Contains(s.G.Players[1].Discard, stolen.Inst) || slices.Contains(s.G.Players[0].Discard, stolen.Inst) {
 		t.Fatalf("a destroyed asset goes to its owner's discard pile, player 1's (FR-ZON-002)")
 	}
 	if got := len(s.G.Players[1].Hand) - before; got != 1 {
@@ -221,7 +222,7 @@ func TestFR_ZON_004_EntersDiscardFiresOnlyIntoTheDiscardPile(t *testing.T) {
 	bf := Mortal("Field Monk", 1, 1, ability.Trigger{Hook: ability.HookEntersDiscard,
 		Effect: ability.Effect{Steps: []ability.Step{DrawN(1)}}})
 	inst := KillOnP1(s, bf)
-	if !InZone(s.G.Players[1].Discard, inst) {
+	if !slices.Contains(s.G.Players[1].Discard, inst) {
 		t.Fatalf("precondition: the unit is in its owner's discard pile")
 	}
 	if PileLogPlaces(s, "Field Monk") != 0 || len(s.G.Players[1].Hand) != before {

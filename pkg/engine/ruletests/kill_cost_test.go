@@ -34,7 +34,7 @@ func TestFR_TRN_003a_KillCostPaidOnDeclaration(t *testing.T) {
 	deck := len(p.Deck)
 	s.ScriptRefs(0, nil, u2)
 	s.Do(EnactAction(inst))
-	if s.Alive(u2) || !InDiscard(p, u2.Inst) {
+	if s.Alive(u2) || !InDiscardPile(p, u2.Inst) {
 		t.Errorf("the allied unit the controller chose is killed as the cost, into its owner's discard pile (FR-TRN-003a)")
 	}
 	if !s.Alive(u1) {
@@ -130,7 +130,7 @@ func TestFR_TRN_003a_ReplacedKillCostStaysPaid(t *testing.T) {
 	deck := len(p.Deck)
 	s.ScriptRefs(0, nil, sc)
 	s.Do(EnactAction(inst))
-	if s.Alive(sc) || !InHand(p, sc.Inst) || InDiscard(p, sc.Inst) {
+	if s.Alive(sc) || !InHand(p, sc.Inst) || InDiscardPile(p, sc.Inst) {
 		t.Errorf("the Scratch Company killed to pay the cost is returned to its owner's hand instead (FR-REP-001)")
 	}
 	s.WantDamage(si, 1)
@@ -178,7 +178,7 @@ func TestFR_TRN_003a_CostPaidAfterTargetsAreChosen(t *testing.T) {
 		if len(asks) != 2 || asks[0].Kind != DecideTarget || asks[1].Kind != DecidePick {
 			t.Fatalf("the target decision is asked before the cost's: got %d decisions %v (SVY-R2)", len(asks), KindsOf(asks))
 		}
-		got, want := PpRefs(asks[0]), PpInstIDs(piled[0], piled[1])
+		got, want := Refs(asks[0]), InstIDs(piled[0], piled[1])
 		if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
 			t.Errorf("the target options are the unit cards already in the pile, not the unit the cost then kills: got %v, want %v (SVY-R2)", got, want)
 		}
@@ -186,7 +186,7 @@ func TestFR_TRN_003a_CostPaidAfterTargetsAreChosen(t *testing.T) {
 		if !InHand(p, piled[0]) {
 			t.Errorf("the chosen card C is returned to hand (SVY-R2)")
 		}
-		if s.Alive(u2) || !s.Alive(u1) || !InDiscard(p, u2.Inst) {
+		if s.Alive(u2) || !s.Alive(u1) || !InDiscardPile(p, u2.Inst) {
 			t.Errorf("the cost killed the chosen unit and only it (FR-TRN-003a)")
 		}
 	})
@@ -218,7 +218,7 @@ func TestFR_MOD_001_KillCostSingleOptionNotAsked(t *testing.T) {
 	if n := len(s.Asked(0)); n != 0 {
 		t.Errorf("a single legal option is taken without a decision, got %d decisions (FR-MOD-001 sec. 1)", n)
 	}
-	if s.Alive(u) || !InDiscard(s.G.Players[0], u.Inst) {
+	if s.Alive(u) || !InDiscardPile(s.G.Players[0], u.Inst) {
 		t.Errorf("the only allied unit is killed as the cost (FR-TRN-003a)")
 	}
 	if LastDiscard(s.G.Players[0]) != inst {

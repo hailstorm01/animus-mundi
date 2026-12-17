@@ -43,7 +43,7 @@ func TestFR_MOD_001_IfDiscardedRunsWhenTheDiscardedCardMatches(t *testing.T) {
 	s, insts, man, target := ifdScene(t, []*Card{IfdUnit("U"), LtOther("M")}, ifdLook, ifdGate(ifdManeuverGate))
 	s.Script(0, Answer{Picks: []int{0, 3}})
 	s.Do(EnactAction(man))
-	if !LpInHand(s, insts[0]) || !LpInDiscard(s, insts[1]) {
+	if !InHand(s.G.Players[0], insts[0]) || !InDiscardPile(s.G.Players[0], insts[1]) {
 		t.Errorf("U is in hand and the Maneuver card M in the discard pile (FR-MOD-001 4)")
 	}
 	s.WantDamage(target, 2)
@@ -55,7 +55,7 @@ func TestFR_MOD_001_IfDiscardedSkipsWhenTheDiscardedCardDoesNotMatch(t *testing.
 		s, insts, man, target := ifdScene(t, []*Card{IfdUnit("U"), LtOther("M")}, ifdLook, ifdGate(ifdManeuverGate))
 		s.Script(0, Answer{Picks: []int{1, 2}})
 		s.Do(EnactAction(man))
-		if !LpInDiscard(s, insts[0]) || !LpInHand(s, insts[1]) {
+		if !InDiscardPile(s.G.Players[0], insts[0]) || !InHand(s.G.Players[0], insts[1]) {
 			t.Errorf("U is in the discard pile and M in hand (FR-MOD-001 4)")
 		}
 		s.WantDamage(target, 0)
@@ -64,7 +64,7 @@ func TestFR_MOD_001_IfDiscardedSkipsWhenTheDiscardedCardDoesNotMatch(t *testing.
 		s, insts, man, target := ifdScene(t, []*Card{IfdUnit("U"), LtOther("M")}, ifdLook, ifdGate(ability.Filter{Kinds: ability.KindUnit}))
 		s.Script(0, Answer{Picks: []int{1, 2}})
 		s.Do(EnactAction(man))
-		if !LpInDiscard(s, insts[0]) || !LpInHand(s, insts[1]) {
+		if !InDiscardPile(s.G.Players[0], insts[0]) || !InHand(s.G.Players[0], insts[1]) {
 			t.Errorf("U is in the discard pile and M in hand (FR-MOD-001 4)")
 		}
 		s.WantDamage(target, 2)
@@ -77,7 +77,7 @@ func TestFR_MOD_001_IfDiscardedTimeoutFollowsThePrintedOrder(t *testing.T) {
 		s, insts, man, target := ifdScene(t, []*Card{LtOther("M"), IfdUnit("U")}, ifdLook, ifdGate(ifdManeuverGate))
 		s.Script(0, Answer{Timeout: true})
 		s.Do(EnactAction(man))
-		if !LpInHand(s, insts[0]) || !LpInDiscard(s, insts[1]) {
+		if !InHand(s.G.Players[0], insts[0]) || !InDiscardPile(s.G.Players[0], insts[1]) {
 			t.Errorf("a timeout puts the top card M into hand and U into the discard pile (SVY-R41, FR-MOD-001 6)")
 		}
 		s.WantDamage(target, 0)
@@ -86,7 +86,7 @@ func TestFR_MOD_001_IfDiscardedTimeoutFollowsThePrintedOrder(t *testing.T) {
 		s, insts, man, target := ifdScene(t, []*Card{IfdUnit("U"), LtOther("M")}, ifdLook, ifdGate(ifdManeuverGate))
 		s.Script(0, Answer{Timeout: true})
 		s.Do(EnactAction(man))
-		if !LpInHand(s, insts[0]) || !LpInDiscard(s, insts[1]) {
+		if !InHand(s.G.Players[0], insts[0]) || !InDiscardPile(s.G.Players[0], insts[1]) {
 			t.Errorf("a timeout puts the top card U into hand and M into the discard pile (SVY-R41, FR-MOD-001 6)")
 		}
 		s.WantDamage(target, 2)
@@ -100,7 +100,7 @@ func TestFR_MOD_001_IfDiscardedSkipsWhenNothingIsDiscarded(t *testing.T) {
 		s.Script(0, Answer{Picks: []int{0}})
 		s.Do(EnactAction(man))
 		LpParts(t, s, []Part{{Label: "Into your hand", Min: 1, Max: 1}, {Label: "Into your discard pile", Min: 0, Max: 0}})
-		if !LpInHand(s, insts[0]) {
+		if !InHand(s.G.Players[0], insts[0]) {
 			t.Errorf("M is put into hand, the first destination (SVY-R60)")
 		}
 		if d := s.G.Players[0].Discard; len(d) != 1 || d[0] != man {
@@ -112,7 +112,7 @@ func TestFR_MOD_001_IfDiscardedSkipsWhenNothingIsDiscarded(t *testing.T) {
 		s, _, man, target := ifdScene(t, nil, ifdLook, ifdGate(ifdManeuverGate))
 		s.Script(0)
 		s.Do(EnactAction(man))
-		if n := len(LtLooks(s)); n != 0 {
+		if n := len(AskedKind(s, 0, DecideLook)); n != 0 {
 			t.Errorf("an empty deck is asked no DecideLook, got %d (FR-MOD-001)", n)
 		}
 		s.WantDamage(target, 0)
@@ -150,7 +150,7 @@ func TestFR_TGT_001_IfDiscardedTargetIsChosenOnPlacement(t *testing.T) {
 	if ti < 0 || li < 0 || ti > li {
 		t.Errorf("the target is asked before the look (positions target %d, look %d): it is chosen on placement (FR-TGT-001)", ti, li)
 	}
-	if !LpInHand(s, insts[0]) || !LpInDiscard(s, insts[1]) {
+	if !InHand(s.G.Players[0], insts[0]) || !InDiscardPile(s.G.Players[0], insts[1]) {
 		t.Errorf("U is in hand and M in the discard pile (FR-MOD-001 4)")
 	}
 	s.WantDamage(b, 2)
@@ -166,10 +166,10 @@ func TestFR_TGT_003_IfDiscardedTargetGoneTheLookStillResolves(t *testing.T) {
 	if s.Alive(target) {
 		t.Fatalf("setup: the target should have left the battlefield at the Maneuver's placement")
 	}
-	if n := len(LtLooks(s)); n != 1 {
+	if n := len(AskedKind(s, 0, DecideLook)); n != 1 {
 		t.Errorf("the look is not a targeted clause, so it is still asked once, got %d (FR-TGT-003)", n)
 	}
-	if !LpInHand(s, insts[0]) || !LpInDiscard(s, insts[1]) {
+	if !InHand(s.G.Players[0], insts[0]) || !InDiscardPile(s.G.Players[0], insts[1]) {
 		t.Errorf("the look is carried out: U in hand, M in the discard pile (FR-TGT-003)")
 	}
 	if n := len(EffectEvents(s.G, 0, EventDamage)); n != 0 {
@@ -185,7 +185,7 @@ func TestFR_MOD_001_IfDiscardedReadsOnlyTheLookJustBeforeIt(t *testing.T) {
 	// First look: M into the discard pile (1), U into hand (2). Second: U2 into hand (0), U3 into the discard pile (3).
 	s.Script(0, Answer{Picks: []int{1, 2}}, Answer{Picks: []int{0, 3}})
 	s.Do(EnactAction(man))
-	if !LpInDiscard(s, insts[0]) || !LpInHand(s, insts[1]) || !LpInHand(s, insts[2]) || !LpInDiscard(s, insts[3]) {
+	if !InDiscardPile(s.G.Players[0], insts[0]) || !InHand(s.G.Players[0], insts[1]) || !InHand(s.G.Players[0], insts[2]) || !InDiscardPile(s.G.Players[0], insts[3]) {
 		t.Errorf("M and U3 are in the discard pile, U and U2 in hand (FR-MOD-001 4)")
 	}
 	s.WantDamage(target, 0)

@@ -3,6 +3,7 @@ package cardtests
 import (
 	. "animus-mundi/pkg/engine"
 	. "animus-mundi/pkg/engine/enginetest"
+	"slices"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -43,7 +44,7 @@ func TestCard_DreadManifestation_DeploysToTheMainTheaterAsSevenEight(t *testing.
 	c := s.Card(dreadName)
 	DeployPaid(s, 0, c, ZoneMainTheater, 7, 0)
 	a := AssetOf(s.G, c)
-	if a == nil || a.Zone != ZoneMainTheater || a.Controller != 0 || !InAssets(s.G.Theater, a) {
+	if a == nil || a.Zone != ZoneMainTheater || a.Controller != 0 || !slices.Contains(s.G.Theater, a) {
 		t.Fatalf("the Manifestation is in the Main Theater after deploying (FR-TRN-003)")
 	}
 	if p := a.Printed(); p.Power != 7 || p.Health != 8 || p.Type != TypeUnit {
@@ -137,7 +138,7 @@ func TestCard_DreadManifestation_KillMovesAChosenOpposingUnitToItsControllersRes
 		t.Fatalf("player 0 is asked the optional, then the target (SVY-R9): got %v", KindsOf(asked))
 	}
 	WantOptions(t, asked[1], "chosen unit in the Main Theater: the Manifestation and both Main Theater units, not the Reserves unit or the destroyed defender", k.dread, k.ally, k.foe)
-	if k.foe.Zone != ZoneReserves || !InAssets(s.G.Players[1].Reserves, k.foe) || InAssets(s.G.Players[0].Reserves, k.foe) {
+	if k.foe.Zone != ZoneReserves || !slices.Contains(s.G.Players[1].Reserves, k.foe) || slices.Contains(s.G.Players[0].Reserves, k.foe) {
 		t.Errorf("the chosen unit is in its controller's (player 1's) Reserves (FR-ZON-002, SVY-R65)")
 	}
 	if got := s.G.Power(k.foe); got != 4 {
@@ -157,7 +158,7 @@ func TestCard_DreadManifestation_MayMoveItselfToReserves(t *testing.T) {
 	s := k.s
 	s.ScriptPlan(0, nil, []Answer{Yes}, Pick(k.dread))
 	s.Do(s.Attack(k.dread, k.defender))
-	if k.dread.Zone != ZoneReserves || !InAssets(s.G.Players[0].Reserves, k.dread) || InAssets(s.G.Theater, k.dread) {
+	if k.dread.Zone != ZoneReserves || !slices.Contains(s.G.Players[0].Reserves, k.dread) || slices.Contains(s.G.Theater, k.dread) {
 		t.Fatalf("the Manifestation moved itself to player 0's Reserves (FR-ZON-002)")
 	}
 	if !k.dread.Exhausted {
@@ -229,10 +230,10 @@ func TestCard_DreadManifestation_KilledInATradeStillMovesItsChosenUnit(t *testin
 			t.Fatalf("own=%v: player 0, the last-known controller, is asked the optional and the target, got %d decisions (SVY-R56)", own, len(asked))
 		}
 		WantOptions(t, asked[1], "the target options are exactly the two survivors", ally, foe)
-		if own && (ally.Zone != ZoneReserves || !InAssets(s.G.Players[0].Reserves, ally)) {
+		if own && (ally.Zone != ZoneReserves || !slices.Contains(s.G.Players[0].Reserves, ally)) {
 			t.Errorf("the chosen allied unit is in player 0's Reserves (SVY-R56)")
 		}
-		if !own && (foe.Zone != ZoneReserves || !InAssets(s.G.Players[1].Reserves, foe)) {
+		if !own && (foe.Zone != ZoneReserves || !slices.Contains(s.G.Players[1].Reserves, foe)) {
 			t.Errorf("the chosen opposing unit is in player 1's Reserves (SVY-R56)")
 		}
 		if got := s.G.Power(foe); got != 3 {

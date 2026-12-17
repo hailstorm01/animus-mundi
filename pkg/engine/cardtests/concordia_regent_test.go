@@ -5,6 +5,7 @@ import (
 	"animus-mundi/pkg/engine/ability"
 	. "animus-mundi/pkg/engine/enginetest"
 	"reflect"
+	"slices"
 	"testing"
 )
 
@@ -50,7 +51,7 @@ func TestCard_IcewindRegent_ReturnsChosenOpposingUnit(t *testing.T) {
 	ally := s.Put(0, ZoneMainTheater, Unit("Ally", 2, 5, ability.Keywords{}))
 	regentChoose(s, foe)
 	s.Do(Activate(r, 0))
-	if s.Alive(foe) || InAssets(s.G.Theater, foe) {
+	if s.Alive(foe) || slices.Contains(s.G.Theater, foe) {
 		t.Errorf("the chosen unit leaves the battlefield (FR-ZON-004)")
 	}
 	p1 := s.G.Players[1]
@@ -88,7 +89,7 @@ func TestCard_IcewindRegent_AnyUnitInAnyZoneOffered(t *testing.T) {
 		t.Fatalf("one target question is asked, got %d decisions (FR-TGT-001)", len(asks))
 	}
 	want := SortedCopy([]int{r.ID, allyMain.ID, allyRes.ID, foeMain.ID, foeRes.ID, scratch.ID})
-	if got := Refs(asks[0]); !reflect.DeepEqual(got, want) {
+	if got := SortedCopy(Refs(asks[0])); !reflect.DeepEqual(got, want) {
 		t.Errorf("options are every unit on the battlefield (the Regent and a Scratch Company included; no structure or Headquarters): got %v, want %v (FR-TGT-001)", got, want)
 	}
 }
@@ -158,7 +159,7 @@ func TestCard_IcewindRegent_WardedOpposingUnitNotOffered(t *testing.T) {
 	if len(asks) != 1 || asks[0].Kind != DecideTarget {
 		t.Fatalf("one target question is asked, got %d decisions (FR-TGT-001)", len(asks))
 	}
-	got := Refs(asks[0])
+	got := SortedCopy(Refs(asks[0]))
 	for _, id := range got {
 		if id == foeWard.ID {
 			t.Errorf("an opposing unit with Ward is not an option, got %v (FR-KWD-002h)", got)

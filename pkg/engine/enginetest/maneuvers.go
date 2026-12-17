@@ -85,16 +85,6 @@ func DcDeployToReserves(inst *engine.Instance) engine.Action {
 	return engine.Action{Kind: engine.ActDeploy, Player: 0, Card: inst.ID, Zone: engine.ZoneReserves}
 }
 
-// DcAssetOf returns the battlefield asset of inst, or nil.
-func DcAssetOf(g *engine.Game, inst *engine.Instance) *engine.Asset {
-	for _, a := range g.Assets() {
-		if a.Inst == inst {
-			return a
-		}
-	}
-	return nil
-}
-
 // ddPermission is the printed "deploy from your discard pile by killing an
 // allied unit" permission.
 func ddPermission() ability.Static {
@@ -216,14 +206,6 @@ func KillCountManeuverOf(f ability.Filter, e ability.Effect, counts ...int) *eng
 	c := Maneuver("Mass Sacrifice", 0, 0, e)
 	c.Ability.ExtraCosts = []ability.Cost{{Kind: ability.CostKill, Filter: f, Counts: counts}}
 	return c
-}
-
-func KcRefs(d engine.Decision) []int {
-	var r []int
-	for _, o := range d.Options {
-		r = append(r, o.Ref)
-	}
-	return r
 }
 
 // Maneuver is a Maneuver costing req Requisition and tac Tactics whose

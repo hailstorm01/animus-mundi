@@ -3,6 +3,7 @@ package cardtests
 import (
 	. "animus-mundi/pkg/engine"
 	. "animus-mundi/pkg/engine/enginetest"
+	"slices"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -37,7 +38,7 @@ func TestCard_PistonFistPrototype_DeploysToReservesAsOneNine(t *testing.T) {
 	c := s.Card(pistonName)
 	DeployPaid(s, 0, c, ZoneReserves, 3, 3)
 	a := AssetOf(s.G, c)
-	if a == nil || a.Zone != ZoneReserves || a.Controller != 0 || !InAssets(s.G.Players[0].Reserves, a) {
+	if a == nil || a.Zone != ZoneReserves || a.Controller != 0 || !slices.Contains(s.G.Players[0].Reserves, a) {
 		t.Fatalf("the Prototype is in player 0's Reserves after deploying (FR-TRN-003)")
 	}
 	if p := a.Printed(); p.Power != 1 || p.Health != 9 || p.Type != TypeUnit {
@@ -68,7 +69,7 @@ func TestCard_PistonFistPrototype_CannotAttackFromReserves(t *testing.T) {
 	a := s.Put(0, ZoneReserves, s.Card(pistonName))
 	enemyHQ := s.G.Players[1].HQ
 	s.Reject(s.Attack(a, enemyHQ))
-	if a.Zone != ZoneReserves || a.Exhausted || !InAssets(s.G.Players[0].Reserves, a) {
+	if a.Zone != ZoneReserves || a.Exhausted || !slices.Contains(s.G.Players[0].Reserves, a) {
 		t.Errorf("the Prototype stays Readied in Reserves after a rejected attack (FR-CBT-001)")
 	}
 	s.WantDamage(enemyHQ, 0)
@@ -83,7 +84,7 @@ func TestCard_PistonFistPrototype_AttacksAtTenThenMovesToReserves(t *testing.T) 
 	def := s.Put(1, ZoneMainTheater, Unit("Defender", 0, 20, ability.Keywords{}))
 	s.Do(s.Attack(a, def))
 	s.WantDamage(def, 10)
-	if !s.Alive(a) || a.Zone != ZoneReserves || !InAssets(s.G.Players[0].Reserves, a) || InAssets(s.G.Theater, a) {
+	if !s.Alive(a) || a.Zone != ZoneReserves || !slices.Contains(s.G.Players[0].Reserves, a) || slices.Contains(s.G.Theater, a) {
 		t.Fatalf("the Prototype is in player 0's Reserves after its Attack (FR-ZON-002)")
 	}
 	if !a.Exhausted {
@@ -118,7 +119,7 @@ func TestCard_PistonFistPrototype_MovesWhetherOrNotTheDefenderDies(t *testing.T)
 	if s.Alive(def) {
 		t.Fatalf("precondition: the defender is destroyed")
 	}
-	if a.Zone != ZoneReserves || !InAssets(s.G.Players[0].Reserves, a) {
+	if a.Zone != ZoneReserves || !slices.Contains(s.G.Players[0].Reserves, a) {
 		t.Errorf("the Prototype moves to player 0's Reserves after killing its defender (FR-CBT-002 Step 3)")
 	}
 
@@ -127,7 +128,7 @@ func TestCard_PistonFistPrototype_MovesWhetherOrNotTheDefenderDies(t *testing.T)
 	hq1 := s2.G.Players[1].HQ
 	s2.Do(s2.Attack(b, hq1))
 	s2.WantDamage(hq1, 10)
-	if b.Zone != ZoneReserves || !InAssets(s2.G.Players[0].Reserves, b) {
+	if b.Zone != ZoneReserves || !slices.Contains(s2.G.Players[0].Reserves, b) {
 		t.Errorf("the Prototype moves to player 0's Reserves after attacking a Headquarters (FR-CBT-002 Step 3)")
 	}
 }
@@ -147,7 +148,7 @@ func TestCard_PistonFistPrototype_DestroyedInItsAttackDoesNotMove(t *testing.T) 
 	if !InDiscardPile(s.G.Players[0], inst) {
 		t.Errorf("the destroyed Prototype's card is in player 0's discard pile")
 	}
-	if InAssets(s.G.Players[0].Reserves, a) || InAssets(s.G.Players[1].Reserves, a) || InAssets(s.G.Theater, a) {
+	if slices.Contains(s.G.Players[0].Reserves, a) || slices.Contains(s.G.Players[1].Reserves, a) || slices.Contains(s.G.Theater, a) {
 		t.Errorf("the destroyed Prototype is on no battlefield zone")
 	}
 	if n := len(pistonMoves(s, a)); n != 0 {
@@ -176,7 +177,7 @@ func TestCard_PistonFistPrototype_ControlledUnitGoesToItsControllersReserves(t *
 	hq0 := s.G.Players[0].HQ
 	s.Do(s.Attack(a, hq0))
 	s.WantDamage(hq0, 10)
-	if !InAssets(s.G.Players[1].Reserves, a) || InAssets(s.G.Players[0].Reserves, a) {
+	if !slices.Contains(s.G.Players[1].Reserves, a) || slices.Contains(s.G.Players[0].Reserves, a) {
 		t.Errorf("it goes to its controller's (player 1's) Reserves, not its owner's (SVY-R65)")
 	}
 	if a.Inst.Owner != 0 || a.Controller != 1 {

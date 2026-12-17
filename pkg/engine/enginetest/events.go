@@ -224,15 +224,6 @@ func FsSub(c *engine.Card, subs ...string) *engine.Card {
 	return c
 }
 
-func InAssets(list []*engine.Asset, a *engine.Asset) bool {
-	for _, x := range list {
-		if x == a {
-			return true
-		}
-	}
-	return false
-}
-
 func WantLocked(t *testing.T, it *engine.StackItem, zone engine.Zone, p engine.PlayerID, why string) {
 	t.Helper()
 	if it.Locked == nil {
@@ -271,15 +262,6 @@ func MhEventsNaming(s *Scene, from int, kind string, a *engine.Asset) int {
 
 func ReturnSelf() ability.Step {
 	return ability.Step{Op: ability.OpReturnToHand, Subject: ability.SubjectSelf}
-}
-
-func InZone(list []*engine.Instance, inst *engine.Instance) bool {
-	for _, x := range list {
-		if x == inst {
-			return true
-		}
-	}
-	return false
 }
 
 // KillOnP1 has a 5/9 hitter of player 0 kill the given card, played by

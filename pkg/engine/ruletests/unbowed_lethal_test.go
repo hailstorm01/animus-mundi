@@ -3,6 +3,7 @@ package ruletests
 import (
 	. "animus-mundi/pkg/engine"
 	. "animus-mundi/pkg/engine/enginetest"
+	"slices"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -17,7 +18,7 @@ import (
 
 // bowedMortal is a unit printing an Unbowed trigger and then a death trigger.
 func bowedMortal(name string, power, health int, u, k ability.Trigger) *Card {
-	return Bowed(name, power, health, ability.Keywords{}, u, k)
+	return Striker(name, power, health, ability.Keywords{}, u, k)
 }
 
 // Covers: FR-TRG-003, FR-TRG-004
@@ -59,7 +60,7 @@ func TestFR_TRG_003_LethalUnbowedOfTheNonActivePlayerResolvesBeforeTheActivePlay
 	s.G.Players[0].Deck = nil
 	s.G.Players[1].Deck = nil
 	att := s.Put(0, ZoneMainTheater, Mortal("Attacker", 1, 1, KilledTrigger(DrawN(1))))
-	def := s.Put(1, ZoneMainTheater, Bowed("Defender", 1, 1, ability.Keywords{}, Unbowed(nil, DrawN(1))))
+	def := s.Put(1, ZoneMainTheater, Striker("Defender", 1, 1, ability.Keywords{}, Unbowed(nil, DrawN(1))))
 	s.Do(s.Attack(att, def))
 	if s.Alive(att) || s.Alive(def) {
 		t.Fatalf("precondition: both units are destroyed (attacker alive=%v, defender alive=%v)", s.Alive(att), s.Alive(def))
@@ -74,7 +75,7 @@ func TestFR_TRG_003_ActivePlayersLethalUnbowedResolvesAfterTheNonActivePlayersDe
 	s := NewScene(t)
 	s.G.Players[0].Deck = nil
 	s.G.Players[1].Deck = nil
-	att := s.Put(0, ZoneMainTheater, Bowed("Attacker", 1, 1, ability.Keywords{}, Unbowed(nil, DrawN(1))))
+	att := s.Put(0, ZoneMainTheater, Striker("Attacker", 1, 1, ability.Keywords{}, Unbowed(nil, DrawN(1))))
 	def := s.Put(1, ZoneMainTheater, Mortal("Defender", 1, 1, KilledTrigger(DrawN(1))))
 	s.Do(s.Attack(att, def))
 	if s.Alive(att) || s.Alive(def) {
@@ -99,7 +100,7 @@ func TestFR_KWD_002a_LethalUnbowedSelfHealFizzlesAndTheAssetIsDestroyedAnyway(t 
 	if s.Alive(def) {
 		t.Fatalf("a heal in the Unbowed trigger cannot save the asset: it is destroyed at the death sweep (FR-TRG-004, SVY-R13)")
 	}
-	if !InZone(s.G.Players[1].Discard, inst) {
+	if !slices.Contains(s.G.Players[1].Discard, inst) {
 		t.Errorf("the self-aimed heal fizzles and the card stays in its owner's discard pile (FR-KWD-002a, FR-TGT-003)")
 	}
 	s.WantScratches(1, 1, "the death trigger from the same event resolves (FR-TRG-003)")

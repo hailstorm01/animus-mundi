@@ -5,6 +5,7 @@ import (
 	"animus-mundi/pkg/engine/ability"
 	. "animus-mundi/pkg/engine/enginetest"
 	"reflect"
+	"slices"
 	"testing"
 )
 
@@ -32,7 +33,7 @@ func TestCard_RhapsodysHollow_GainsControlOfOpposingUnit(t *testing.T) {
 	from := len(s.G.Log)
 	s.Do(Activate(h, 0))
 	got := s.G.Asset(foe.ID)
-	if got != foe || !InAssets(s.G.Theater, got) {
+	if got != foe || !slices.Contains(s.G.Theater, got) {
 		t.Fatalf("the unit is the same asset still in the Main Theater (FR-ZON-002: a control change keeps its zone)")
 	}
 	if got.Controller != 0 {
@@ -74,7 +75,7 @@ func TestCard_RhapsodysHollow_OnlyOpposingMainTheaterUnitsOffered(t *testing.T) 
 	if len(asks) != 1 || asks[0].Kind != DecideTarget {
 		t.Fatalf("one target question is asked, got %d decisions (FR-TGT-001)", len(asks))
 	}
-	if got, want := Refs(asks[0]), SortedCopy([]int{a.ID, b.ID}); !reflect.DeepEqual(got, want) {
+	if got, want := SortedCopy(Refs(asks[0])), SortedCopy([]int{a.ID, b.ID}); !reflect.DeepEqual(got, want) {
 		t.Errorf("options are player 1's two Main Theater units only: got %v, want %v (FR-TGT-001)", got, want)
 	}
 	chosen := asks[0].Options[0].Ref
@@ -150,7 +151,7 @@ func TestCard_RhapsodysHollow_TargetLeftMainTheaterBeforeResolution(t *testing.T
 	if !moved {
 		t.Fatalf("the ability was placed on the stack")
 	}
-	if foe.Controller != 1 || !InAssets(s.G.Players[1].Reserves, foe) {
+	if foe.Controller != 1 || !slices.Contains(s.G.Players[1].Reserves, foe) {
 		t.Errorf("the unit stays in player 1's Reserves under player 1's control, controller %d (FR-TGT-003)", foe.Controller)
 	}
 	if ev := EffectEvents(s.G, from, EventControl); len(ev) != 0 {

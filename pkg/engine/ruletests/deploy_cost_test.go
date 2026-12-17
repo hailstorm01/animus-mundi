@@ -35,13 +35,13 @@ func TestFR_TRN_003a_DeployPaysItsKillCostAfterThePush(t *testing.T) {
 	KcScript(s, nil, martyr)
 	hand := len(p.Hand) // includes the card being deployed
 	s.Do(DcDeployToReserves(inst))
-	if s.Alive(martyr) || !InDiscard(p, martyr.Inst) {
+	if s.Alive(martyr) || !InDiscardPile(p, martyr.Inst) {
 		t.Errorf("the allied unit chosen for the cost is killed into its owner's discard pile (FR-TRN-003a)")
 	}
 	if !s.Alive(bystander) {
 		t.Errorf("only the chosen allied unit is killed; the other is untouched (FR-TRN-003a)")
 	}
-	a := DcAssetOf(s.G, inst)
+	a := OnField(s.G, inst)
 	if a == nil || a.Zone != ZoneReserves {
 		t.Errorf("the deployed card is an asset in player 0's Reserves once the Deploy resolves (FR-TRN-003a)")
 	}
@@ -52,7 +52,7 @@ func TestFR_TRN_003a_DeployPaysItsKillCostAfterThePush(t *testing.T) {
 	if len(asks) != 1 || asks[0].Kind != DecidePick {
 		t.Fatalf("the kill cost is asked as one DecidePick, got %d decisions %v (FR-TRN-003a)", len(asks), KindsOf(asks))
 	}
-	got, want := PpRefs(asks[0]), []int{martyr.ID, bystander.ID}
+	got, want := Refs(asks[0]), []int{martyr.ID, bystander.ID}
 	if len(got) != 2 || !((got[0] == want[0] && got[1] == want[1]) || (got[0] == want[1] && got[1] == want[0])) {
 		t.Errorf("the pick lists both allied units: got %v, want %v (FR-TRN-003a)", got, want)
 	}
@@ -107,7 +107,7 @@ func TestFR_TRN_003a_DeployKillCostNeedsAnAlliedUnit(t *testing.T) {
 	if n := len(s.Asked(0)); n != 0 {
 		t.Errorf("a single legal option for the cost is taken without a decision, got %d (FR-MOD-001 sec. 1)", n)
 	}
-	if s.Alive(ally) || !InDiscard(p, ally.Inst) {
+	if s.Alive(ally) || !InDiscardPile(p, ally.Inst) {
 		t.Errorf("the only allied unit is killed as the cost (FR-TRN-003a)")
 	}
 }
@@ -121,11 +121,11 @@ func TestFR_TRN_003a_DeployReplacedKillCostStaysPaid(t *testing.T) {
 	p := s.G.Players[0]
 	s.ScriptRefs(0, nil, sc)
 	s.Do(DcDeployToReserves(inst))
-	if s.Alive(sc) || !InHand(p, sc.Inst) || InDiscard(p, sc.Inst) {
+	if s.Alive(sc) || !InHand(p, sc.Inst) || InDiscardPile(p, sc.Inst) {
 		t.Errorf("the Scratch Company killed to pay the cost is returned to its owner's hand instead (FR-REP-001)")
 	}
 	s.WantDamage(si, 1)
-	if a := DcAssetOf(s.G, inst); a == nil || a.Zone != ZoneReserves {
+	if a := OnField(s.G, inst); a == nil || a.Zone != ZoneReserves {
 		t.Errorf("the replaced kill still pays the cost, so the deploy resolves: the card is an asset in Reserves (SVY-R15)")
 	}
 }
@@ -143,7 +143,7 @@ func TestFR_TRN_003_DeployWithoutAdditionalCostsAsksNothing(t *testing.T) {
 	if len(*placed) == 0 || (*placed)[0].Kind != StackDeploy || (*placed)[0].Zone != ZoneMainTheater {
 		t.Errorf("the placed deploy item carries the declared zone, the Main Theater: got %+v (FR-TRN-003)", *placed)
 	}
-	if a := DcAssetOf(s.G, inst); a == nil || a.Zone != ZoneMainTheater {
+	if a := OnField(s.G, inst); a == nil || a.Zone != ZoneMainTheater {
 		t.Errorf("the asset enters the declared zone, the Main Theater (FR-TRN-003)")
 	}
 }

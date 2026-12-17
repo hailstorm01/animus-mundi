@@ -29,7 +29,7 @@ func TestFR_LAY_002_ModifyStepLowersMaxHealth(t *testing.T) {
 	from := len(s.G.Log)
 	EnactOn(s, ability.AllegianceOpposing, mhStep(-3, ability.UntilEndOfTurn))
 	MhWant(t, s, foe, 2, 2, 0, "after -3 Maximum Health")
-	WantPower(t, s, foe, 2, "a Maximum Health change leaves power alone")
+	s.WantPower(foe, 2, "a Maximum Health change leaves power alone")
 	if n := MhEventsNaming(s, from, EventPower, foe) + MhEventsNaming(s, from, EventDamage, foe); n != 0 {
 		t.Errorf("%d power or damage events name the unit, want none (a Maximum Health change is not power or damage)", n)
 	}
@@ -160,7 +160,7 @@ func TestFR_LAY_001_ModifyStepStatPowerIsPower(t *testing.T) {
 	step.Stat = ability.StatPower
 	from := len(s.G.Log)
 	EnactOn(s, ability.AllegianceOpposing, step)
-	WantPower(t, s, foe, 3, "StatPower is Combat Power")
+	s.WantPower(foe, 3, "StatPower is Combat Power")
 	if foe.TempPower() != 2 {
 		t.Errorf("TempPower %d, want 2", foe.TempPower())
 	}
@@ -193,9 +193,9 @@ func TestFR_TGT_001_MaxHealthAtMostReadsEffectiveMaxHealthOnTheBattlefield(t *te
 	slot := ability.Target{Filter: mhMax3(ability.Filter{Kinds: ability.KindUnit, Other: true})}
 	s.Script(0, Answer{Picks: []int{0}})
 	s.IydDeploy(IydTrigger(false, []ability.Target{slot}, ArmorStep(1, 0)))
-	d := PaTargetAsk(t, s)
+	d := TargetAsk(t, s)
 	want := Ids(lowered, hurt3)
-	if got := Refs(d); !slices.Equal(PaSorted(got), PaSorted(want)) {
+	if got := Refs(d); !slices.Equal(SortedCopy(got), SortedCopy(want)) {
 		t.Errorf("'Maximum Health 3 or less' offers the unit lowered to 3 and the Health 3 unit with damage, not Health 5 nor Maximum Health 4 with Current Health 1: got %v, want %v (FR-TGT-001 Dynamic Stats)", got, want)
 	}
 }
@@ -207,9 +207,9 @@ func TestFR_TGT_001_MaxHealthAtMostOffersPileCardsByPrintedHealth(t *testing.T) 
 	pile := ability.Target{Filter: mhMax3(PpAllyUnitCards)}
 	s.Script(0, Answer{Picks: []int{0}})
 	s.IydDeploy(IydTrigger(false, []ability.Target{pile}, PtStep(ability.OpReturnToHand, 0)))
-	d := PaTargetAsk(t, s)
-	want := PpInstIDs(mine[0], mine[1])
-	if got := PpRefs(d); !slices.Equal(PaSorted(got), PaSorted(want)) {
+	d := TargetAsk(t, s)
+	want := InstIDs(mine[0], mine[1])
+	if got := Refs(d); !slices.Equal(SortedCopy(got), SortedCopy(want)) {
 		t.Errorf("'Maximum Health 3 or less' offers the discard-pile units of printed Health 2 and 3 (inclusive bound) and not Health 4: got %v, want %v (FR-LAY-001, FR-TGT-001)", got, want)
 	}
 }

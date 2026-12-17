@@ -11,7 +11,7 @@ import (
 // Tests for T-0305: Swirling Dustdevil, "This unit costs R1 less to deploy for each
 // maneuver card in your discard pile." (FR-CST-001). The real cards are loaded from
 // data/cards. Printed cost is R8 T0. Player 0 is the active player. It reuses
-// AmalgamCost, AmalgamDeployLegal and AmalgamDeploy from enginetest.
+// AmalgamCost and AmalgamDeployLegal (helpers_test.go).
 
 // dustScene is a scene with a Swirling Dustdevil in player 0's hand.
 func dustScene(t *testing.T) (*Scene, *Instance) {
@@ -130,7 +130,7 @@ func TestCard_SwirlingDustdevil_CostClampsAtZero(t *testing.T) {
 		if !AmalgamDeployLegal(s, inst) {
 			t.Fatalf("%d Maneuver cards: a Deploy costing R0 is legal with an empty pool (FR-CST-001)", n)
 		}
-		s.Do(AmalgamDeploy(inst))
+		s.Do(DcDeployToReserves(inst))
 		if p := s.G.Players[0]; p.Req != 0 || p.Tac != 0 {
 			t.Errorf("%d Maneuver cards: the pool stays R0 T0, got R%d T%d (FR-CST-001)", n, p.Req, p.Tac)
 		}
@@ -146,7 +146,7 @@ func TestCard_SwirlingDustdevil_DeployPaysTheLowerCost(t *testing.T) {
 		if !AmalgamDeployLegal(s, inst) {
 			t.Fatalf("a Deploy costing R5 is offered with R5 (FR-CST-001)")
 		}
-		s.Do(AmalgamDeploy(inst))
+		s.Do(DcDeployToReserves(inst))
 		if p := s.G.Players[0]; p.Req != 0 || p.Tac != 0 {
 			t.Errorf("the lower cost R5 is paid: pool R%d T%d, want R0 T0 (FR-TRN-003)", p.Req, p.Tac)
 		}
@@ -155,7 +155,7 @@ func TestCard_SwirlingDustdevil_DeployPaysTheLowerCost(t *testing.T) {
 		s, inst := dustScene(t)
 		s.InDiscard(0, dustManeuvers(s, 3)...)
 		s.SetPool(0, 8, 0)
-		s.Do(AmalgamDeploy(inst))
+		s.Do(DcDeployToReserves(inst))
 		if p := s.G.Players[0]; p.Req != 3 || p.Tac != 0 {
 			t.Errorf("only R5 is paid from R8: pool R%d T%d, want R3 T0 (FR-TRN-003)", p.Req, p.Tac)
 		}
@@ -168,7 +168,7 @@ func TestCard_SwirlingDustdevil_DeployPaysTheLowerCost(t *testing.T) {
 			t.Errorf("a Deploy costing R5 is not offered with R4 T4: Tactics cannot pay Requisition (FR-TRN-003)")
 		}
 		pile := len(s.G.Players[0].Discard)
-		s.Reject(AmalgamDeploy(inst))
+		s.Reject(DcDeployToReserves(inst))
 		p := s.G.Players[0]
 		if !InHand(p, inst) || p.Req != 4 || p.Tac != 4 || len(p.Discard) != pile || dustAssetOf(s, inst) != nil {
 			t.Errorf("a rejected Deploy leaves the card in hand and the pool at R4 T4: R%d T%d (FR-TRN-003)", p.Req, p.Tac)
@@ -182,7 +182,7 @@ func TestCard_SwirlingDustdevil_EntersReservesAsSixFive(t *testing.T) {
 	s.InDiscard(0, dustManeuvers(s, 3)...)
 	s.SetPool(0, 5, 0)
 	s.Reject(Action{Kind: ActDeploy, Player: 0, Card: inst.ID, Zone: ZoneMainTheater})
-	s.Do(AmalgamDeploy(inst))
+	s.Do(DcDeployToReserves(inst))
 	a := dustAssetOf(s, inst)
 	if a == nil || a.Zone != ZoneReserves {
 		t.Fatalf("the deployed Dustdevil is an asset in player 0's Reserves (FR-TRN-003)")

@@ -58,7 +58,7 @@ func TestFR_TRN_003a_MandatoryDiscardCostDiscardsOneChosenCard(t *testing.T) {
 			t.Errorf("option %d is not hand card %d (FR-MOD-001)", i, i)
 		}
 	}
-	if !InDiscard(p, h[1]) || !InHand(p, h[0]) || !InHand(p, h[2]) {
+	if !InDiscardPile(p, h[1]) || !InHand(p, h[0]) || !InHand(p, h[2]) {
 		t.Errorf("the chosen second card is discarded and the other two stay in hand (FR-TRN-003a)")
 	}
 	if got := PingCount(s); got != 1 {
@@ -108,7 +108,7 @@ func TestFR_MOD_001_MandatoryDiscardCostTakesTheOnlyCardUnasked(t *testing.T) {
 	if n := len(s.Asked(0)); n != 0 {
 		t.Errorf("choosing from a hand of one card asks nothing, asked %d (FR-MOD-001, SVY-R16)", n)
 	}
-	if !InDiscard(p, h[0]) || len(p.Hand) != 0 {
+	if !InDiscardPile(p, h[0]) || len(p.Hand) != 0 {
 		t.Errorf("the only card is discarded (FR-TRN-003a)")
 	}
 }
@@ -119,7 +119,7 @@ func TestFR_MOD_001_MandatoryDiscardCostTimeoutDiscardsTheNewestCard(t *testing.
 	p := s.G.Players[0]
 	s.Script(0, Answer{Timeout: true})
 	s.Do(Activate(a, 0))
-	if !InDiscard(p, h[1]) {
+	if !InDiscardPile(p, h[1]) {
 		t.Errorf("a timed-out hand choice discards the card most recently added, B (FR-MOD-001 sec. 6, SVY-R16)")
 	}
 	if !InHand(p, h[0]) {
@@ -169,7 +169,7 @@ func TestFR_TRN_003_ManeuverCantPayItsOwnMandatoryDiscard(t *testing.T) {
 	if n := len(s.Asked(0)); n != 0 {
 		t.Errorf("the only other card is discarded unasked, asked %d (SVY-R16)", n)
 	}
-	if !InDiscard(p, other) {
+	if !InDiscardPile(p, other) {
 		t.Errorf("the other card is discarded as the cost (FR-TRN-003a)")
 	}
 	if got := PingCount(s); got != 1 {

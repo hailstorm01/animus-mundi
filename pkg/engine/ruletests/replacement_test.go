@@ -32,7 +32,7 @@ func TestFR_REP_001_ReplacedDeathReturnsTheUnitToItsOwnersHand(t *testing.T) {
 	if !InHand(s.G.Players[0], u.Inst) {
 		t.Errorf("a unit whose destruction is replaced is returned to its owner's hand (FR-REP-001)")
 	}
-	if InDiscard(s.G.Players[0], u.Inst) {
+	if InDiscardPile(s.G.Players[0], u.Inst) {
 		t.Errorf("a replaced death does not put the unit into the discard pile (FR-REP-001)")
 	}
 	s.WantDamage(src, 1)
@@ -67,7 +67,7 @@ func TestFR_REP_001_ReplacementDoesNotApplyOutsideItsFilter(t *testing.T) {
 	if s.Alive(foe) {
 		t.Fatalf("precondition: the opposing unit is lethal and leaves the battlefield")
 	}
-	if !InDiscard(s.G.Players[1], foe.Inst) {
+	if !InDiscardPile(s.G.Players[1], foe.Inst) {
 		t.Errorf("an opposing unit is outside the allied filter, so it is destroyed into the discard pile (FR-REP-001)")
 	}
 	if len(ReplaceTargets(s)) != 0 {
@@ -101,11 +101,11 @@ func TestFR_REP_001_SourceLethalInTheSameSweepReplacesEveryDeath(t *testing.T) {
 	s.Sweep(0, AlliedUnits)
 	WantReplaced(t, s, us[0], us[1], us[2])
 	for _, u := range us {
-		if !InHand(s.G.Players[0], u.Inst) || InDiscard(s.G.Players[0], u.Inst) {
+		if !InHand(s.G.Players[0], u.Inst) || InDiscardPile(s.G.Players[0], u.Inst) {
 			t.Errorf("%s is replaced and returns to hand although the guardian is lethal too (SVY-R20)", u)
 		}
 	}
-	if s.Alive(src) || !InDiscard(s.G.Players[0], src.Inst) {
+	if s.Alive(src) || !InDiscardPile(s.G.Players[0], src.Inst) {
 		t.Errorf("the lethal guardian is destroyed after replacing every death (SVY-R20)")
 	}
 	last := EventSeq(s, "leave", us[2].ID)
@@ -180,7 +180,7 @@ func TestFR_REP_001_ReplacedDeathsAreNotOrderedByThePlayer(t *testing.T) {
 	s.Sweep(0, AlliedUnits)
 	WantReplaced(t, s, us[0], us[1], us[2])
 	for _, u := range us {
-		if !InHand(s.G.Players[0], u.Inst) || InDiscard(s.G.Players[0], u.Inst) {
+		if !InHand(s.G.Players[0], u.Inst) || InDiscardPile(s.G.Players[0], u.Inst) {
 			t.Errorf("%s was replaced and returns to its owner's hand (FR-REP-001, SVY-R20)", u)
 		}
 	}
@@ -207,11 +207,11 @@ func TestFR_REP_001_ByproductLethalSourceStillReplacesEveryDeathInThePass(t *tes
 	s.Sweep(0, AlliedUnits)
 	WantReplaced(t, s, us[0], us[1], us[2], us[3], us[4])
 	for _, u := range us {
-		if s.Alive(u) || !InHand(s.G.Players[0], u.Inst) || InDiscard(s.G.Players[0], u.Inst) {
+		if s.Alive(u) || !InHand(s.G.Players[0], u.Inst) || InDiscardPile(s.G.Players[0], u.Inst) {
 			t.Errorf("%s is replaced and returns to hand, never to the discard pile, although a byproduct left the source lethal (SVY-R20)", u)
 		}
 	}
-	if s.Alive(src) || !InDiscard(s.G.Players[0], src.Inst) {
+	if s.Alive(src) || !InDiscardPile(s.G.Players[0], src.Inst) {
 		t.Errorf("the guardian, left at -1 Current Health, is destroyed in the next pass (SVY-R20, FR-LAY-002)")
 	}
 	last := EventSeq(s, "leave", us[4].ID)
@@ -264,7 +264,7 @@ func TestFR_REP_001_ControllerChoosesBetweenReplacementsForEachDeath(t *testing.
 		WantOffered(t, d, a.ID, b.ID)
 	}
 	for _, u := range []*Asset{u1, u2} {
-		if s.Alive(u) || !InHand(s.G.Players[0], u.Inst) || InDiscard(s.G.Players[0], u.Inst) {
+		if s.Alive(u) || !InHand(s.G.Players[0], u.Inst) || InDiscardPile(s.G.Players[0], u.Inst) {
 			t.Errorf("%s is replaced and returns to its owner's hand (FR-REP-001)", u)
 		}
 	}
@@ -369,7 +369,7 @@ func TestFR_REP_001_LethalSourceIsStillAChoice(t *testing.T) {
 		t.Errorf("replace events' sources = %v, want [%d %d]: the unit's chosen lethal guardian A, then B for A's own death (SVY-R20, SVY-R23)", got, a.ID, b.ID)
 	}
 	for _, x := range []*Asset{u, a} {
-		if s.Alive(x) || !InHand(s.G.Players[0], x.Inst) || InDiscard(s.G.Players[0], x.Inst) {
+		if s.Alive(x) || !InHand(s.G.Players[0], x.Inst) || InDiscardPile(s.G.Players[0], x.Inst) {
 			t.Errorf("%s is replaced and returns to its owner's hand (SVY-R20)", x)
 		}
 	}

@@ -118,7 +118,7 @@ func TestCard_MAX8AutonomousWarsuit_AsksTwoSlotsDamageFirst(t *testing.T) {
 	if war == nil {
 		t.Fatalf("the Warsuit is on the battlefield")
 	}
-	asks := TargetAsks(s.Asked(0))
+	asks := AskedKind(s, 0, DecideTarget)
 	if len(asks) != 2 {
 		t.Fatalf("two target questions, one per chosen-asset slot: asked %d (FR-TGT-001, SVY-R35)", len(asks))
 	}
@@ -150,7 +150,7 @@ func TestCard_MAX8AutonomousWarsuit_AlliedWardedUnitIsOffered(t *testing.T) {
 	hq := s.G.Players[0].HQ
 	mxChoose(s, mxFixed(hq), mxFixed(hq))
 	DeployPaid(s, 0, s.Card(mxName), ZoneReserves, 6, 0)
-	asks := TargetAsks(s.Asked(0))
+	asks := AskedKind(s, 0, DecideTarget)
 	if len(asks) != 2 {
 		t.Fatalf("two target questions: asked %d", len(asks))
 	}

@@ -26,10 +26,10 @@ func TestCard_BlindDefile_AcceptedKillsItselfAndTheAttacker(t *testing.T) {
 	if got := KindsOf(s.Asked(1)); len(got) != 1 || got[0] != DecideOptional {
 		t.Errorf("the Defile's controller is asked \"you may\" once (SVY-R9): asked %v", got)
 	}
-	if s.Alive(d) || !InDiscard(s.G.Players[1], d.Inst) {
+	if s.Alive(d) || !InDiscardPile(s.G.Players[1], d.Inst) {
 		t.Errorf("accepted, the Defile kills itself and is in its owner's discard pile (FR-TGT-001)")
 	}
-	if s.Alive(att) || !InDiscard(s.G.Players[0], att.Inst) {
+	if s.Alive(att) || !InDiscardPile(s.G.Players[0], att.Inst) {
 		t.Errorf("if you do, the attacking unit is killed and is in its owner's discard pile (SVY-R49)")
 	}
 	s.WantDamage(s.G.Players[1].HQ, 0)
@@ -111,7 +111,7 @@ func TestCard_BlindDefile_ReplacedSelfKillStillKillsTheAttacker(t *testing.T) {
 	if s.Alive(d) || !InHand(s.G.Players[1], d.Inst) || InDiscardPile(s.G.Players[1], d.Inst) {
 		t.Errorf("the replacement returns the Defile to its owner's hand instead of destroying it (FR-REP-001)")
 	}
-	if s.Alive(att) || !InDiscard(s.G.Players[0], att.Inst) {
+	if s.Alive(att) || !InDiscardPile(s.G.Players[0], att.Inst) {
 		t.Errorf("a replaced kill still counts as done, so the attacker is killed (FR-REP-001, SVY-R15)")
 	}
 }

@@ -90,7 +90,7 @@ func TestFR_TRN_003a_DiscardChosenBeforeTargets(t *testing.T) {
 	if len(asks) != 2 || asks[0].Kind != DecideHand || asks[1].Kind != DecideTarget {
 		t.Fatalf("the discard is picked first, then the target: got %d decisions %v, want [Hand Target] (FR-TRN-003a, SVY-R3)", len(asks), KindsOf(asks))
 	}
-	if !InDiscard(p, o[0]) || !InDiscard(p, o[1]) {
+	if !InDiscardPile(p, o[0]) || !InDiscardPile(p, o[1]) {
 		t.Errorf("both picked cards end in the discard pile (FR-TRN-003a)")
 	}
 	if u2.Damage != 1 || u1.Damage != 0 {
@@ -139,7 +139,7 @@ func TestFR_TGT_001_DiscardCostCardsNotTargetableInPile(t *testing.T) {
 	if tdec == nil {
 		t.Fatalf("the pile slot is asked as a target decision (SVY-R2)")
 	}
-	got, want := PpRefs(*tdec), PpInstIDs(piled[0], piled[1])
+	got, want := Refs(*tdec), InstIDs(piled[0], piled[1])
 	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
 		t.Errorf("the target options are exactly the cards already in the pile, never the cards picked to be discarded: got %v, want %v (SVY-R2)", got, want)
 	}
@@ -147,7 +147,7 @@ func TestFR_TGT_001_DiscardCostCardsNotTargetableInPile(t *testing.T) {
 	if !InHand(p, piled[0]) {
 		t.Errorf("the chosen pile card C returns to hand (SVY-R2)")
 	}
-	if !InDiscard(p, hand[0]) || !InDiscard(p, hand[1]) {
+	if !InDiscardPile(p, hand[0]) || !InDiscardPile(p, hand[1]) {
 		t.Errorf("A and B end in the discard pile (FR-TRN-003a)")
 	}
 }

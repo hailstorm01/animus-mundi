@@ -5,6 +5,7 @@ import (
 	. "animus-mundi/pkg/engine/enginetest"
 	"fmt"
 	"reflect"
+	"slices"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -20,10 +21,6 @@ import (
 
 func actRes(req, tac int) ability.Cost {
 	return ability.Cost{Kind: ability.CostResources, Req: req, Tac: tac}
-}
-
-func actArmorSelf(n int) ability.Step {
-	return ability.Step{Op: ability.OpAddArmor, Amount: ability.Value{N: n}, Subject: ability.SubjectSelf}
 }
 
 func TestFR_ACT_001_CostsPaidAndEffectResolves(t *testing.T) {
@@ -162,7 +159,7 @@ func TestFR_ACT_001_UnpayableIsNotOffered(t *testing.T) {
 
 func TestFR_ACT_001_OfferedOncePerPrintedAbility(t *testing.T) {
 	s := NewScene(t)
-	a := s.Put(0, ZoneMainTheater, ActUnit("Twin", nil, ActAbility(nil, actArmorSelf(2)), ActAbility(nil, DrawN(1))))
+	a := s.Put(0, ZoneMainTheater, ActUnit("Twin", nil, ActAbility(nil, ArmorSelf(2)), ActAbility(nil, DrawN(1))))
 	var idx []int
 	for _, x := range s.G.LegalActions() {
 		if x.Kind == ActActivate && x.Asset == a.ID {
@@ -186,7 +183,7 @@ func TestFR_ACT_001_OfferedOncePerPrintedAbility(t *testing.T) {
 
 func TestFR_ACT_002_NoExhaustCostWorksWhileExhausted(t *testing.T) {
 	s := NewScene(t)
-	a := s.Put(0, ZoneMainTheater, ActUnit("Engine", nil, ActAbility([]ability.Cost{actRes(1, 0)}, actArmorSelf(1))))
+	a := s.Put(0, ZoneMainTheater, ActUnit("Engine", nil, ActAbility([]ability.Cost{actRes(1, 0)}, ArmorSelf(1))))
 	a.Exhausted = true
 	s.SetPool(0, 1, 0)
 	if !OffersActivate(s.G, a, 0) {
@@ -200,7 +197,7 @@ func TestFR_ACT_002_NoExhaustCostWorksWhileExhausted(t *testing.T) {
 
 func TestFR_ACT_002_NoExhaustCostRepeats(t *testing.T) {
 	s := NewScene(t)
-	a := s.Put(0, ZoneMainTheater, ActUnit("Engine", nil, ActAbility([]ability.Cost{actRes(1, 0)}, actArmorSelf(1))))
+	a := s.Put(0, ZoneMainTheater, ActUnit("Engine", nil, ActAbility([]ability.Cost{actRes(1, 0)}, ArmorSelf(1))))
 	s.SetPool(0, 2, 0)
 	s.Do(Activate(a, 0))
 	s.Do(Activate(a, 0))
@@ -213,7 +210,7 @@ func TestFR_ACT_002_NoExhaustCostRepeats(t *testing.T) {
 	}
 
 	s2 := NewScene(t)
-	b := s2.Put(0, ZoneMainTheater, ActUnit("Tapper", nil, ActAbility([]ability.Cost{ActExhaust}, actArmorSelf(1))))
+	b := s2.Put(0, ZoneMainTheater, ActUnit("Tapper", nil, ActAbility([]ability.Cost{ActExhaust}, ArmorSelf(1))))
 	s2.Do(Activate(b, 0))
 	s2.Reject(Activate(b, 0))
 	if b.Armor != 1 {
@@ -632,10 +629,10 @@ func TestFR_ACT_001_ChooseNNeedsEnoughLegalModes(t *testing.T) {
 			}
 			s.ScriptModal(0, nil, nil, []Answer{ModeAnswer(tc.modes...)}, picks...)
 			s.Do(Activate(a, 0))
-			if foe != nil && s.Alive(foe) != !actHasMode(tc.modes, 0) {
+			if foe != nil && s.Alive(foe) != !slices.Contains(tc.modes, 0) {
 				t.Errorf("%s: the opposing unit dies exactly when mode 0 was chosen (FR-MOD-001)", tc.name)
 			}
-			if ally != nil && s.Alive(ally) != !actHasMode(tc.modes, 1) {
+			if ally != nil && s.Alive(ally) != !slices.Contains(tc.modes, 1) {
 				t.Errorf("%s: the allied unit dies exactly when mode 1 was chosen (FR-MOD-001)", tc.name)
 			}
 			if !a.Exhausted {
@@ -643,15 +640,6 @@ func TestFR_ACT_001_ChooseNNeedsEnoughLegalModes(t *testing.T) {
 			}
 		})
 	}
-}
-
-func actHasMode(xs []int, x int) bool {
-	for _, y := range xs {
-		if y == x {
-			return true
-		}
-	}
-	return false
 }
 
 func TestFR_ACT_001_LegalTargetDoesNotExcuseACost(t *testing.T) {

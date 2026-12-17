@@ -37,7 +37,7 @@ func TestFR_TRN_003a_DiscardCostPaidOnDeclaration(t *testing.T) {
 	p := s.G.Players[0]
 	s.Script(0, Answer{Picks: []int{0, 2}})
 	s.Do(EnactAction(inst))
-	if !InDiscard(p, o[0]) || !InDiscard(p, o[2]) {
+	if !InDiscardPile(p, o[0]) || !InDiscardPile(p, o[2]) {
 		t.Errorf("the two cards the controller chose are discarded as the cost (FR-TRN-003a)")
 	}
 	if !InHand(p, o[1]) || !InHand(p, o[3]) {
@@ -167,7 +167,7 @@ func TestFR_MOD_001_DiscardCostAskedWithOneCard(t *testing.T) {
 	if asks[0].Min != 0 || asks[0].Max != 1 {
 		t.Errorf("Min/Max = %d/%d, want 0/1 (FR-MOD-001 sec. 6)", asks[0].Min, asks[0].Max)
 	}
-	if !InDiscard(p, o[0]) {
+	if !InDiscardPile(p, o[0]) {
 		t.Errorf("the chosen card is discarded (FR-TRN-003a)")
 	}
 }

@@ -31,20 +31,20 @@ func TestCard_VeilRender_DiscardDeployKillsTheChosenAlliedUnit(t *testing.T) {
 	}
 	KcScript(s, nil, main)
 	s.Do(DdDeploy(inst))
-	if s.Alive(main) || !InDiscard(p, main.Inst) {
+	if s.Alive(main) || !InDiscardPile(p, main.Inst) {
 		t.Errorf("the allied unit chosen for the cost is dead and in its owner's discard pile (FR-TRN-003a)")
 	}
 	if !s.Alive(res) {
 		t.Errorf("the unchosen allied unit is untouched (FR-TRN-003a)")
 	}
-	a := DcAssetOf(s.G, inst)
+	a := OnField(s.G, inst)
 	if a == nil || a.Zone != ZoneReserves || a.Controller != 0 {
 		t.Fatalf("Veil Render is an asset in player 0's Reserves (FR-TRN-003)")
 	}
 	if s.G.Power(a) != 5 || s.G.MaxHealth(a) != 4 {
 		t.Errorf("Veil Render has power 5 and Maximum Health 4: got %d/%d", s.G.Power(a), s.G.MaxHealth(a))
 	}
-	if InDiscard(p, inst) {
+	if InDiscardPile(p, inst) {
 		t.Errorf("Veil Render left the discard pile (FR-TRN-003)")
 	}
 	if p.Req != 0 || p.Tac != 0 {
@@ -64,10 +64,10 @@ func TestCard_VeilRender_ScratchCompanyCanPay(t *testing.T) {
 	}
 	s.Script(0)
 	s.Do(DdDeploy(inst))
-	if s.Alive(sc) || !InDiscard(p, sc.Inst) {
+	if s.Alive(sc) || !InDiscardPile(p, sc.Inst) {
 		t.Errorf("the Scratch Company is killed into player 0's discard pile (SVY-R46)")
 	}
-	if a := DcAssetOf(s.G, inst); a == nil || a.Zone != ZoneReserves {
+	if a := OnField(s.G, inst); a == nil || a.Zone != ZoneReserves {
 		t.Errorf("Veil Render is an asset in Reserves (FR-TRN-003)")
 	}
 }
@@ -84,7 +84,7 @@ func TestCard_VeilRender_NotDeployableWithoutAnAlliedUnit(t *testing.T) {
 		t.Errorf("only a Structure and the Headquarters are allied: no discard deploy is offered, got %d (SVY-R46, SVY-R29)", n)
 	}
 	s.Reject(DdDeploy(inst))
-	if !InDiscard(p, inst) {
+	if !InDiscardPile(p, inst) {
 		t.Errorf("Veil Render stays in the discard pile (SVY-R29)")
 	}
 	if !s.Alive(st) || !s.Alive(enemy) || !s.Alive(VrHQ(s, 0)) || !s.Alive(VrHQ(s, 1)) {
@@ -113,7 +113,7 @@ func TestCard_VeilRender_TimedOutCostKillsTheFirstAlliedUnit(t *testing.T) {
 	if len(asks) != 1 {
 		t.Fatalf("exactly one decision (the cost's pick) is asked: %d (FR-MOD-001)", len(asks))
 	}
-	got := PpRefs(asks[0])
+	got := Refs(asks[0])
 	sort.Ints(got)
 	want := []int{main.ID, a.ID, b.ID}
 	sort.Ints(want)
@@ -126,7 +126,7 @@ func TestCard_VeilRender_TimedOutCostKillsTheFirstAlliedUnit(t *testing.T) {
 	if !s.Alive(main) || !s.Alive(b) || !s.Alive(st) || !s.Alive(VrHQ(s, 0)) {
 		t.Errorf("only Unit A is killed: the Main Theater unit, Unit B, the Structure and the Headquarters are alive (SVY-R46)")
 	}
-	if d := DcAssetOf(s.G, inst); d == nil || d.Zone != ZoneReserves {
+	if d := OnField(s.G, inst); d == nil || d.Zone != ZoneReserves {
 		t.Errorf("Veil Render is an asset in Reserves (FR-TRN-003)")
 	}
 }
@@ -140,10 +140,10 @@ func TestCard_VeilRender_CostDeathTriggerResolvesFirst(t *testing.T) {
 	s.SetPool(0, 3, 3)
 	s.Script(0)
 	s.Do(DdDeploy(inst))
-	if !InHand(p, tide.Inst) || InDiscard(p, tide.Inst) {
+	if !InHand(p, tide.Inst) || InDiscardPile(p, tide.Inst) {
 		t.Errorf("Unceasing Tide's death trigger returns it to its owner's hand, not the discard pile (FR-TRN-003a)")
 	}
-	if a := DcAssetOf(s.G, inst); a == nil || a.Zone != ZoneReserves {
+	if a := OnField(s.G, inst); a == nil || a.Zone != ZoneReserves {
 		t.Errorf("Veil Render is an asset in Reserves (FR-TRN-003)")
 	}
 	var place, trig, deploy int
@@ -175,11 +175,11 @@ func TestCard_VeilRender_ReplacedKillStillPays(t *testing.T) {
 	s.SetPool(0, 3, 3)
 	s.ScriptRefs(0, nil, sc)
 	s.Do(DdDeploy(inst))
-	if s.Alive(sc) || !InHand(p, sc.Inst) || InDiscard(p, sc.Inst) {
+	if s.Alive(sc) || !InHand(p, sc.Inst) || InDiscardPile(p, sc.Inst) {
 		t.Errorf("the Scratch Company chosen for the cost is returned to its owner's hand instead of the discard pile (FR-REP-001)")
 	}
 	s.WantDamage(si, 1)
-	if a := DcAssetOf(s.G, inst); a == nil || a.Zone != ZoneReserves {
+	if a := OnField(s.G, inst); a == nil || a.Zone != ZoneReserves {
 		t.Errorf("the replaced kill still pays the cost, so Veil Render is an asset in Reserves (SVY-R15)")
 	}
 }
@@ -198,7 +198,7 @@ func TestCard_VeilRender_HandDeployHasNoKill(t *testing.T) {
 	if !s.Alive(ally) {
 		t.Errorf("a hand Deploy kills nothing (FR-TRN-003)")
 	}
-	if a := DcAssetOf(s.G, inst); a == nil || a.Zone != ZoneReserves {
+	if a := OnField(s.G, inst); a == nil || a.Zone != ZoneReserves {
 		t.Errorf("Veil Render is an asset in Reserves (FR-TRN-003)")
 	}
 	if p := s.G.Players[0]; p.Req != 0 || p.Tac != 0 {
@@ -215,7 +215,7 @@ func TestCard_VeilRender_FreeDeployWaivesTheKill(t *testing.T) {
 	s.SetPool(0, 3, 3)
 	s.Script(0)
 	s.Do(EnactAction(man))
-	if a := DcAssetOf(s.G, inst); a == nil || a.Zone != ZoneReserves {
+	if a := OnField(s.G, inst); a == nil || a.Zone != ZoneReserves {
 		t.Fatalf("the free deploy puts Veil Render into Reserves (FR-TRN-003a)")
 	}
 	if !s.Alive(ally) {
@@ -239,7 +239,7 @@ func TestCard_VeilRender_NotFromTheOpponentsPile(t *testing.T) {
 		t.Errorf("a card in the opponent's discard pile is never offered: %d (FR-TRN-003)", n)
 	}
 	s.Reject(DdDeploy(inst))
-	if !InDiscard(s.G.Players[1], inst) {
+	if !InDiscardPile(s.G.Players[1], inst) {
 		t.Errorf("Veil Render stays in player 1's discard pile (FR-TRN-003)")
 	}
 }

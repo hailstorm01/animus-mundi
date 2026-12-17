@@ -57,11 +57,11 @@ func TestFR_MOD_001_LookTopTimeoutDeploysNothingKeepsOrderSeen(t *testing.T) {
 		t.Errorf("a timed-out look is recorded as the three bottom options in look order, [2 5 8]: %v (SVY-R41, SVY-R42)", rec)
 	}
 	for _, i := range []int{0, 1, 2} {
-		if a := LtAsset(s, insts[i]); a != nil {
+		if a := OnField(s.G, insts[i]); a != nil {
 			t.Errorf("a timed-out optional look deploys no card, but card %d is on the battlefield (SVY-R41)", i)
 		}
 	}
-	a := LtAsset(s, insts[3])
+	a := OnField(s.G, insts[3])
 	if a == nil || !a.FaceDown || a.Zone != ZoneReserves {
 		t.Errorf("the Scratch takes the new top card D into Reserves face down: %v", a)
 	}
@@ -75,7 +75,7 @@ func TestFR_MOD_001_LookTopKeepsThePlayersBottomOrder(t *testing.T) {
 	s, insts := ltScene(t, 3, 1, deck, nil, Answer{Picks: []int{8, 2, 5}})
 	LtOneLook(t, s, 3, 9)
 	for _, i := range []int{0, 1, 2} {
-		if a := LtAsset(s, insts[i]); a != nil {
+		if a := OnField(s.G, insts[i]); a != nil {
 			t.Errorf("the answer deploys nothing, but card %d is on the battlefield", i)
 		}
 	}
@@ -94,7 +94,7 @@ func TestFR_MOD_001_LookTopZoneChosenInTheSamePrompt(t *testing.T) {
 	if n := len(s.Asked(0)); n != 1 {
 		t.Errorf("the zone is chosen in the look's prompt, the only decision asked, got %d (SVY-R43)", n)
 	}
-	a := LtAsset(s, insts[1])
+	a := OnField(s.G, insts[1])
 	if a == nil || a.Controller != 0 || a.Zone != ZoneMainTheater || a.FaceDown {
 		t.Errorf("B enters the Main Theater under player 0 (FR-TRN-003a 1): %v", a)
 	}
@@ -121,7 +121,7 @@ func TestFR_MOD_001_LookTopOffersOnlyEligibleCards(t *testing.T) {
 		}
 	}
 	for _, i := range []int{0, 1, 2} {
-		if a := LtAsset(s, insts[i]); a != nil {
+		if a := OnField(s.G, insts[i]); a != nil {
 			t.Errorf("card %d is not an eligible deploy (not a supported unit costing 3 or less) yet it is deployed (FR-TRN-003a)", i)
 		}
 	}
@@ -137,11 +137,11 @@ func TestFR_MOD_001_LookTopRequiredPickTimesOutToTheFirstEligible(t *testing.T) 
 	if d.Parts[0].Min != 1 || d.Parts[0].Max != 1 || d.Parts[1].Min != 2 || d.Parts[1].Max != 2 {
 		t.Errorf("a required deploy: Deploy {1, 1}, Bottom {2, 2}: %+v (SVY-R41)", d.Parts)
 	}
-	a := LtAsset(s, insts[1])
+	a := OnField(s.G, insts[1])
 	if a == nil || a.Controller != 0 || a.Zone != ZoneReserves {
 		t.Errorf("a timed-out required pick deploys the first eligible card from the top, B, into Reserves (SVY-R41): %v", a)
 	}
-	if a := LtAsset(s, insts[2]); a != nil {
+	if a := OnField(s.G, insts[2]); a != nil {
 		t.Errorf("only one card is deployed by a required pick, but C is on the battlefield (SVY-R41)")
 	}
 	LtWantDeck(t, s, insts, "the rest go to the bottom in the order seen, A then C (SVY-R41)", 0, 2)
@@ -219,7 +219,7 @@ func TestFR_TRN_003a_LookTopDeployFiresDeployTriggers(t *testing.T) {
 	s.Script(0, Answer{Picks: []int{0, 3, 4}})
 	before := len(s.G.Players[0].Hand)
 	s.Do(EnactAction(man))
-	if a := LtAsset(s, insts[0]); a == nil || a.Zone != ZoneReserves {
+	if a := OnField(s.G, insts[0]); a == nil || a.Zone != ZoneReserves {
 		t.Fatalf("the looked unit is deployed into Reserves: %v", a)
 	}
 	if got := len(s.G.Players[0].Hand) - before; got != 0 {
@@ -270,11 +270,11 @@ func TestFR_MOD_001_LookTopCopiesAreDistinctOptions(t *testing.T) {
 	if d.Options[3].Label != "Card 2, Twin: deploy to Reserves" {
 		t.Fatalf("option 3 is %q, want the second copy's deploy to Reserves", d.Options[3].Label)
 	}
-	if a := LtAsset(s, insts[1]); a == nil || a.Zone != ZoneReserves {
+	if a := OnField(s.G, insts[1]); a == nil || a.Zone != ZoneReserves {
 		t.Errorf("the second copy, the one the answer named, is an asset in Reserves: %v", a)
 	}
 	for _, i := range []int{0, 2} {
-		if a := LtAsset(s, insts[i]); a != nil {
+		if a := OnField(s.G, insts[i]); a != nil {
 			t.Errorf("copy %d is not the one deployed, yet it is on the battlefield", i+1)
 		}
 	}
@@ -292,7 +292,7 @@ func TestFR_MOD_001_LookTopInvalidAnswerFallsBack(t *testing.T) {
 		t.Errorf("an answer deploying two cards with UpTo 1 is recorded with How invalid: %v", rec)
 	}
 	for _, i := range []int{0, 1, 2} {
-		if a := LtAsset(s, insts[i]); a != nil {
+		if a := OnField(s.G, insts[i]); a != nil {
 			t.Errorf("an invalid answer deploys no card (the fallback deploys nothing), but card %d is on the battlefield (SVY-R41)", i)
 		}
 	}

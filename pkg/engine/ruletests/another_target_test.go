@@ -24,26 +24,6 @@ func anotherKillMode() ability.Effect {
 	return Mode([]ability.Target{AnyUnit()}, ability.Step{Op: ability.OpKill, Subject: ability.SubjectTarget})
 }
 
-// anotherTargetAsks are the DecideTarget decisions seat 0 was asked, in order.
-func anotherTargetAsks(s *Scene) []Decision {
-	var out []Decision
-	for _, d := range s.Asks[0] {
-		if d.Kind == DecideTarget {
-			out = append(out, d)
-		}
-	}
-	return out
-}
-
-func anotherOffers(d Decision, a *Asset) bool {
-	for _, o := range d.Options {
-		if o.Ref == a.ID {
-			return true
-		}
-	}
-	return false
-}
-
 func anotherTargetRecords(g *Game) []DecisionRecord {
 	var out []DecisionRecord
 	for _, e := range EventsOfKind(g.Log, "decision") {
@@ -127,14 +107,14 @@ func TestFR_TGT_002_AnotherSlotExcludesEarlierPick(t *testing.T) {
 	inst := b.S.Give(0, Maneuver("Ambush", 0, 0, AnotherEffect()))
 	b.S.ScriptModal(0, nil, nil, nil, Pick(b.Y), Pick(b.Z))
 	b.S.Do(EnactAction(inst))
-	asks := anotherTargetAsks(b.S)
+	asks := AskedKind(b.S, 0, DecideTarget)
 	if len(asks) != 2 {
 		t.Fatalf("both slots are asked with three units, got %d target decisions (SVY-R34)", len(asks))
 	}
 	if len(asks[0].Options) != 3 {
 		t.Errorf("the first slot is offered every legal unit, got %d options (SVY-R34)", len(asks[0].Options))
 	}
-	if len(asks[1].Options) != 2 || !anotherOffers(asks[1], b.X) || !anotherOffers(asks[1], b.Z) || anotherOffers(asks[1], b.Y) {
+	if len(asks[1].Options) != 2 || !Offers(asks[1], b.X) || !Offers(asks[1], b.Z) || Offers(asks[1], b.Y) {
 		t.Errorf("the \"another\" slot is offered X and Z but not the earlier pick Y: got options %v (SVY-R34)", Labels(asks[1]))
 	}
 	WantDamageFrom(t, b.S.G, b.Z, b.Y, 1, "Y, picked first, deals its power to Z, picked for the \"another\" slot")
@@ -180,11 +160,11 @@ func TestFR_TGT_002_AnotherSlotInLaterModeFollowsItsOwnClause(t *testing.T) {
 		Modes: []ability.Effect{anotherKillMode(), AnotherEffect()}, ChooseN: 2}))
 	b.S.ScriptModal(0, nil, nil, []Answer{ModeAnswer(0, 1)}, Pick(b.X), Pick(b.Y), Pick(b.X))
 	b.S.Do(EnactAction(inst))
-	asks := anotherTargetAsks(b.S)
+	asks := AskedKind(b.S, 0, DecideTarget)
 	if len(asks) != 3 {
 		t.Fatalf("three target decisions (kill, dealer, \"another\"), got %d (SVY-R25)", len(asks))
 	}
-	if len(asks[2].Options) != 2 || !anotherOffers(asks[2], b.X) || !anotherOffers(asks[2], b.Z) || anotherOffers(asks[2], b.Y) {
+	if len(asks[2].Options) != 2 || !Offers(asks[2], b.X) || !Offers(asks[2], b.Z) || Offers(asks[2], b.Y) {
 		t.Errorf("the \"another\" slot differs from its own clause's dealer pick Y, not from the kill mode's pick X: options %v (SVY-R34, SVY-R35)", Labels(asks[2]))
 	}
 }
@@ -196,7 +176,7 @@ func TestFR_MOD_001_AnotherSlotDoesNotChangeTheCardDefinition(t *testing.T) {
 	inst := b.S.Give(0, Maneuver("Ambush", 0, 0, def))
 	b.S.ScriptModal(0, nil, nil, []Answer{ModeAnswer(0, 1)}, Pick(b.X), Pick(b.Y), Pick(b.Z))
 	b.S.Do(EnactAction(inst))
-	if len(anotherTargetAsks(b.S)) != 3 {
+	if len(AskedKind(b.S, 0, DecideTarget)) != 3 {
 		t.Fatalf("precondition: both modes were chosen and all three slots asked")
 	}
 	if got := def.Modes[1].Targets[1].Another; got != 1 {

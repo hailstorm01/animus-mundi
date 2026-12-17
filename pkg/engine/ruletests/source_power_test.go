@@ -210,7 +210,7 @@ func TestFR_TGT_001_DeathTriggerPowerTargetExcludesHeadquartersAndTheDeadUnit(t 
 		if d == nil {
 			t.Fatalf("attacking=%v: with several legal targets, the controller is asked to choose", attacking)
 		}
-		got, want := Refs(*d), Ids(b.others...)
+		got, want := SortedCopy(Refs(*d)), SortedCopy(Ids(b.others...))
 		if len(got) != len(want) {
 			t.Fatalf("attacking=%v: options = %v, want %v: both Headquarters and the dead unit are excluded", attacking, got, want)
 		}

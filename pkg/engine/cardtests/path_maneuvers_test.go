@@ -741,7 +741,7 @@ func TestCard_SteelRain_DealsTwoToAChosenAssetPerDiscard(t *testing.T) {
 		t.Errorf("two separate 2-damage events in pick order A, B (SVY-R4): got amounts %v on %v", amounts, targets)
 	}
 	p := s.G.Players[0]
-	if !InDiscard(p, others[0]) || !InDiscard(p, others[1]) {
+	if !InDiscardPile(p, others[0]) || !InDiscardPile(p, others[1]) {
 		t.Errorf("the two discarded cards are in the discard pile (FR-TRN-003a)")
 	}
 	if LastDiscard(p) != inst {
@@ -942,26 +942,6 @@ func atModeAsks(s *Scene) []Decision {
 	return out
 }
 
-// atTargetAsks are the DecideTarget decisions seat 0 was asked, in order.
-func atTargetAsks(s *Scene) []Decision {
-	var out []Decision
-	for _, d := range s.Asks[0] {
-		if d.Kind == DecideTarget {
-			out = append(out, d)
-		}
-	}
-	return out
-}
-
-func atOffers(d Decision, a *Asset) bool {
-	for _, o := range d.Options {
-		if o.Ref == a.ID {
-			return true
-		}
-	}
-	return false
-}
-
 func atDeckTop(p *Player) *Instance {
 	if len(p.Deck) == 0 {
 		return nil
@@ -1091,18 +1071,18 @@ func TestCard_AmbushTactics_AnotherUnitIsADifferentUnit(t *testing.T) {
 	inst := EnactFor(b.s, "Ambush Tactics")
 	b.s.ScriptModal(0, nil, nil, []Answer{ModeAnswer(2, 3)}, Pick(b.b), Pick(b.a), Pick(b.c))
 	b.s.Do(EnactAction(inst))
-	asks := atTargetAsks(b.s)
+	asks := AskedKind(b.s, 0, DecideTarget)
 	if len(asks) < 2 {
 		t.Fatalf("the dealer and dealt-to slots are both asked, got %d target decisions", len(asks))
 	}
-	if !atOffers(asks[0], b.b) {
+	if !Offers(asks[0], b.b) {
 		t.Errorf("the dealer slot offers every unit, including B (FR-TGT-002)")
 	}
 	second := asks[1]
-	if atOffers(second, b.b) {
+	if Offers(second, b.b) {
 		t.Errorf("the dealt-to slot does not offer the unit chosen as the dealer: options %v (SVY-R34)", Labels(second))
 	}
-	if !atOffers(second, b.a) || !atOffers(second, b.c) || !atOffers(second, b.d) {
+	if !Offers(second, b.a) || !Offers(second, b.c) || !Offers(second, b.d) {
 		t.Errorf("the dealt-to slot offers every other unit: options %v (SVY-R34)", Labels(second))
 	}
 }
@@ -1122,7 +1102,7 @@ func TestCard_AmbushTactics_ChosenUnitIsAnyUnit(t *testing.T) {
 	inst := EnactFor(s, "Ambush Tactics")
 	s.ScriptModal(0, nil, nil, []Answer{ModeAnswer(0, 1)}, Pick(foeMT), Pick(foeRes))
 	s.Do(EnactAction(inst))
-	asks := atTargetAsks(s)
+	asks := AskedKind(s, 0, DecideTarget)
 	if len(asks) == 0 {
 		t.Fatalf("no target decision was asked")
 	}
@@ -1130,13 +1110,13 @@ func TestCard_AmbushTactics_ChosenUnitIsAnyUnit(t *testing.T) {
 	for name, a := range map[string]*Asset{"allied Main Theater unit": alliedMT, "allied Reserves unit": alliedRes,
 		"allied Ward unit": alliedWard, "opposing Main Theater unit": foeMT, "opposing Reserves unit": foeRes,
 		"face-down Scratch Company unit": sc} {
-		if !atOffers(d, a) {
+		if !Offers(d, a) {
 			t.Errorf("the %s is a legal \"chosen unit\" (FR-TGT-001, FR-KWD-002h)", name)
 		}
 	}
 	for name, a := range map[string]*Asset{"opposing Ward unit": foeWard, "opposing structure": foeStruct,
 		"allied structure": allyStruct} {
-		if atOffers(d, a) {
+		if Offers(d, a) {
 			t.Errorf("the %s is not a legal \"chosen unit\" (FR-TGT-001, FR-KWD-002h)", name)
 		}
 	}
@@ -1192,7 +1172,7 @@ func TestCard_AmbushTactics_ModeTimeoutTakesTheFirstTwoListed(t *testing.T) {
 	inst := EnactFor(b.s, "Ambush Tactics")
 	b.s.ScriptModal(0, nil, nil, []Answer{{Timeout: true}}, Pick(b.a), Pick(b.b))
 	b.s.Do(EnactAction(inst))
-	if got := len(atTargetAsks(b.s)); got != 2 {
+	if got := len(AskedKind(b.s, 0, DecideTarget)); got != 2 {
 		t.Errorf("kill and return, one slot each, are the first two listed modes: %d target decisions, want 2 (FR-MOD-001 sec. 6)", got)
 	}
 	if b.s.Alive(b.a) || !InDiscardPile(b.s.G.Players[1], b.a.Inst) {

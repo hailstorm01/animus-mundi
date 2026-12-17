@@ -4,6 +4,7 @@ import (
 	. "animus-mundi/pkg/engine"
 	. "animus-mundi/pkg/engine/enginetest"
 	"reflect"
+	"slices"
 	"testing"
 
 	"animus-mundi/pkg/engine/ability"
@@ -25,7 +26,7 @@ func trayRay(t *testing.T) (*Scene, *Asset) {
 	return s, r
 }
 
-func trayInReserves(p *Player, a *Asset) bool { return InAssets(p.Reserves, a) }
+func trayInReserves(p *Player, a *Asset) bool { return slices.Contains(p.Reserves, a) }
 
 // trayWatcher is a unit printing a deploy trigger (+4 Armor) and a Moves
 // trigger (+1 Armor) on itself, so which of them fires shows in its Armor.
@@ -98,7 +99,7 @@ func TestCard_TempestCityRay_MovesChosenOpposingUnitToReserves(t *testing.T) {
 	if s.G.Asset(foe.ID) != foe {
 		t.Fatalf("the unit is the same asset after the move (SVY-R1: a move is not a deploy)")
 	}
-	if foe.Zone != ZoneReserves || !trayInReserves(s.G.Players[1], foe) || InAssets(s.G.Theater, foe) {
+	if foe.Zone != ZoneReserves || !trayInReserves(s.G.Players[1], foe) || slices.Contains(s.G.Theater, foe) {
 		t.Errorf("the unit is in player 1's Reserves and not in the Main Theater (FR-ZON-002)")
 	}
 	if !foe.Exhausted || foe.Damage != 1 || !reflect.DeepEqual(foe.Modifiers, wantMods) {
@@ -129,7 +130,7 @@ func TestCard_TempestCityRay_MovesChosenOpposingUnitToReserves(t *testing.T) {
 		sc.FaceDown = true
 		s.Script(0, Answer{Picks: []int{0}})
 		s.Do(Activate(r, 0))
-		if !s.Alive(sc) || sc.Zone != ZoneReserves || !trayInReserves(s.G.Players[1], sc) || InAssets(s.G.Theater, sc) {
+		if !s.Alive(sc) || sc.Zone != ZoneReserves || !trayInReserves(s.G.Players[1], sc) || slices.Contains(s.G.Theater, sc) {
 			t.Errorf("a face-down Scratch Company moves to player 1's Reserves (FR-ZON-002)")
 		}
 		if !sc.FaceDown {
@@ -188,7 +189,7 @@ func TestCard_TempestCityRay_UnitAlreadyInReservesStaysPut(t *testing.T) {
 	if len(asked) != 1 {
 		t.Fatalf("an opposing unit in Reserves is a legal choice: asked %d times (SVY-R57)", len(asked))
 	}
-	if other.Zone != ZoneMainTheater || !InAssets(s.G.Theater, other) {
+	if other.Zone != ZoneMainTheater || !slices.Contains(s.G.Theater, other) {
 		t.Errorf("the other opposing unit was not chosen and stays in the Main Theater")
 	}
 	if s.G.Asset(foe.ID) != foe || foe.Zone != ZoneReserves || !trayInReserves(s.G.Players[1], foe) {
@@ -344,7 +345,7 @@ func TestCard_TempestCityRay_TargetNowAlliedMovesNothing(t *testing.T) {
 	if foe.Controller != 0 {
 		t.Fatalf("setup: player 0 gained control of the unit before resolution: controller %d", foe.Controller)
 	}
-	if !s.Alive(foe) || foe.Zone != ZoneMainTheater || !InAssets(s.G.Theater, foe) {
+	if !s.Alive(foe) || foe.Zone != ZoneMainTheater || !slices.Contains(s.G.Theater, foe) {
 		t.Errorf("the unit no longer matches \"opposing\", so it is illegal at the second check and stays in the Main Theater (FR-TGT-003, FR-ZON-002)")
 	}
 	if n := len(EffectEvents(s.G, from, EventMove)); n != 0 {

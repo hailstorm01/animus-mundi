@@ -99,10 +99,10 @@ func TestCard_HourglassDiviner_PutsTheChosenCardIntoHand(t *testing.T) {
 				t.Errorf("option %d = {%q part %d}, want {%q part %d}", i, o.Label, o.Part, wantLabels[i], wantPart[i])
 			}
 		}
-		if !LpInHand(s, insts[inHandIdx]) {
+		if !InHand(s.G.Players[0], insts[inHandIdx]) {
 			t.Errorf("the card put into hand is in player 0's hand (FR-MOD-001 4)")
 		}
-		if LpInHand(s, insts[notInHandIdx]) {
+		if InHand(s.G.Players[0], insts[notInHandIdx]) {
 			t.Errorf("the other card is not in hand (it goes on the bottom)")
 		}
 		LtWantDeck(t, s, insts, "C stays on top and the other looked card is on the bottom", wantDeck...)
@@ -118,13 +118,13 @@ func TestCard_HourglassDiviner_PutsTheChosenCardIntoHand(t *testing.T) {
 func TestCard_HourglassDiviner_TimeoutPutsTheTopCardIntoHand(t *testing.T) {
 	// Covers: SVY-R41, SVY-R42
 	s, c, insts := hdDeploy(t, []*Card{LtOther("A"), LtOther("B"), LtOther("C")}, Answer{Timeout: true})
-	if n := len(LtLooks(s)); n != 1 {
+	if n := len(AskedKind(s, 0, DecideLook)); n != 1 {
 		t.Fatalf("player 0 is asked one DecideLook, got %d", n)
 	}
-	if !LpInHand(s, insts[0]) {
+	if !InHand(s.G.Players[0], insts[0]) {
 		t.Errorf("a timeout takes the first eligible card for the required pick: A is in hand (SVY-R41)")
 	}
-	if LpInHand(s, insts[1]) {
+	if InHand(s.G.Players[0], insts[1]) {
 		t.Errorf("B is not in hand")
 	}
 	LtWantDeck(t, s, insts, "C on top, then B on the bottom (the rest in the order seen, SVY-R42)", 2, 1)
@@ -141,7 +141,7 @@ func TestCard_HourglassDiviner_OneCardLeftGoesIntoHand(t *testing.T) {
 		if len(d.Options) != 1 || d.Options[0].Label != "Card 1, A: into your hand" {
 			t.Errorf("exactly one option, Card 1, A: into your hand: %+v (SVY-R60)", d.Options)
 		}
-		if !LpInHand(s, insts[0]) {
+		if !InHand(s.G.Players[0], insts[0]) {
 			t.Errorf("with one card left it goes into hand, the first destination (SVY-R60)")
 		}
 		LtWantDeck(t, s, insts, "the deck is empty")
@@ -167,7 +167,7 @@ func TestCard_HourglassDiviner_EmptyDeckAsksNothing(t *testing.T) {
 	before := len(s.G.Players[0].Hand) // the Diviner is not in hand yet: DeployPaid gives it, and the deploy takes it out again
 	DeployPaid(s, 0, c, ZoneReserves, 2, 0)
 	hdWantDiviner(t, s, c)
-	if n := len(LtLooks(s)); n != 0 {
+	if n := len(AskedKind(s, 0, DecideLook)); n != 0 {
 		t.Errorf("with no cards in the deck no look is asked: %d (FR-MOD-001 4)", n)
 	}
 	if got := len(s.G.Players[0].Hand); got != before {

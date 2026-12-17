@@ -37,7 +37,7 @@ func fsAsk(s *Scene, slot ability.Target, pick int) []int {
 	if len(asks) != 1 {
 		s.T.Fatalf("one target question, got %d decisions", len(asks))
 	}
-	return PpRefs(asks[0])
+	return Refs(asks[0])
 }
 
 // fsKillAsk runs the deploy trigger "destroy chosen <slot>", the seat taking
@@ -50,7 +50,7 @@ func fsKillAsk(s *Scene, slot ability.Target) []int {
 	if len(asks) != 1 {
 		s.T.Fatalf("one target question, got %d decisions", len(asks))
 	}
-	return PpRefs(asks[0])
+	return Refs(asks[0])
 }
 
 func fsWantRefs(t *testing.T, got, want []int, why string) {
@@ -80,7 +80,7 @@ func TestFR_TGT_001_SubtypesMatchAnyOfTheList(t *testing.T) {
 	s := NewScene(t)
 	p := fsFivePile(s)
 	got := fsAsk(s, fsPileSlot(0, "Fungus", "Plant"), 2)
-	fsWantRefs(t, got, PpInstIDs(p[0], p[1], p[2]), "a card carrying at least one listed subtype is listed, any other is not (FR-TGT-001)")
+	fsWantRefs(t, got, InstIDs(p[0], p[1], p[2]), "a card carrying at least one listed subtype is listed, any other is not (FR-TGT-001)")
 	pl := s.G.Players[0]
 	if !InHand(pl, p[2]) || InDiscardPile(pl, p[2]) {
 		t.Errorf("the chosen card goes to hand")
@@ -96,7 +96,7 @@ func TestFR_TGT_001_EmptySubtypesIsNoCriterion(t *testing.T) {
 	s := NewScene(t)
 	p := fsFivePile(s)
 	got := fsAsk(s, fsPileSlot(0), 0)
-	fsWantRefs(t, got, PpInstIDs(p...), "with no subtype listed every card matches (FR-TGT-001)")
+	fsWantRefs(t, got, InstIDs(p...), "with no subtype listed every card matches (FR-TGT-001)")
 }
 
 func TestFR_TGT_001_SubtypesAndKindsAreAConjunction(t *testing.T) {
@@ -106,7 +106,7 @@ func TestFR_TGT_001_SubtypesAndKindsAreAConjunction(t *testing.T) {
 		FsSub(Structure("Fungus Wall", 0, 3, ability.Keywords{}), "Fungus"),
 		FsSub(Unit("Fungus Unit 2", 1, 1, ability.Keywords{}), "Fungus"))
 	got := fsAsk(s, fsPileSlot(ability.KindUnit, "Fungus"), 0)
-	fsWantRefs(t, got, PpInstIDs(p[0], p[2]), "a Fungus structure fails the unit criterion, a Fungus unit passes both (FR-TGT-001)")
+	fsWantRefs(t, got, InstIDs(p[0], p[2]), "a Fungus structure fails the unit criterion, a Fungus unit passes both (FR-TGT-001)")
 }
 
 func TestFR_TGT_001_SubtypesAndAllegianceAreAConjunction(t *testing.T) {
@@ -114,7 +114,7 @@ func TestFR_TGT_001_SubtypesAndAllegianceAreAConjunction(t *testing.T) {
 	mine := s.InDiscard(0, FsSub(Unit("Mine 1", 1, 1, ability.Keywords{}), "Fungus"), FsSub(Unit("Mine 2", 1, 1, ability.Keywords{}), "Fungus"))
 	s.InDiscard(1, FsSub(Unit("Theirs", 1, 1, ability.Keywords{}), "Fungus"))
 	got := fsAsk(s, fsPileSlot(0, "Fungus"), 0)
-	fsWantRefs(t, got, PpInstIDs(mine...), "a Fungus card in the opponent's pile fails the allied criterion (FR-TGT-001)")
+	fsWantRefs(t, got, InstIDs(mine...), "a Fungus card in the opponent's pile fails the allied criterion (FR-TGT-001)")
 }
 
 func TestFR_TGT_001_SubtypesAndScratchAreAConjunction(t *testing.T) {
@@ -177,11 +177,11 @@ func TestFR_TGT_001_PilePickReadsSubtypes(t *testing.T) {
 	s.PpScript(Answer{Picks: []int{1}})
 	pick := PpPick(ability.OpReturnToHand, ability.Filter{Allegiance: ability.AllegianceAllied, Subtypes: []string{"Fungus"}, Zone: ability.ZoneDiscard}, 0)
 	s.IydDeploy(IydTrigger(false, nil, pick))
-	asks := PpPicks(s)
+	asks := AskedKind(s, 0, DecidePick)
 	if len(asks) != 1 {
 		t.Fatalf("one pick question, got %d", len(asks))
 	}
-	fsWantRefs(t, PpRefs(asks[0]), PpInstIDs(p[0], p[2]), "the pick offers the cards carrying Fungus only (FR-TGT-001, SVY-R3)")
+	fsWantRefs(t, Refs(asks[0]), InstIDs(p[0], p[2]), "the pick offers the cards carrying Fungus only (FR-TGT-001, SVY-R3)")
 	pl := s.G.Players[0]
 	if !InHand(pl, p[2]) {
 		t.Errorf("the card picked returns to hand")

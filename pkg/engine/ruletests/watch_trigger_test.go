@@ -115,7 +115,7 @@ func TestFR_TGT_001_WatchedSubjectKillsTheAttacker(t *testing.T) {
 	s.Put(1, ZoneMainTheater, WatcherStructure("Watcher", WatchTrigger(false, KillWatched())))
 	att := s.Put(0, ZoneMainTheater, Unit("Hitter", 3, 9, ability.Keywords{}))
 	s.Do(s.Attack(att, s.G.Players[1].HQ))
-	if s.Alive(att) || !InDiscard(s.G.Players[0], att.Inst) {
+	if s.Alive(att) || !InDiscardPile(s.G.Players[0], att.Inst) {
 		t.Errorf("killing the watched asset puts the attacker into its owner's discard pile")
 	}
 	s.WantDamage(s.G.Players[1].HQ, 0)
