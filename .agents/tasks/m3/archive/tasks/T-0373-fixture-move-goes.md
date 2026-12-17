@@ -4,7 +4,7 @@ title: "Fixture.Move goes: a move that fires triggers is a rule step (#217, harn
 kind: harness
 tier: flash
 wave: D.2
-status: review
+status: done
 branch: m3/autoloop-wave-d.2/T-0373-fixture-move-goes
 depends_on: [T-0372]
 claims: [file:pkg/engine/fixture.go, file:pkg/engine/export_test.go]
@@ -49,11 +49,11 @@ No new test: the existing tests are the check, and this task edits them only as 
 - This task file (status and Log)
 
 ## Done When
-- [ ] `git grep -n -F -e 'func (f *Fixture) Move' -e 'Fx.Move(' -- pkg` finds nothing
-- [ ] `git grep -n -F 'G.MoveOnBattlefield(' -- pkg` finds 16 lines, in the three test files of case 3
-- [ ] `go test ./pkg/engine` passes
-- [ ] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
-- [ ] `go tool task sim-compare -- autoloop/m3-wave-d.2` passes (starter and stress sims byte-identical to the run branch)
+- [x] `git grep -n -F -e 'func (f *Fixture) Move' -e 'Fx.Move(' -- pkg` finds nothing
+- [x] `git grep -n -F 'G.MoveOnBattlefield(' -- pkg` finds 16 lines, in the three test files of case 3
+- [x] `go test ./pkg/engine` passes
+- [x] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
+- [x] `go tool task sim-compare -- autoloop/m3-wave-d.2` passes (starter and stress sims byte-identical to the run branch)
 
 The lead compares the sorted test names at review (1956 under `pkg/engine/...`), because that needs a pipe.
 
@@ -72,3 +72,4 @@ The lead compares the sorted test names at review (1956 under `pkg/engine/...`),
     - `go test ./pkg/engine` -> PASS.
     - `go tool task check` -> PASS (`gofmt`, `go vet`, all Go tests, `cardtown lint --all`).
     - `go tool task sim-compare -- autoloop/m3-wave-d.2` -> PASS (`starter` and `stress` sims match `autoloop/m3-wave-d.2` byte for byte, exit codes included).
+- 2026-12-16 lead-architect (D5, round 1): Approved, merged into `autoloop/m3-wave-d.2` as c8f61c30. Scope: only Allowed Files changed, in one `feat(engine)` commit (45499bb1), with no test commit, as the task said. Verified against the diff, not the Log: everything under `pkg` is identical to the lead's dry run, and `engine-structs.md` changes by one word. So no assertion, comment or test name changed. Fences and reuse: `Fixture` has no rule step left, no old name survives (ADR 0007), and `MoveOnBattlefield` is an `export_test.go` gate (ADR 0011). Gates re-run in a review worktree: the first grep finds nothing and the second 16 lines; the same 1956 test names; `go tool task check` exit 0; `lint rules` 59 of 62, unchanged; `go tool task sim` exit 0 (P0 61.0%, P1 38.0%, draws 1.0%, no monitor violation); `go tool task sim-compare -- autoloop/m3-wave-d.2` `[PASS]`. #217 applied.
