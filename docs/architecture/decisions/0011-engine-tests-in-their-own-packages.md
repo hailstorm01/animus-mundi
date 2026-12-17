@@ -23,7 +23,7 @@ Three forms were considered:
 
 | Path | Holds | Package |
 | :--- | :--- | :--- |
-| `pkg/engine` | The kernel, plus the white-box tests: test functions that call an unexported kernel declaration other than through `Fixture`. | `engine`; tests `engine_test` |
+| `pkg/engine` | The kernel, plus the white-box tests: test functions that call an unexported kernel declaration other than through `Fixture`, or a test of the kernel function that a `Fixture` method reaches. | `engine`; tests `engine_test` |
 | `pkg/engine/export_test.go` | The unexported kernel declarations that the white-box tests call, exposed to `engine_test` (the standard Go idiom). | `engine` (test builds only) |
 | `pkg/engine/internal/access` | `Key`, a type that only packages under `pkg/engine/` can name. | `access` |
 | `pkg/engine/enginetest` | The scenario harness: the scene, card builders, real-card loading, the scripted chooser, the recorder and every helper used by more than one test file. Non-test files, no card names (the card-name fence covers it, like `pkg/view/viewtest`). | `enginetest` |
