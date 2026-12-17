@@ -235,15 +235,15 @@ type allBoard struct {
 	before                                    []*Asset // every asset but Ancient, before the attack
 }
 
-func newAllBoard(t *testing.T, DamageOpposingHQ [2]int, emptyDecks bool) *allBoard {
+func newAllBoard(t *testing.T, hqDamage [2]int, emptyDecks bool) *allBoard {
 	t.Helper()
 	s := NewScene(t)
 	if emptyDecks {
 		s.G.Players[0].Deck = nil
 		s.G.Players[1].Deck = nil
 	}
-	s.G.Players[0].HQ.Damage = DamageOpposingHQ[0]
-	s.G.Players[1].HQ.Damage = DamageOpposingHQ[1]
+	s.G.Players[0].HQ.Damage = hqDamage[0]
+	s.G.Players[1].HQ.Damage = hqDamage[1]
 	b := &allBoard{s: s}
 	b.ancient = s.Put(0, ZoneMainTheater, Mortal("Ancient", 0, 1, KilledTrigger(AllDamage(4, ability.Filter{}))))
 	b.wall = s.Put(1, ZoneMainTheater, Unit("Wall", 5, 30, ability.Keywords{}))

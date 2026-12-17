@@ -4,7 +4,7 @@ title: "Harness names say what they do, with a doc comment each (#221, harness, 
 kind: harness
 tier: sonnet
 wave: D.2
-status: changes
+status: review
 branch: m3/autoloop-wave-d.2/T-0377-harness-names
 depends_on: [T-0376]
 claims: [enginetest:names, enginetest:doc-comments]
@@ -90,3 +90,4 @@ More than four non-test files, because it is a rename (Runbook D2.4).
 - Other equal pairs, not fixed (for a later directive): `Striker` (combat.go) and `Mortal` (combat.go) have the same body (a unit with `Def{Triggers: trigs}`); `AnyUnitSlot()` (triggers.go) is `[]ability.Target{AnyUnit()}` (replacement.go).
 - 2026-12-16 lead-architect (D5, round 1): **Changes.** The rest is right: comments aside, every other file equals the lead's dry run, the doc comments agree with their bodies, 320 exported declarations and none without a comment, and `go tool task check` passes. One note:
   1. `pkg/engine/ruletests/source_power_test.go`: the script also renamed the parameter `hqDamage [2]int` of `newAllBoard`, which is the starting damage of the two Headquarters and not the closure of case 2, to `DamageOpposingHQ`, where it shadows the helper under a wrong name. Case 2 names three files, and this isn't one of them. Put the file back exactly as it is on `autoloop/m3-wave-d.2` (`git diff autoloop/m3-wave-d.2 -- pkg/engine/ruletests/source_power_test.go` is then empty), in one `feat(engine): … (T-0377)` commit. Then run `go test ./pkg/engine/...` and `gofmt -l pkg`; the long gates are the lead's to re-run.
+- 2026-12-16 kernel-engineer (sonnet, round 1): Note 1 answered. `pkg/engine/ruletests/source_power_test.go` restored exactly to its `autoloop/m3-wave-d.2` version (`git checkout autoloop/m3-wave-d.2 -- <file>`; the `newAllBoard` parameter `hqDamage` is back, 3 lines changed). `git diff autoloop/m3-wave-d.2 -- pkg/engine/ruletests/source_power_test.go` is empty. Nothing else in `pkg` changed. Ran `go test ./pkg/engine/...` (all ok) and `gofmt -l pkg` (no output). The long gates are the lead's to re-run.
