@@ -1,4 +1,4 @@
-package ruletests
+package engine_test
 
 import (
 	. "animus-mundi/pkg/engine"
@@ -9,7 +9,9 @@ import (
 )
 
 // Tests for the one place that moves a card between deck, hand and discard
-// (takeCard and putCard).
+// (takeCard and putCard). They test the kernel functions that Fixture.TakeCard
+// and Fixture.PutCard reach, so they are white-box and stay in pkg/engine
+// (ADR 0011).
 
 // piles is a snapshot of every pile of both players, by instance.
 type piles [2][3][]*Instance

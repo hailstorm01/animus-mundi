@@ -6,7 +6,8 @@
 // The scenario tests live in pkg/engine/ruletests (rules) and
 // pkg/engine/cardtests (cards), on the harness in pkg/engine/enginetest. The
 // tests in this folder are the white-box ones, which reach unexported
-// declarations through export_test.go (ADR 0011).
+// declarations through export_test.go, or test the kernel function that a
+// Fixture method reaches (ADR 0011).
 //
 // What runs now:
 //   - Match setup, first-player choice, partial mulligan, turn phases.
