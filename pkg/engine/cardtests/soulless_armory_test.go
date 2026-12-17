@@ -35,7 +35,7 @@ func TestCard_MobileArmory_EntersEitherZoneAsOneThree(t *testing.T) {
 	for _, z := range []Zone{ZoneMainTheater, ZoneReserves} {
 		s := NewScene(t)
 		c := s.Card("Mobile Armory")
-		s.DeployPaid(0, c, z, 3, 0)
+		DeployPaid(s, 0, c, z, 3, 0)
 		a := AssetOf(s.G, c)
 		if a == nil || a.Zone != z || a.Controller != 0 {
 			t.Fatalf("the Armory is on the battlefield in the chosen zone %v of player 0 (FR-TRN-003)", z)
@@ -204,7 +204,7 @@ func TestCard_MobileArmory_MayActivateTheTurnItDeploys(t *testing.T) {
 	s := NewScene(t)
 	ally := s.Put(0, ZoneMainTheater, Unit("Ally", 2, 5, ability.Keywords{}))
 	c := s.Card("Mobile Armory")
-	s.DeployPaid(0, c, ZoneMainTheater, 3, 0)
+	DeployPaid(s, 0, c, ZoneMainTheater, 3, 0)
 	m := AssetOf(s.G, c)
 	if m == nil {
 		t.Fatalf("the Armory is deployed")
@@ -242,7 +242,7 @@ func TestCard_MobileArmory_TimeoutTakesTheFirstOption(t *testing.T) {
 func maHookScene(t *testing.T, step ability.Step) (*Scene, *Asset, *Asset) {
 	t.Helper()
 	s := NewScene(t)
-	m := s.Put(0, ZoneMainTheater, s.CardWithTrigger("Mobile Armory", ExhaustTrigger(step)))
+	m := s.Put(0, ZoneMainTheater, CardWithTrigger(s, "Mobile Armory", ExhaustTrigger(step)))
 	s.SetPool(0, 0, 0)
 	ally := s.Put(0, ZoneMainTheater, Unit("Ally", 2, 5, ability.Keywords{}))
 	return s, m, ally

@@ -95,26 +95,6 @@ func (s *Scene) EnactFree(e ability.Effect) {
 // OptionalAsks counts the "you may" questions in ds.
 func OptionalAsks(ds []engine.Decision) int { return CountKind(ds, engine.DecideOptional) }
 
-// TargetAsks returns the DecideTarget questions in ds, in order.
-func TargetAsks(ds []engine.Decision) []engine.Decision {
-	var out []engine.Decision
-	for _, d := range ds {
-		if d.Kind == engine.DecideTarget {
-			out = append(out, d)
-		}
-	}
-	return out
-}
-
-// PicksOf turns assets into scripted picks, one answer each.
-func PicksOf(as []*engine.Asset) []Tpick {
-	out := make([]Tpick, len(as))
-	for i, a := range as {
-		out[i] = Pick(a)
-	}
-	return out
-}
-
 // RunPool scripts player 0's answers, leaves player 1 unscripted-but-recording
 // (it must never be asked), and runs to the start of player 0's next turn.
 func (s *Scene) RunPool(answers ...engine.Answer) (from int) {
@@ -377,4 +357,68 @@ func WantOnlyDamaged(t *testing.T, s *Scene, want *engine.Asset, rule string) {
 // MdChosenMove is "move the chosen unit to the zone its controller chooses".
 func MdChosenMove() ability.Step {
 	return ability.Step{Op: ability.OpMoveZone, Subject: ability.SubjectTarget, Target: 0, ChooseTo: true}
+}
+
+// TargetAsk returns the one DecideTarget question put to seat 0.
+func TargetAsk(t *testing.T, s *Scene) engine.Decision {
+	t.Helper()
+	var out []engine.Decision
+	for _, d := range s.Asked(0) {
+		if d.Kind == engine.DecideTarget {
+			out = append(out, d)
+		}
+	}
+	if len(out) != 1 {
+		t.Fatalf("the chosen mode has one target slot, so exactly one target question: asked %d", len(out))
+	}
+	return out[0]
+}
+
+// EnactAsk scripts a for player 0, enacts inst, and returns the one target
+// question put to seat 0.
+func EnactAsk(t *testing.T, s *Scene, inst *engine.Instance, a engine.Answer) engine.Decision {
+	t.Helper()
+	s.Script(0, a)
+	s.Do(EnactAction(inst))
+	return TargetAsk(t, s)
+}
+
+// ChooseAsset installs a chooser for seat 0 that answers every decision by
+// picking the option that refers to target, and records the decisions asked.
+func ChooseAsset(s *Scene, target *engine.Asset) {
+	if s.Asks == nil {
+		s.Asks = map[engine.PlayerID][]engine.Decision{}
+	}
+	s.Asks[0] = nil
+	s.Fx.SetChooser(0, func(_ *engine.Game, d engine.Decision) engine.Answer {
+		s.Asks[0] = append(s.Asks[0], d)
+		for i, o := range d.Options {
+			if o.Ref == target.ID {
+				return engine.Answer{Picks: []int{i}}
+			}
+		}
+		s.T.Errorf("target %s is not offered in %q: %v", target, d.Prompt, d.Options)
+		return engine.Answer{Timeout: true}
+	})
+}
+
+// CountKind counts the decisions of kind k.
+func CountKind(ds []engine.Decision, k engine.DecisionKind) int {
+	n := 0
+	for _, d := range ds {
+		if d.Kind == k {
+			n++
+		}
+	}
+	return n
+}
+
+func RrZoneAsks(s *Scene) []engine.Decision {
+	var out []engine.Decision
+	for _, d := range s.Asked(0) {
+		if d.Kind == engine.DecideZone {
+			out = append(out, d)
+		}
+	}
+	return out
 }

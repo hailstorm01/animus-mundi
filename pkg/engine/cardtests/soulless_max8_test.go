@@ -65,7 +65,7 @@ func TestCard_MAX8AutonomousWarsuit_EntersReservesAsFourSeven(t *testing.T) {
 	s := NewScene(t)
 	mxChoose(s, mxFixed(s.G.Players[0].HQ), mxFixed(s.G.Players[0].HQ))
 	c := s.Card(mxName)
-	s.DeployPaid(0, c, ZoneReserves, 6, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 6, 0)
 	a := AssetOf(s.G, c)
 	if a == nil || a.Zone != ZoneReserves || a.Controller != 0 {
 		t.Fatalf("the Warsuit is on the battlefield in player 0's Reserves after deploying (FR-TRN-003)")
@@ -113,7 +113,7 @@ func TestCard_MAX8AutonomousWarsuit_AsksTwoSlotsDamageFirst(t *testing.T) {
 		}
 	})
 	c := s.Card(mxName)
-	s.DeployPaid(0, c, ZoneReserves, 6, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 6, 0)
 	war := AssetOf(s.G, c)
 	if war == nil {
 		t.Fatalf("the Warsuit is on the battlefield")
@@ -149,7 +149,7 @@ func TestCard_MAX8AutonomousWarsuit_AlliedWardedUnitIsOffered(t *testing.T) {
 	foeWard := s.Put(1, ZoneMainTheater, Unit("FoeWard", 1, 5, ability.Keywords{Ward: true}))
 	hq := s.G.Players[0].HQ
 	mxChoose(s, mxFixed(hq), mxFixed(hq))
-	s.DeployPaid(0, s.Card(mxName), ZoneReserves, 6, 0)
+	DeployPaid(s, 0, s.Card(mxName), ZoneReserves, 6, 0)
 	asks := TargetAsks(s.Asked(0))
 	if len(asks) != 2 {
 		t.Fatalf("two target questions: asked %d", len(asks))
@@ -174,7 +174,7 @@ func TestCard_MAX8AutonomousWarsuit_SameAssetForBothTakesTwoThenHealsTwo(t *test
 	s := NewScene(t)
 	foe := s.Put(1, ZoneMainTheater, Unit("Frail", 1, 2, ability.Keywords{}))
 	mxChoose(s, mxFixed(foe), mxFixed(foe))
-	s.DeployPaid(0, s.Card(mxName), ZoneReserves, 6, 0)
+	DeployPaid(s, 0, s.Card(mxName), ZoneReserves, 6, 0)
 	if !s.Alive(foe) {
 		t.Fatalf("the death sweep runs only after the whole trigger, so the unit healed back to 0 damage survives (FR-LAY-002, SVY-R35)")
 	}
@@ -195,7 +195,7 @@ func TestCard_MAX8AutonomousWarsuit_HealsAnotherAssetLethallyDamagedOneDies(t *t
 	ally := s.Put(0, ZoneMainTheater, Unit("Hurt", 1, 9, ability.Keywords{}))
 	ally.Damage = 3
 	mxChoose(s, mxFixed(foe), mxFixed(ally))
-	s.DeployPaid(0, s.Card(mxName), ZoneReserves, 6, 0)
+	DeployPaid(s, 0, s.Card(mxName), ZoneReserves, 6, 0)
 	if s.Alive(foe) || !InDiscardPile(s.G.Players[1], foe.Inst) {
 		t.Errorf("a Health 2 unit taking 2 dies at the sweep and its card is in its owner's discard pile (FR-LAY-002)")
 	}
@@ -208,13 +208,13 @@ func TestCard_MAX8AutonomousWarsuit_HealNeverGoesBelowZero(t *testing.T) {
 	ally := s.Put(0, ZoneMainTheater, Unit("Hurt", 1, 9, ability.Keywords{}))
 	ally.Damage = 1
 	mxChoose(s, mxFixed(s.G.Players[1].HQ), mxFixed(ally))
-	s.DeployPaid(0, s.Card(mxName), ZoneReserves, 6, 0)
+	DeployPaid(s, 0, s.Card(mxName), ZoneReserves, 6, 0)
 	s.WantDamage(ally, 0)
 
 	s2 := NewScene(t)
 	whole := s2.Put(0, ZoneMainTheater, Unit("Whole", 1, 9, ability.Keywords{}))
 	mxChoose(s2, mxFixed(s2.G.Players[1].HQ), mxFixed(whole))
-	s2.DeployPaid(0, s2.Card(mxName), ZoneReserves, 6, 0)
+	DeployPaid(s2, 0, s2.Card(mxName), ZoneReserves, 6, 0)
 	s2.WantDamage(whole, 0)
 	if h := mxHeals(s2.G.Log, whole); len(h) != 1 || h[0].Amount != 0 {
 		t.Errorf("healing an undamaged asset logs a heal of 0 and changes nothing: %+v", h)
@@ -228,7 +228,7 @@ func TestCard_MAX8AutonomousWarsuit_CanHealAHeadquarters(t *testing.T) {
 	hq0.Damage = 3
 	before := s.G.CurrentHealth(hq1)
 	mxChoose(s, mxFixed(hq1), mxFixed(hq0))
-	s.DeployPaid(0, s.Card(mxName), ZoneReserves, 6, 0)
+	DeployPaid(s, 0, s.Card(mxName), ZoneReserves, 6, 0)
 	s.WantDamage(hq0, 1)
 	if got := s.G.CurrentHealth(hq1); got != before-2 {
 		t.Errorf("the opposing Headquarters remaining Health drops by 2: got %d, want %d", got, before-2)
@@ -244,7 +244,7 @@ func TestCard_MAX8AutonomousWarsuit_CanDamageItself(t *testing.T) {
 	ally := s.Put(0, ZoneMainTheater, Unit("Ally", 1, 9, ability.Keywords{}))
 	c := s.Card(mxName)
 	mxChoose(s, mxSelf(s, c), mxFixed(ally))
-	s.DeployPaid(0, c, ZoneReserves, 6, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 6, 0)
 	war := AssetOf(s.G, c)
 	if war == nil {
 		t.Fatalf("a 4/7 Warsuit survives 2 damage")
@@ -258,7 +258,7 @@ func TestCard_MAX8AutonomousWarsuit_ScratchCompanyCanBeKilled(t *testing.T) {
 	sc := s.PutScratch(1)
 	hq := s.G.Players[0].HQ
 	mxChoose(s, mxFixed(sc), mxFixed(hq))
-	s.DeployPaid(0, s.Card(mxName), ZoneReserves, 6, 0)
+	DeployPaid(s, 0, s.Card(mxName), ZoneReserves, 6, 0)
 	if s.Alive(sc) {
 		t.Errorf("a Scratch Company (1/1) taking 2 damage is destroyed at the sweep (FR-ZON-005, FR-LAY-002)")
 	}
@@ -269,7 +269,7 @@ func TestCard_MAX8AutonomousWarsuit_ArmorAbsorbsAndHealLeavesArmor(t *testing.T)
 	s := NewScene(t)
 	arm := s.Put(1, ZoneMainTheater, Unit("Armored", 1, 5, ability.Keywords{Armor: 1}))
 	mxChoose(s, mxFixed(arm), mxFixed(s.G.Players[0].HQ))
-	s.DeployPaid(0, s.Card(mxName), ZoneReserves, 6, 0)
+	DeployPaid(s, 0, s.Card(mxName), ZoneReserves, 6, 0)
 	if arm.Armor != 0 {
 		t.Errorf("the first point of damage removes the 1 Armor: Armor %d, want 0 (FR-KWD-002k)", arm.Armor)
 	}
@@ -279,7 +279,7 @@ func TestCard_MAX8AutonomousWarsuit_ArmorAbsorbsAndHealLeavesArmor(t *testing.T)
 	arm2 := s2.Put(1, ZoneMainTheater, Unit("Armored", 1, 5, ability.Keywords{Armor: 1}))
 	arm2.Damage = 1
 	mxChoose(s2, mxFixed(arm2), mxFixed(arm2))
-	s2.DeployPaid(0, s2.Card(mxName), ZoneReserves, 6, 0)
+	DeployPaid(s2, 0, s2.Card(mxName), ZoneReserves, 6, 0)
 	s2.WantDamage(arm2, 0)
 	if arm2.Armor != 0 {
 		t.Errorf("heal leaves Armor alone and never restores it: Armor %d, want 0 (FR-KWD-002d)", arm2.Armor)
@@ -293,7 +293,7 @@ func TestCard_MAX8AutonomousWarsuit_TimeoutTakesTheFirstOptionForEach(t *testing
 	hq0 := s.G.Players[0].HQ
 	hq0.Damage = 1
 	s.Script(0, Answer{Timeout: true}, Answer{Timeout: true})
-	s.DeployPaid(0, s.Card(mxName), ZoneReserves, 6, 0)
+	DeployPaid(s, 0, s.Card(mxName), ZoneReserves, 6, 0)
 	if n := len(s.Asked(0)); n != 2 {
 		t.Fatalf("asked %d times, want 2", n)
 	}
@@ -315,7 +315,7 @@ func TestCard_MAX8AutonomousWarsuit_DamageTargetGoneStillHeals(t *testing.T) {
 			StormKill(s, foe)
 		}
 	})
-	s.DeployPaid(0, s.Card(mxName), ZoneReserves, 6, 0)
+	DeployPaid(s, 0, s.Card(mxName), ZoneReserves, 6, 0)
 	if s.Alive(foe) {
 		t.Fatalf("setup: the damage target should have left before the trigger resolves")
 	}
@@ -337,7 +337,7 @@ func TestCard_MAX8AutonomousWarsuit_HealTargetGoneStillDamages(t *testing.T) {
 			StormKill(s, ally)
 		}
 	})
-	s.DeployPaid(0, s.Card(mxName), ZoneReserves, 6, 0)
+	DeployPaid(s, 0, s.Card(mxName), ZoneReserves, 6, 0)
 	if s.Alive(ally) {
 		t.Fatalf("setup: the heal target should have left before the trigger resolves")
 	}
@@ -357,7 +357,7 @@ func TestCard_MAX8AutonomousWarsuit_SourceGoneStillResolves(t *testing.T) {
 			StormKill(s, war)
 		}
 	})
-	inst := s.DeployPaid(0, c, ZoneReserves, 6, 0)
+	inst := DeployPaid(s, 0, c, ZoneReserves, 6, 0)
 	if AssetOf(s.G, c) != nil {
 		t.Fatalf("setup: the Warsuit should have left before the trigger resolves")
 	}

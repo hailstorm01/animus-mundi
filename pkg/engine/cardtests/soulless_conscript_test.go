@@ -20,7 +20,7 @@ func TestCard_ConscriptRifles_EntersReservesAsTwoTwo(t *testing.T) {
 	s := NewScene(t)
 	s.Script(0)
 	c := s.Card("Conscript Rifles")
-	s.DeployPaid(0, c, ZoneReserves, 2, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 2, 0)
 	a := AssetOf(s.G, c)
 	if a == nil || a.Zone != ZoneReserves || a.Controller != 0 {
 		t.Fatalf("Conscript Rifles is on the battlefield in player 0's Reserves after deploying (FR-TRN-003)")
@@ -59,7 +59,7 @@ func TestCard_ConscriptRifles_AloneDealsOneToItself(t *testing.T) {
 	s := NewScene(t)
 	s.Script(0)
 	c := s.Card("Conscript Rifles")
-	s.DeployPaid(0, c, ZoneReserves, 2, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 2, 0)
 	if n := len(s.Asked(0)); n != 0 {
 		t.Errorf("the only legal unit is Conscript Rifles itself, so nothing is asked: asked %d times (Single-Option Fast-Path)", n)
 	}
@@ -84,7 +84,7 @@ func TestCard_ConscriptRifles_DealsOneToTheChosenUnit(t *testing.T) {
 	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 1, 3, ability.Keywords{}))
 	StormChoose(s, func() *Asset { return foe })
 	c := s.Card("Conscript Rifles")
-	s.DeployPaid(0, c, ZoneReserves, 2, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 2, 0)
 	d := CrOneQuestion(t, s)
 	WantOptions(t, d, "the opposing unit and Conscript Rifles itself (FR-TGT-001)", foe, AssetOf(s.G, c))
 	s.WantDamage(foe, 1)
@@ -107,7 +107,7 @@ func TestCard_ConscriptRifles_OffersEveryNonScratchUnit(t *testing.T) {
 	s.PutScratch(1)
 	StormChoose(s, func() *Asset { return foeMain })
 	c := s.Card("Conscript Rifles")
-	s.DeployPaid(0, c, ZoneReserves, 2, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 2, 0)
 	d := CrOneQuestion(t, s)
 	WantOptions(t, d, "the four units and Conscript Rifles; no structure, Headquarters or Scratch Company (FR-TGT-001, FR-ZON-005)",
 		allyMain, allyRes, foeMain, foeRes, AssetOf(s.G, c))
@@ -124,7 +124,7 @@ func TestCard_ConscriptRifles_UnitTurnedFaceDownNotOffered(t *testing.T) {
 	foe := s.Put(1, ZoneReserves, Unit("FaceUp", 1, 5, ability.Keywords{}))
 	StormChoose(s, func() *Asset { return foe })
 	c := s.Card("Conscript Rifles")
-	s.DeployPaid(0, c, ZoneReserves, 2, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 2, 0)
 	d := CrOneQuestion(t, s)
 	WantOptions(t, d, "a unit turned face down is a Scratch Company and is not offered; the face-up unit and Conscript Rifles are (FR-ENT-103, FR-TGT-001)",
 		foe, AssetOf(s.G, c))
@@ -138,7 +138,7 @@ func TestCard_ConscriptRifles_LethalDamageKills(t *testing.T) {
 	foe := s.Put(1, ZoneMainTheater, Unit("Frail", 1, 1, ability.Keywords{}))
 	inst := foe.Inst
 	StormChoose(s, func() *Asset { return foe })
-	s.DeployPaid(0, s.Card("Conscript Rifles"), ZoneReserves, 2, 0)
+	DeployPaid(s, 0, s.Card("Conscript Rifles"), ZoneReserves, 2, 0)
 	if s.Alive(foe) || !InDiscardPile(s.G.Players[1], inst) {
 		t.Errorf("a Health 1 unit taking 1 dies and its card is in its owner's discard pile (FR-LAY-002, FR-ZON-002)")
 	}
@@ -149,13 +149,13 @@ func TestCard_ConscriptRifles_ResistantAndArmorApply(t *testing.T) {
 	s := NewScene(t)
 	res := s.Put(1, ZoneMainTheater, Unit("Resistant", 1, 5, ability.Keywords{Resistant: 1}))
 	StormChoose(s, func() *Asset { return res })
-	s.DeployPaid(0, s.Card("Conscript Rifles"), ZoneReserves, 2, 0)
+	DeployPaid(s, 0, s.Card("Conscript Rifles"), ZoneReserves, 2, 0)
 	s.WantDamage(res, 0)
 
 	s2 := NewScene(t)
 	arm := s2.Put(1, ZoneMainTheater, Unit("Armored", 1, 5, ability.Keywords{Armor: 1}))
 	StormChoose(s2, func() *Asset { return arm })
-	s2.DeployPaid(0, s2.Card("Conscript Rifles"), ZoneReserves, 2, 0)
+	DeployPaid(s2, 0, s2.Card("Conscript Rifles"), ZoneReserves, 2, 0)
 	s2.WantDamage(arm, 0)
 	if arm.Armor != 0 {
 		t.Errorf("the 1 Armor absorbs the 1 damage and is spent: Armor %d, want 0 (FR-KWD-002k)", arm.Armor)
@@ -168,7 +168,7 @@ func TestCard_ConscriptRifles_WardedOpposingUnitNotOffered(t *testing.T) {
 	foeWard := s.Put(1, ZoneMainTheater, Unit("FoeWard", 1, 5, ability.Keywords{Ward: true}))
 	s.Script(0)
 	c := s.Card("Conscript Rifles")
-	s.DeployPaid(0, c, ZoneReserves, 2, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 2, 0)
 	if n := len(s.Asked(0)); n != 0 {
 		t.Errorf("an opposing Warded unit is not offered, so Conscript Rifles is the only option and nothing is asked: asked %d (FR-KWD-002h)", n)
 	}
@@ -180,7 +180,7 @@ func TestCard_ConscriptRifles_WardedOpposingUnitNotOffered(t *testing.T) {
 	s2.Put(1, ZoneMainTheater, Unit("FoeWard2", 1, 5, ability.Keywords{Ward: true}))
 	StormChoose(s2, func() *Asset { return allyWard })
 	c2 := s2.Card("Conscript Rifles")
-	s2.DeployPaid(0, c2, ZoneReserves, 2, 0)
+	DeployPaid(s2, 0, c2, ZoneReserves, 2, 0)
 	d := CrOneQuestion(t, s2)
 	WantOptions(t, d, "an allied Warded unit is offered, the opposing one is not (FR-KWD-002h)", allyWard, AssetOf(s2.G, c2))
 	s2.WantDamage(allyWard, 1)
@@ -197,7 +197,7 @@ func TestCard_ConscriptRifles_TargetGoneDealsNothing(t *testing.T) {
 		}
 	})
 	c := s.Card("Conscript Rifles")
-	s.DeployPaid(0, c, ZoneReserves, 2, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 2, 0)
 	if n := len(DamageEvents(s.G.Log)); n != 0 {
 		t.Errorf("a target that left before resolution is skipped and no damage event is logged: %d (FR-TGT-003, SVY-R25)", n)
 	}
@@ -220,7 +220,7 @@ func TestCard_ConscriptRifles_SourceGoneStillDeals(t *testing.T) {
 			StormKill(s, cr)
 		}
 	})
-	inst := s.DeployPaid(0, c, ZoneReserves, 2, 0)
+	inst := DeployPaid(s, 0, c, ZoneReserves, 2, 0)
 	if AssetOf(s.G, c) != nil {
 		t.Fatalf("setup: Conscript Rifles should have left before resolution")
 	}

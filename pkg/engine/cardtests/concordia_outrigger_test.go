@@ -17,7 +17,7 @@ func TestCard_HurricaneOutrigger_EntersReservesAsTwoOne(t *testing.T) {
 	// Covers: FR-TRN-003, FR-SET-004
 	s := NewScene(t)
 	c := s.Card("Hurricane Outrigger")
-	s.DeployPaid(0, c, ZoneReserves, 2, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 2, 0)
 	a := AssetOf(s.G, c)
 	if a == nil || a.Zone != ZoneReserves || a.Controller != 0 {
 		t.Fatalf("the Outrigger is on the battlefield in player 0's Reserves after deploying (FR-TRN-003)")
@@ -58,7 +58,7 @@ func TestCard_HurricaneOutrigger_HeadquartersGetsOnePower(t *testing.T) {
 	hq0, hq1 := VrHQ(s, 0), VrHQ(s, 1)
 	from := len(s.G.Log)
 	c := s.Card("Hurricane Outrigger")
-	s.DeployPaid(0, c, ZoneReserves, 2, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 2, 0)
 	if got := s.G.Power(hq0); got != 4 {
 		t.Errorf("player 0's Headquarters has power 4 (3 + 1): got %d (FR-LAY-001)", got)
 	}
@@ -92,7 +92,7 @@ func TestCard_HurricaneOutrigger_HeadquartersGetsOnePower(t *testing.T) {
 func TestCard_HurricaneOutrigger_ExpiresAtEndOfTurn(t *testing.T) {
 	// Covers: FR-LAY-003, FR-TRN-001
 	s := NewScene(t)
-	s.DeployPaid(0, s.Card("Hurricane Outrigger"), ZoneReserves, 2, 0)
+	DeployPaid(s, 0, s.Card("Hurricane Outrigger"), ZoneReserves, 2, 0)
 	hq0 := VrHQ(s, 0)
 	if got := s.G.Power(hq0); got != 4 {
 		t.Fatalf("setup: the Headquarters has power 4 this turn, got %d", got)
@@ -110,7 +110,7 @@ func TestCard_HurricaneOutrigger_ExpiresAtEndOfTurn(t *testing.T) {
 func TestCard_HurricaneOutrigger_HeadquartersAttacksForFour(t *testing.T) {
 	// Covers: FR-CBT-002
 	s := NewScene(t)
-	s.DeployPaid(0, s.Card("Hurricane Outrigger"), ZoneReserves, 2, 0)
+	DeployPaid(s, 0, s.Card("Hurricane Outrigger"), ZoneReserves, 2, 0)
 	hq0, hq1 := VrHQ(s, 0), VrHQ(s, 1)
 	s.Do(s.Attack(hq0, hq1))
 	s.WantDamage(hq1, 4)
@@ -135,7 +135,7 @@ func TestCard_HurricaneOutrigger_OpponentsOutriggerBoostsTheirHeadquarters(t *te
 	s := NewScene(t)
 	s.EndTurn()
 	c := s.Card("Hurricane Outrigger")
-	s.DeployPaid(1, c, ZoneReserves, 2, 0)
+	DeployPaid(s, 1, c, ZoneReserves, 2, 0)
 	if got := s.G.Power(VrHQ(s, 1)); got != 4 {
 		t.Errorf("player 1's Headquarters has power 4: got %d (FR-LAY-001)", got)
 	}
@@ -167,7 +167,7 @@ func TestCard_HurricaneOutrigger_SourceGoneStillBoosts(t *testing.T) {
 			s.Fx.PutCard(a.Inst, ZoneDiscard, false)
 		}
 	})
-	inst := s.DeployPaid(0, c, ZoneReserves, 2, 0)
+	inst := DeployPaid(s, 0, c, ZoneReserves, 2, 0)
 	if AssetOf(s.G, c) != nil {
 		t.Fatalf("setup: the Outrigger should have left before its trigger resolved")
 	}
@@ -183,7 +183,7 @@ func TestCard_HurricaneOutrigger_FaceDownScratchDoesNothing(t *testing.T) {
 	// Covers: FR-ZON-005
 	s := NewScene(t)
 	s.OnTop(0, s.Card("Hurricane Outrigger"))
-	s.Do(EnactAction(s.GivePaid(0, s.Card("Growing Legion"), 0, 1)))
+	s.Do(EnactAction(GivePaid(s, 0, s.Card("Growing Legion"), 0, 1)))
 	p := s.G.Players[0]
 	if n := FaceDownCount(p); n != 1 {
 		t.Fatalf("setup: Scratch 1 makes one face-down Scratch Company, got %d", n)

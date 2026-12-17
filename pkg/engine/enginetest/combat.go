@@ -256,3 +256,14 @@ func Sweeper(t *testing.T, p engine.PlayerID, step ability.Step) (*Scene, Tboard
 	s.DeployFromHand(p, c)
 	return s, b, AssetOf(s.G, c), c
 }
+
+// NewDefileScene is a scene with the structure named defile on player 1's Main
+// Theater and a 3/9 vanilla attacker on player 0's. It returns the scene, the
+// structure and the attacker.
+func NewDefileScene(t *testing.T, defile string) (*Scene, *engine.Asset, *engine.Asset) {
+	t.Helper()
+	s := NewScene(t)
+	d := s.Put(1, engine.ZoneMainTheater, s.Card(defile))
+	att := s.Put(0, engine.ZoneMainTheater, Unit("Hitter", 3, 9, ability.Keywords{}))
+	return s, d, att
+}

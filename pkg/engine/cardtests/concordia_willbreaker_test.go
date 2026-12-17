@@ -32,7 +32,7 @@ func wbStructure(name string, cost int) *Card {
 func wbDeploy(s *Scene) *Card {
 	s.T.Helper()
 	c := s.Card("Will Breaker")
-	s.DeployPaid(0, c, ZoneReserves, 4, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 4, 0)
 	return c
 }
 
@@ -296,7 +296,7 @@ func TestCard_WillBreaker_SourceGoneStillKills(t *testing.T) {
 			StormKill(s, wb)
 		}
 	})
-	inst := s.DeployPaid(0, c, ZoneReserves, 4, 0)
+	inst := DeployPaid(s, 0, c, ZoneReserves, 4, 0)
 	if AssetOf(s.G, c) != nil {
 		t.Fatalf("setup: Will Breaker should have left before resolution")
 	}
@@ -314,7 +314,7 @@ func TestCard_WillBreaker_FaceDownScratchDoesNothing(t *testing.T) {
 	top := s.OnTop(0, s.Card("Will Breaker"))
 	foe := s.Put(1, ZoneMainTheater, wbUnit("Foe", 1, ability.Keywords{}))
 	s.Script(0)
-	s.Do(EnactAction(s.GivePaid(0, s.Card("Growing Legion"), 0, 1)))
+	s.Do(EnactAction(GivePaid(s, 0, s.Card("Growing Legion"), 0, 1)))
 	p := s.G.Players[0]
 	if !Scratched(p, top[0]) || FaceDownCount(p) != 1 {
 		t.Fatalf("setup: Will Breaker enters Reserves as a face-down Scratch Company (FR-ZON-005)")

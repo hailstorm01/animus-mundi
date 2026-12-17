@@ -16,7 +16,7 @@ func TestCard_GrowingLegion_ScratchesOne(t *testing.T) {
 	// Covers: FR-ZON-005
 	s := NewScene(t)
 	top := s.OnTop(0, Unit("TopA", 1, 1, ability.Keywords{}), Unit("TopB", 1, 1, ability.Keywords{}))
-	inst := s.GivePaid(0, s.Card("Growing Legion"), 0, 1)
+	inst := GivePaid(s, 0, s.Card("Growing Legion"), 0, 1)
 	s.Do(EnactAction(inst))
 	p := s.G.Players[0]
 	if n := FaceDownCount(p); n != 1 {
@@ -51,7 +51,7 @@ func TestCard_GrowingLegion_DoesNotUseTheHeadquarters(t *testing.T) {
 	if p.HQ.Exhausted {
 		t.Fatalf("setup: the Headquarters starts Readied")
 	}
-	s.Do(EnactAction(s.GivePaid(0, s.Card("Growing Legion"), 0, 1)))
+	s.Do(EnactAction(GivePaid(s, 0, s.Card("Growing Legion"), 0, 1)))
 	if p.HQ.Exhausted {
 		t.Errorf("Scratch 1 does not Exhaust the Headquarters: it is still Readied (FR-KWD-002m)")
 	}
@@ -62,7 +62,7 @@ func TestCard_GrowingLegion_EnactableWithAnExhaustedHeadquarters(t *testing.T) {
 	s := NewScene(t)
 	p := s.G.Players[0]
 	p.HQ.Exhausted = true
-	inst := s.GivePaid(0, s.Card("Growing Legion"), 0, 1)
+	inst := GivePaid(s, 0, s.Card("Growing Legion"), 0, 1)
 	if !OffersEnact(s.G, inst) {
 		t.Fatalf("an Exhausted Headquarters does not stop the Enact (FR-KWD-002m)")
 	}
@@ -77,7 +77,7 @@ func TestCard_GrowingLegion_EmptyDeckScratchesNothingAndDoesNotLose(t *testing.T
 	s := NewScene(t)
 	p := s.G.Players[0]
 	p.Deck = nil
-	inst := s.GivePaid(0, s.Card("Growing Legion"), 0, 1)
+	inst := GivePaid(s, 0, s.Card("Growing Legion"), 0, 1)
 	if !OffersEnact(s.G, inst) {
 		t.Fatalf("it can be enacted with a 0-card deck (FR-KWD-002m)")
 	}

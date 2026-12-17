@@ -41,7 +41,7 @@ func TestCard_DreadManifestation_DeploysToTheMainTheaterAsSevenEight(t *testing.
 	// Covers: FR-TRN-003
 	s := NewScene(t)
 	c := s.Card(dreadName)
-	s.DeployPaid(0, c, ZoneMainTheater, 7, 0)
+	DeployPaid(s, 0, c, ZoneMainTheater, 7, 0)
 	a := AssetOf(s.G, c)
 	if a == nil || a.Zone != ZoneMainTheater || a.Controller != 0 || !InAssets(s.G.Theater, a) {
 		t.Fatalf("the Manifestation is in the Main Theater after deploying (FR-TRN-003)")
@@ -58,7 +58,7 @@ func TestCard_DreadManifestation_DeploysToTheMainTheaterAsSevenEight(t *testing.
 
 	s2 := NewScene(t)
 	c2 := s2.Card(dreadName)
-	inst2 := s2.GivePaid(0, c2, 7, 0)
+	inst2 := GivePaid(s2, 0, c2, 7, 0)
 	s2.Reject(Action{Kind: ActDeploy, Player: 0, Card: inst2.ID, Zone: ZoneReserves})
 	if !InHand(s2.G.Players[0], inst2) || AssetOf(s2.G, c2) != nil {
 		t.Errorf("deploying the Manifestation to Reserves is rejected and the card stays in hand (FR-TRN-003)")

@@ -22,7 +22,7 @@ func hdDeploy(t *testing.T, cards []*Card, answers ...Answer) (*Scene, *Card, []
 	insts := s.OnTop(0, cards...)
 	s.Script(0, answers...)
 	c := s.Card("Hourglass Diviner")
-	s.DeployPaid(0, c, ZoneReserves, 2, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 2, 0)
 	return s, c, insts
 }
 
@@ -86,7 +86,7 @@ func TestCard_HourglassDiviner_PutsTheChosenCardIntoHand(t *testing.T) {
 		s.Script(0, Answer{Picks: picks})
 		oppDeck := slices.Clone(s.G.Players[1].Deck)
 		c := s.Card("Hourglass Diviner")
-		s.DeployPaid(0, c, ZoneReserves, 2, 0)
+		DeployPaid(s, 0, c, ZoneReserves, 2, 0)
 		d := LpParts(t, s, []Part{hand, bottom})
 		if d.Player != 0 || d.Min != 2 || d.Max != 2 {
 			t.Errorf("one pick per looked card, Min = Max = 2, asked of player 0: %+v (FR-MOD-001 4)", d)
@@ -165,7 +165,7 @@ func TestCard_HourglassDiviner_EmptyDeckAsksNothing(t *testing.T) {
 	s.G.Players[0].Deck = nil
 	c := s.Card("Hourglass Diviner")
 	before := len(s.G.Players[0].Hand) // the Diviner is not in hand yet: DeployPaid gives it, and the deploy takes it out again
-	s.DeployPaid(0, c, ZoneReserves, 2, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 2, 0)
 	hdWantDiviner(t, s, c)
 	if n := len(LtLooks(s)); n != 0 {
 		t.Errorf("with no cards in the deck no look is asked: %d (FR-MOD-001 4)", n)

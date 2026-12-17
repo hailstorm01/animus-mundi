@@ -32,7 +32,7 @@ func phalanxScene(t *testing.T) (s *Scene, p, x *Asset) {
 // Covers: FR-ZON-002, FR-TGT-003, SVY-R25
 func TestCard_ChainbreakerPhalanx_MarchMovesChosenUnitAndArmorsIt(t *testing.T) {
 	s, p, x := phalanxScene(t)
-	s.PhalanxChooser(Yes, x)
+	PhalanxChooser(s, Yes, x)
 	s.Do(Action{Kind: ActMarch, Player: 0, Asset: p.ID})
 	if got := s.G.Asset(p.ID); got == nil || got.Zone != ZoneMainTheater {
 		t.Fatalf("precondition: the March moves the Phalanx to the Main Theater, got %v", got)
@@ -56,7 +56,7 @@ func TestCard_ChainbreakerPhalanx_MarchMovesChosenUnitAndArmorsIt(t *testing.T) 
 func TestCard_ChainbreakerPhalanx_NoAlliedUnitInReservesAsksNothing(t *testing.T) {
 	s := NewScene(t)
 	p := s.Put(0, ZoneReserves, s.Card("Chainbreaker Phalanx"))
-	s.PhalanxChooser(Yes)
+	PhalanxChooser(s, Yes)
 	items := RecordPlaced(s)
 	s.Do(Action{Kind: ActMarch, Player: 0, Asset: p.ID})
 	if got := s.G.Asset(p.ID); got == nil || got.Zone != ZoneMainTheater {
@@ -84,7 +84,7 @@ func TestCard_ChainbreakerPhalanx_DeclineIsNotPlaced(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			s, p, x := phalanxScene(t)
-			s.PhalanxChooser(tc.answer, x)
+			PhalanxChooser(s, tc.answer, x)
 			items := RecordPlaced(s)
 			s.Do(Action{Kind: ActMarch, Player: 0, Asset: p.ID})
 			if got := s.G.Asset(p.ID); got == nil || got.Zone != ZoneMainTheater {
@@ -117,7 +117,7 @@ func TestCard_ChainbreakerPhalanx_MarchToReservesFiresNothing(t *testing.T) {
 	s := NewScene(t)
 	p := s.Put(0, ZoneMainTheater, s.Card("Chainbreaker Phalanx"))
 	x := s.Put(0, ZoneReserves, Unit("X", 2, 4, ability.Keywords{}))
-	s.PhalanxChooser(Yes, x)
+	PhalanxChooser(s, Yes, x)
 	s.Do(Action{Kind: ActMarch, Player: 0, Asset: p.ID})
 	if got := s.G.Asset(p.ID); got == nil || got.Zone != ZoneReserves {
 		t.Fatalf("precondition: the March moves the Phalanx to Reserves, got %v", got)
@@ -136,7 +136,7 @@ func TestCard_ChainbreakerPhalanx_DeployFiresNothing(t *testing.T) {
 	s := NewScene(t)
 	x := s.Put(0, ZoneReserves, Unit("X", 2, 4, ability.Keywords{}))
 	s.G.Players[0].Req, s.G.Players[0].Tac = 4, 0
-	s.PhalanxChooser(Yes, x)
+	PhalanxChooser(s, Yes, x)
 	s.DeployFromHand(0, s.Card("Chainbreaker Phalanx"))
 	if len(s.Asked(0)) != 0 {
 		t.Errorf("deploying is entering the battlefield, not moving, so nothing is asked: %v (SVY-R1)", KindsOf(s.Asked(0)))
@@ -153,7 +153,7 @@ func TestCard_ChainbreakerPhalanx_OnlyAlliedUnitsInReserves(t *testing.T) {
 	p := s.Put(0, ZoneReserves, s.Card("Chainbreaker Phalanx"))
 	enemy := s.Put(1, ZoneReserves, Unit("Enemy", 2, 4, ability.Keywords{}))
 	front := s.Put(0, ZoneMainTheater, Unit("Front", 2, 4, ability.Keywords{}))
-	s.PhalanxChooser(Yes, enemy, front)
+	PhalanxChooser(s, Yes, enemy, front)
 	s.Do(Action{Kind: ActMarch, Player: 0, Asset: p.ID})
 	for _, d := range s.Asked(0) {
 		if d.Kind != DecideTarget {
@@ -183,7 +183,7 @@ func TestCard_ChainbreakerPhalanx_ChainsIntoAnotherPhalanx(t *testing.T) {
 	a := s.Put(0, ZoneReserves, s.Card("Chainbreaker Phalanx"))
 	b := s.Put(0, ZoneReserves, s.Card("Chainbreaker Phalanx"))
 	c := s.Put(0, ZoneReserves, Unit("C", 2, 4, ability.Keywords{}))
-	s.PhalanxChooser(Yes, b, c)
+	PhalanxChooser(s, Yes, b, c)
 	// Record, as each ability is placed, its source, the stack depth and
 	// whether Phalanx B is already in the Main Theater with its armor.
 	type placed struct {

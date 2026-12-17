@@ -65,7 +65,7 @@ func TestCard_HellfireArmorers_HasWard(t *testing.T) {
 		t.Errorf("Hellfire Armorers has Ward (FR-KWD-002h)")
 	}
 	StormChoose(s, func() *Asset { return allyArm })
-	rifles := s.DeployPaid(0, s.Card("Conscript Rifles"), ZoneReserves, 2, 0)
+	rifles := DeployPaid(s, 0, s.Card("Conscript Rifles"), ZoneReserves, 2, 0)
 	d := CrOneQuestion(t, s)
 	WantOptions(t, d, "player 0's own Warded Armorers is offered, the opposing one is not (FR-KWD-002h)", allyArm, AssetOf(s.G, rifles.Card))
 	s.WantDamage(foeArm, 0)

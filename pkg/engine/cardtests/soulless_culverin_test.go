@@ -38,7 +38,7 @@ func TestCard_CulverinBrigade_EntersReservesAsFiveFour(t *testing.T) {
 	s := NewScene(t)
 	s.ScriptPlan(0, nil, nil, Pick())
 	c := s.Card("Culverin Brigade")
-	s.DeployPaid(0, c, ZoneReserves, 4, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 4, 0)
 	a := AssetOf(s.G, c)
 	if a == nil || a.Zone != ZoneReserves || a.Controller != 0 {
 		t.Fatalf("Culverin Brigade is on the battlefield in player 0's Reserves after deploying (FR-TRN-003)")
@@ -71,7 +71,7 @@ func TestCard_CulverinBrigade_DealsOneToEachOfTwoChosen(t *testing.T) {
 	f3 := cbFoe(s, "Foe3", ZoneMainTheater, 5)
 	s.ScriptPlan(0, nil, nil, Pick(f1, f2))
 	c := s.Card("Culverin Brigade")
-	s.DeployPaid(0, c, ZoneReserves, 4, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 4, 0)
 	cbOneQuestion(t, s, 2)
 	s.WantDamage(f1, 1)
 	s.WantDamage(f2, 1)
@@ -100,7 +100,7 @@ func TestCard_CulverinBrigade_OffersEveryOpposingAsset(t *testing.T) {
 	foeScratch := s.PutScratch(1)
 	s.Put(1, ZoneMainTheater, Unit("FoeWard", 1, 5, ability.Keywords{Ward: true}))
 	s.ScriptPlan(0, nil, nil, Pick())
-	s.DeployPaid(0, s.Card("Culverin Brigade"), ZoneReserves, 4, 0)
+	DeployPaid(s, 0, s.Card("Culverin Brigade"), ZoneReserves, 4, 0)
 	d := cbOneQuestion(t, s, 2)
 	WantOptions(t, d, "player 1's Headquarters, the two opposing units, the opposing structure and the opposing Scratch Company; no allied asset, Culverin Brigade or Warded unit (FR-TGT-001, FR-KWD-002h, FR-ZON-005)",
 		s.G.Players[1].HQ, foeMain, foeRes, foeStruct, foeScratch)
@@ -112,7 +112,7 @@ func TestCard_CulverinBrigade_MayChooseOne(t *testing.T) {
 	f1 := cbFoe(s, "Foe1", ZoneMainTheater, 5)
 	f2 := cbFoe(s, "Foe2", ZoneMainTheater, 5)
 	s.ScriptPlan(0, nil, nil, Pick(f1))
-	s.DeployPaid(0, s.Card("Culverin Brigade"), ZoneReserves, 4, 0)
+	DeployPaid(s, 0, s.Card("Culverin Brigade"), ZoneReserves, 4, 0)
 	WantDealt(t, s.G, f1, 1, 1, "the one chosen unit takes 1 damage")
 	WantDealt(t, s.G, f2, 0, 0, "the unchosen unit takes none")
 	if n := len(NonCombatDamage(s.G.Log)); n != 1 {
@@ -126,7 +126,7 @@ func TestCard_CulverinBrigade_MayChooseNone(t *testing.T) {
 	cbFoe(s, "Foe1", ZoneMainTheater, 5)
 	s.ScriptPlan(0, nil, nil, Pick())
 	c := s.Card("Culverin Brigade")
-	s.DeployPaid(0, c, ZoneReserves, 4, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 4, 0)
 	cbOneQuestion(t, s, 2)
 	WantNoNonCombatDamage(t, s.G, "up to 2 allows choosing none")
 	if got := TotalDamage(s.G); got != 0 {
@@ -143,7 +143,7 @@ func TestCard_CulverinBrigade_TimeoutChoosesNone(t *testing.T) {
 	cbFoe(s, "Foe1", ZoneMainTheater, 5)
 	cbFoe(s, "Foe2", ZoneReserves, 5)
 	s.ScriptPlan(0, nil, nil, TimeoutPick)
-	s.DeployPaid(0, s.Card("Culverin Brigade"), ZoneReserves, 4, 0)
+	DeployPaid(s, 0, s.Card("Culverin Brigade"), ZoneReserves, 4, 0)
 	cbOneQuestion(t, s, 2)
 	WantNoNonCombatDamage(t, s.G, "an up-to-N selection that times out chooses none (FR-MOD-001 section 6)")
 	if got := TotalDamage(s.G); got != 0 {
@@ -156,7 +156,7 @@ func TestCard_CulverinBrigade_OnlyTheHeadquartersStillAsks(t *testing.T) {
 	s := NewScene(t)
 	hq1 := s.G.Players[1].HQ
 	s.ScriptPlan(0, nil, nil, Pick(hq1))
-	s.DeployPaid(0, s.Card("Culverin Brigade"), ZoneReserves, 4, 0)
+	DeployPaid(s, 0, s.Card("Culverin Brigade"), ZoneReserves, 4, 0)
 	d := cbOneQuestion(t, s, 1)
 	WantOptions(t, d, "only player 1's Headquarters is legal", hq1)
 	s.WantDamage(hq1, 1)
@@ -172,7 +172,7 @@ func TestCard_CulverinBrigade_LethalDamageKills(t *testing.T) {
 	inst := frail.Inst
 	other := cbFoe(s, "Sturdy", ZoneReserves, 5)
 	s.ScriptPlan(0, nil, nil, Pick(frail, other))
-	s.DeployPaid(0, s.Card("Culverin Brigade"), ZoneReserves, 4, 0)
+	DeployPaid(s, 0, s.Card("Culverin Brigade"), ZoneReserves, 4, 0)
 	if s.Alive(frail) || !InDiscardPile(s.G.Players[1], inst) {
 		t.Errorf("a Health 1 unit taking 1 dies and its card is in its owner's discard pile (FR-LAY-002)")
 	}
@@ -184,7 +184,7 @@ func TestCard_CulverinBrigade_ArmorAbsorbs(t *testing.T) {
 	s := NewScene(t)
 	arm := s.Put(1, ZoneMainTheater, Unit("Armored", 1, 5, ability.Keywords{Armor: 1}))
 	s.ScriptPlan(0, nil, nil, Pick(arm))
-	s.DeployPaid(0, s.Card("Culverin Brigade"), ZoneReserves, 4, 0)
+	DeployPaid(s, 0, s.Card("Culverin Brigade"), ZoneReserves, 4, 0)
 	s.WantDamage(arm, 0)
 	if arm.Armor != 0 {
 		t.Errorf("the 1 Armor absorbs the 1 damage and is spent: Armor %d, want 0 (FR-KWD-002k)", arm.Armor)
@@ -204,7 +204,7 @@ func TestCard_CulverinBrigade_OneTargetGoneTheOtherStillTakesOne(t *testing.T) {
 			StormKill(s, gone)
 		}
 	})
-	s.DeployPaid(0, s.Card("Culverin Brigade"), ZoneReserves, 4, 0)
+	DeployPaid(s, 0, s.Card("Culverin Brigade"), ZoneReserves, 4, 0)
 	if !done {
 		t.Fatalf("setup: the trigger should have been placed")
 	}
@@ -227,7 +227,7 @@ func TestCard_CulverinBrigade_TargetGainsWardDealsNothingToIt(t *testing.T) {
 			warded.Inst.Card.Keywords.Ward = true
 		}
 	})
-	s.DeployPaid(0, s.Card("Culverin Brigade"), ZoneReserves, 4, 0)
+	DeployPaid(s, 0, s.Card("Culverin Brigade"), ZoneReserves, 4, 0)
 	if !done {
 		t.Fatalf("setup: the trigger should have been placed")
 	}
@@ -246,7 +246,7 @@ func TestCard_CulverinBrigade_SourceGoneStillDeals(t *testing.T) {
 			StormKill(s, cb)
 		}
 	})
-	inst := s.DeployPaid(0, c, ZoneReserves, 4, 0)
+	inst := DeployPaid(s, 0, c, ZoneReserves, 4, 0)
 	if AssetOf(s.G, c) != nil {
 		t.Fatalf("setup: Culverin Brigade should have left before resolution")
 	}

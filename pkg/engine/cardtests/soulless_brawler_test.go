@@ -57,7 +57,7 @@ func TestCard_RedlinedBrawler_DeploysToReservesAsSevenSix(t *testing.T) {
 	s.HandOf(0, 0)
 	s.Script(0)
 	c := s.Card("Redlined Brawler")
-	s.DeployPaid(0, c, ZoneReserves, 6, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 6, 0)
 	a := AssetOf(s.G, c)
 	if a == nil || a.Zone != ZoneReserves || a.Controller != 0 || !InAssets(s.G.Players[0].Reserves, a) {
 		t.Fatalf("the Brawler is in player 0's Reserves after deploying (FR-TRN-003)")
@@ -74,7 +74,7 @@ func TestCard_RedlinedBrawler_DeploysToReservesAsSevenSix(t *testing.T) {
 
 	s2 := NewScene(t)
 	c2 := s2.Card("Redlined Brawler")
-	inst2 := s2.GivePaid(0, c2, 6, 0)
+	inst2 := GivePaid(s2, 0, c2, 6, 0)
 	s2.Reject(Action{Kind: ActDeploy, Player: 0, Card: inst2.ID, Zone: ZoneMainTheater})
 	if !InHand(s2.G.Players[0], inst2) || AssetOf(s2.G, c2) != nil {
 		t.Errorf("deploying the Brawler to the Main Theater is rejected and the card stays in hand (FR-TRN-003)")
@@ -89,7 +89,7 @@ func TestCard_RedlinedBrawler_DiscardsTwoAndMovesToTheMainTheater(t *testing.T) 
 	insts := s.HandOf(0, 2)
 	s.Script(0, Yes)
 	c := s.Card("Redlined Brawler")
-	s.DeployPaid(0, c, ZoneReserves, 6, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 6, 0)
 	asks := s.Asked(0)
 	if len(asks) != 1 || asks[0].Kind != DecideOptional {
 		t.Fatalf("exactly one 'you may' is asked and no hand decision from a hand of exactly 2 (FR-MOD-001 sec. 1): got %v", KindsOf(asks))
@@ -137,7 +137,7 @@ func TestCard_RedlinedBrawler_ChoosesWhichTwoToDiscard(t *testing.T) {
 	insts := s.HandOf(0, 3)
 	s.Script(0, Yes, Answer{Picks: []int{0, 2}})
 	c := s.Card("Redlined Brawler")
-	s.DeployPaid(0, c, ZoneReserves, 6, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 6, 0)
 	asks := s.Asked(0)
 	if len(asks) != 2 || asks[0].Kind != DecideOptional || asks[1].Kind != DecideHand {
 		t.Fatalf("a 'you may' and then a hand decision are asked: got %v (SVY-R63, FR-MOD-001 sec. 1)", KindsOf(asks))
@@ -171,7 +171,7 @@ func TestCard_RedlinedBrawler_NotAskedWithFewerThanTwoCards(t *testing.T) {
 			insts := s.HandOf(0, tc.n)
 			s.Script(0)
 			c := s.Card("Redlined Brawler")
-			s.DeployPaid(0, c, ZoneReserves, 6, 0)
+			DeployPaid(s, 0, c, ZoneReserves, 6, 0)
 			if n := len(s.Asked(0)); n != 0 {
 				t.Errorf("a discard 2 X with %d cards could do nothing, so player 0 is asked nothing: asked %d (SVY-R63, FR-MOD-001 sec. 7)", tc.n, n)
 			}
@@ -203,7 +203,7 @@ func TestCard_RedlinedBrawler_DecliningKeepsItInReserves(t *testing.T) {
 			insts := s.HandOf(0, 2)
 			s.Script(0, tc.ans)
 			c := s.Card("Redlined Brawler")
-			s.DeployPaid(0, c, ZoneReserves, 6, 0)
+			DeployPaid(s, 0, c, ZoneReserves, 6, 0)
 			rbHandKept(t, s, insts, "the optional trigger was not accepted")
 			rbStays(t, s, c, "X was not carried out")
 		})
@@ -216,7 +216,7 @@ func TestCard_RedlinedBrawler_HandChoiceTimeoutDiscardsNothing(t *testing.T) {
 	insts := s.HandOf(0, 3)
 	s.Script(0, Yes, Answer{Timeout: true})
 	c := s.Card("Redlined Brawler")
-	s.DeployPaid(0, c, ZoneReserves, 6, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 6, 0)
 	rbHandKept(t, s, insts, "the hand choice timed out")
 	rbStays(t, s, c, "X was not carried out")
 }
@@ -235,7 +235,7 @@ func TestCard_RedlinedBrawler_TooFewCardsOnResolutionDiscardsNothing(t *testing.
 			p.Discard = append(p.Discard, taken)
 		}
 	})
-	s.DeployPaid(0, c, ZoneReserves, 6, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 6, 0)
 	p := s.G.Players[0]
 	if !InDiscardPile(p, insts[0]) || len(p.Discard) != 1 {
 		t.Errorf("only the card the setup moved is in the discard pile: got %v (SVY-R63)", DiscardNames(p))
@@ -257,7 +257,7 @@ func TestCard_RedlinedBrawler_GoneBrawlerStillDiscards(t *testing.T) {
 		killed = true
 		StormKill(s, AssetOf(s.G, c))
 	})
-	s.DeployPaid(0, c, ZoneReserves, 6, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 6, 0)
 	if !killed {
 		t.Fatalf("setup: the Brawler's trigger was placed and the Brawler removed before resolution")
 	}
