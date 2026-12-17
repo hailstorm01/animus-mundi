@@ -11,7 +11,7 @@ import (
 // Tests for T-0102: OpReturnToHand and OpPutOnDeck move every battlefield asset
 // their step acts on, whatever the subject (FR-ZON-004, FR-TGT-003, SVY-R3).
 // Cards are synthetic. Every scene deploys a unit "Source" from player 0's
-// hand (see IydDeploy); its deploy trigger runs the steps under test. Player 1
+// hand (see DeploySource); its deploy trigger runs the steps under test. Player 1
 // is the opponent.
 
 func rlLeaveTo(s *Scene, id int, zone string) (Event, bool) {
@@ -30,7 +30,7 @@ func TestFR_ZON_004_ReturnedTargetLeavesWithItsLastKnownState(t *testing.T) {
 	e.Modifiers = []Modifier{{Layer: 5, Power: 2}}
 	inst := e.Inst
 	s.Script(0, Answer{Picks: []int{0}})
-	s.IydDeploy(IydTrigger(false, RlEnemyTarget, RlStep(ability.OpReturnToHand, ability.SubjectTarget, false)))
+	s.DeploySource(DeployTriggerWith(false, OneOpposingUnit, SubjectStep(ability.OpReturnToHand, ability.SubjectTarget, false)))
 	if s.Alive(e) {
 		t.Fatalf("the returned unit leaves the battlefield (FR-ZON-004)")
 	}
@@ -66,18 +66,18 @@ func rlPutOnDeck(t *testing.T, bottom bool, subject ability.Subject) (*Scene, *A
 	s := NewScene(t)
 	ally := s.Put(0, ZoneMainTheater, Unit("Ally", 1, 4, ability.Keywords{}))
 	top := s.OnTop(0, Unit("Top", 1, 1, ability.Keywords{}))
-	step := RlStep(ability.OpPutOnDeck, subject, bottom)
+	step := SubjectStep(ability.OpPutOnDeck, subject, bottom)
 	var trig ability.Trigger
 	if subject == ability.SubjectPick {
-		step.Filter = IydAlly
+		step.Filter = OtherAlliedUnits
 		step.UpTo = 1
-		s.PpScript(Answer{Picks: []int{0}})
-		trig = IydTrigger(false, nil, step)
+		s.ScriptPicks(Answer{Picks: []int{0}})
+		trig = DeployTriggerWith(false, nil, step)
 	} else {
 		s.Script(0, Answer{Picks: []int{0}})
-		trig = IydTrigger(false, []ability.Target{{Filter: IydAlly}}, step)
+		trig = DeployTriggerWith(false, []ability.Target{{Filter: OtherAlliedUnits}}, step)
 	}
-	s.IydDeploy(trig)
+	s.DeploySource(trig)
 	return s, ally, top
 }
 
@@ -117,9 +117,9 @@ func TestFR_TGT_003_TargetKilledByAnEarlierStepIsNotMoved(t *testing.T) {
 	// The kill step destroys the chosen unit first; the return step then acts on
 	// the same slot, whose unit is no longer on the battlefield.
 	s.Script(0, Answer{Picks: []int{0}})
-	s.IydDeploy(IydTrigger(false, RlEnemyTarget, kill,
-		RlStep(ability.OpReturnToHand, ability.SubjectTarget, false),
-		IydIfDone(ScratchN(1))))
+	s.DeploySource(DeployTriggerWith(false, OneOpposingUnit, kill,
+		SubjectStep(ability.OpReturnToHand, ability.SubjectTarget, false),
+		IfYouDo(ScratchN(1))))
 	if s.Alive(e) {
 		t.Fatalf("the kill step destroyed the chosen unit")
 	}
@@ -144,8 +144,8 @@ func TestFR_ZON_004_FaceDownAssetReturnsAsItsCard(t *testing.T) {
 	c := s.PutScratch(1)
 	inst := c.Inst
 	s.Script(0, Answer{Picks: []int{0}})
-	s.IydDeploy(IydTrigger(false, []ability.Target{{Filter: ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindUnit}}},
-		RlStep(ability.OpReturnToHand, ability.SubjectTarget, false)))
+	s.DeploySource(DeployTriggerWith(false, []ability.Target{{Filter: ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindUnit}}},
+		SubjectStep(ability.OpReturnToHand, ability.SubjectTarget, false)))
 	if s.Alive(c) {
 		t.Fatalf("the face-down unit leaves the battlefield")
 	}
@@ -163,7 +163,7 @@ func TestFR_ZON_004_FaceDownAssetReturnsAsItsCard(t *testing.T) {
 
 func TestFR_ZON_004_SourceStillOnTheBattlefieldReturnsItself(t *testing.T) {
 	s := NewScene(t)
-	c := s.IydDeploy(IydTrigger(false, nil, RlStep(ability.OpReturnToHand, ability.SubjectSelf, false)))
+	c := s.DeploySource(DeployTriggerWith(false, nil, SubjectStep(ability.OpReturnToHand, ability.SubjectSelf, false)))
 	var inst *Instance
 	for _, h := range s.G.Players[0].Hand {
 		if h.Card == c {
@@ -183,8 +183,8 @@ func TestFR_ZON_004_ReturnAllMatchingUnits(t *testing.T) {
 	e1 := s.Put(1, ZoneMainTheater, Unit("E1", 1, 3, ability.Keywords{}))
 	e2 := s.Put(1, ZoneReserves, Unit("E2", 1, 3, ability.Keywords{}))
 	al := s.Put(0, ZoneMainTheater, Unit("Ally", 1, 3, ability.Keywords{}))
-	ret := ability.Step{Op: ability.OpReturnToHand, Subject: ability.SubjectAll, Filter: IydEnemy}
-	s.IydDeploy(IydTrigger(false, nil, ret, IydIfDone(ScratchN(1))))
+	ret := ability.Step{Op: ability.OpReturnToHand, Subject: ability.SubjectAll, Filter: OpposingUnit}
+	s.DeploySource(DeployTriggerWith(false, nil, ret, IfYouDo(ScratchN(1))))
 	for _, e := range []*Asset{e1, e2} {
 		if s.Alive(e) {
 			t.Errorf("%s leaves the battlefield", e)

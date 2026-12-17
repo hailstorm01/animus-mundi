@@ -344,12 +344,12 @@ func TestCard_ChainbreakerSappers_OptionsAreStructuresAndHeadquartersOfEitherSid
 func TestCard_ChainbreakerSappers_CanDamageEachKindOfLegalTarget(t *testing.T) {
 	cases := []struct {
 		name string
-		pick func(s *Scene, b Tboard) *Asset
+		pick func(s *Scene, b TargetBoard) *Asset
 	}{
-		{"allied structure", func(s *Scene, b Tboard) *Asset { return b.S0 }},
-		{"opposing structure", func(s *Scene, b Tboard) *Asset { return b.S1 }},
-		{"allied Headquarters", func(s *Scene, b Tboard) *Asset { return s.G.Players[0].HQ }},
-		{"opposing Headquarters", func(s *Scene, b Tboard) *Asset { return s.G.Players[1].HQ }},
+		{"allied structure", func(s *Scene, b TargetBoard) *Asset { return b.S0 }},
+		{"opposing structure", func(s *Scene, b TargetBoard) *Asset { return b.S1 }},
+		{"allied Headquarters", func(s *Scene, b TargetBoard) *Asset { return s.G.Players[0].HQ }},
+		{"opposing Headquarters", func(s *Scene, b TargetBoard) *Asset { return s.G.Players[1].HQ }},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

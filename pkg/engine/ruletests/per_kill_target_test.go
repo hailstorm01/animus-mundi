@@ -35,7 +35,7 @@ func pkScene(t *testing.T, different bool, n int, names ...string) (*Scene, *Ins
 	s := NewScene(t)
 	var cards []*Card
 	for _, name := range names {
-		cards = append(cards, PkCard(name))
+		cards = append(cards, ReservesUnit(name))
 	}
 	pile := s.InDiscard(0, cards...)
 	var scratch []*Asset
@@ -66,7 +66,7 @@ func TestFR_MNV_001_PerKilledSlotNeedsItsTargets(t *testing.T) {
 	if !InHand(s.G.Players[0], inst) {
 		t.Errorf("a rejected Enact leaves the Maneuver in hand (SVY-R29)")
 	}
-	s.InDiscard(0, PkCard("Fallen"))
+	s.InDiscard(0, ReservesUnit("Fallen"))
 	if !OffersEnact(s.G, inst) {
 		t.Errorf("with one unit card in the pile the count 2 can fill its target, so the Maneuver is offered (SVY-R53)")
 	}
@@ -78,18 +78,18 @@ func TestFR_TGT_001_PerKilledCountsNarrowedToFillableTargets(t *testing.T) {
 	if !OffersEnact(s.G, inst) {
 		t.Fatalf("count 2 can be paid and filled, so the Maneuver is offered (SVY-R53)")
 	}
-	PkScript(s, 0, scratch[:2], nil)
+	ScriptKillCount(s, 0, scratch[:2], nil)
 	s.Do(EnactAction(inst))
-	if got := PkAsks(s, DecideMode); len(got) != 0 {
+	if got := AskedKind(s, 0, DecideMode); len(got) != 0 {
 		t.Errorf("count 4 needs 2 different cards and the pile has 1, so only count 2 is legal and is taken unasked (SVY-R53, FR-MOD-001 sec. 1): asked %v", got)
 	}
-	if got := PkAsks(s, DecideTarget); len(got) != 0 {
+	if got := AskedKind(s, 0, DecideTarget); len(got) != 0 {
 		t.Errorf("the one card is the only legal entity for the one repetition, taken unasked (FR-MOD-001 sec. 1): asked %v", got)
 	}
-	if got := PkAlive(s, scratch); got != 2 {
+	if got := CountAlive(s, scratch); got != 2 {
 		t.Errorf("exactly 2 Scratch Companies are killed, got %d alive of 4 (SVY-R53)", got)
 	}
-	if !PkDeployed(s, cards[0]) {
+	if !IsDeployed(s, cards[0]) {
 		t.Errorf("the slot is filled with the one unit card and it is deployed (SVY-R53)")
 	}
 }
@@ -97,9 +97,9 @@ func TestFR_TGT_001_PerKilledCountsNarrowedToFillableTargets(t *testing.T) {
 func TestFR_TGT_001_PerKilledCountsBothOfferedWithEnoughTargets(t *testing.T) {
 	// Covers: SVY-R53
 	s, inst, _, _, _ := pkScene(t, true, 4, "Fallen One", "Fallen Two")
-	PkScript(s, 0, nil, nil)
+	ScriptKillCount(s, 0, nil, nil)
 	s.Do(EnactAction(inst))
-	modes := PkAsks(s, DecideMode)
+	modes := AskedKind(s, 0, DecideMode)
 	if len(modes) == 0 {
 		t.Fatalf("both counts are legal, so the count is asked (SVY-R53)")
 	}
@@ -113,24 +113,24 @@ func TestFR_TGT_001_PerKilledSlotChoosesOncePerTwoKilled(t *testing.T) {
 	// Covers: SVY-R53, SVY-R54
 	t.Run("count 2 chooses once", func(t *testing.T) {
 		s, inst, scratch, pile, cards := pkScene(t, true, 4, "One", "Two", "Three")
-		PkScript(s, 2, scratch[:2], PkPick(pile[1]))
+		ScriptKillCount(s, 2, scratch[:2], PickInstances(pile[1]))
 		s.Do(EnactAction(inst))
-		ts := PkAsks(s, DecideTarget)
+		ts := AskedKind(s, 0, DecideTarget)
 		if len(ts) != 1 {
 			t.Fatalf("count 2 asks the slot once, got %d target decisions (SVY-R53)", len(ts))
 		}
 		if ts[0].Min != 1 || ts[0].Max != 1 || len(ts[0].Options) != 3 {
 			t.Errorf("count 2: Min/Max/options = %d/%d/%d, want 1/1/3 (SVY-R53)", ts[0].Min, ts[0].Max, len(ts[0].Options))
 		}
-		if !PkDeployed(s, cards[1]) || PkDeployed(s, cards[0]) || PkDeployed(s, cards[2]) {
+		if !IsDeployed(s, cards[1]) || IsDeployed(s, cards[0]) || IsDeployed(s, cards[2]) {
 			t.Errorf("only the answered card is deployed (SVY-R53)")
 		}
 	})
 	t.Run("count 4 chooses twice, different", func(t *testing.T) {
 		s, inst, scratch, pile, cards := pkScene(t, true, 4, "One", "Two", "Three")
-		PkScript(s, 4, nil, PkPick(pile[0], pile[2]))
+		ScriptKillCount(s, 4, nil, PickInstances(pile[0], pile[2]))
 		s.Do(EnactAction(inst))
-		ts := PkAsks(s, DecideTarget)
+		ts := AskedKind(s, 0, DecideTarget)
 		if len(ts) != 1 {
 			t.Fatalf("count 4 asks the slot once for both repetitions, got %d target decisions (SVY-R53)", len(ts))
 		}
@@ -138,10 +138,10 @@ func TestFR_TGT_001_PerKilledSlotChoosesOncePerTwoKilled(t *testing.T) {
 		if d.Min != 2 || d.Max != 2 || d.Repeats || len(d.Options) != 3 {
 			t.Errorf("count 4: Min/Max/Repeats/options = %d/%d/%v/%d, want 2/2/false/3 (SVY-R53, SVY-R54)", d.Min, d.Max, d.Repeats, len(d.Options))
 		}
-		if PkAlive(s, scratch) != 0 {
+		if CountAlive(s, scratch) != 0 {
 			t.Errorf("count 4 kills all four units (SVY-R53)")
 		}
-		if !PkDeployed(s, cards[0]) || !PkDeployed(s, cards[2]) || PkDeployed(s, cards[1]) {
+		if !IsDeployed(s, cards[0]) || !IsDeployed(s, cards[2]) || IsDeployed(s, cards[1]) {
 			t.Errorf("both answered cards are deployed and the third is not (SVY-R53)")
 		}
 	})
@@ -151,12 +151,12 @@ func TestFR_TGT_001_PerKilledDifferentRejectsARepeat(t *testing.T) {
 	// Covers: SVY-R54, FR-MOD-001
 	s, inst, _, _, cards := pkScene(t, true, 4, "One", "Two", "Three")
 	top := pkTop(s)
-	PkScript(s, 4, nil, func(Decision) Answer { return Answer{Picks: []int{0, 0}} })
+	ScriptKillCount(s, 4, nil, func(Decision) Answer { return Answer{Picks: []int{0, 0}} })
 	s.Do(EnactAction(inst))
 	if len(EventsOfKind(s.G.Log, EventInvalidAnswer)) != 1 {
 		t.Errorf("picking one card twice for a different slot is an invalid answer (SVY-R54, FR-MOD-001 sec. 6)")
 	}
-	if !PkDeployed(s, cards[2]) || !PkDeployed(s, cards[1]) || PkDeployed(s, cards[0]) {
+	if !IsDeployed(s, cards[2]) || !IsDeployed(s, cards[1]) || IsDeployed(s, cards[0]) {
 		t.Errorf("the fallback takes the top two cards of the pile, %q and %q (SVY-R54, FR-MOD-001 sec. 6)", top[0].Card.Name, top[1].Card.Name)
 	}
 }
@@ -171,20 +171,20 @@ func TestFR_MOD_001_PerKilledDifferentTimeout(t *testing.T) {
 		m2 := s.PutScratch(0)
 		s.MoveTo(m1, ZoneMainTheater)
 		s.MoveTo(m2, ZoneMainTheater)
-		PkScript(s, 0, nil, nil)
+		ScriptKillCount(s, 0, nil, nil)
 		s.Do(EnactAction(inst))
 		if s.Alive(r1) || s.Alive(r2) || !s.Alive(m1) || !s.Alive(m2) {
 			t.Errorf("a timed-out count is 2 and the first two allied Scratch Companies in fixed order, Reserves first, are killed (SVY-R54)")
 		}
-		if !PkDeployed(s, cards[2]) || PkDeployed(s, cards[1]) || PkDeployed(s, cards[0]) {
+		if !IsDeployed(s, cards[2]) || IsDeployed(s, cards[1]) || IsDeployed(s, cards[0]) {
 			t.Errorf("a timed-out slot takes the top card of the pile (SVY-R54, FR-MOD-001 sec. 6)")
 		}
 	})
 	t.Run("count answered, target timed out", func(t *testing.T) {
 		s, inst, _, _, cards := pkScene(t, true, 4, "One", "Two", "Three")
-		PkScript(s, 4, nil, nil)
+		ScriptKillCount(s, 4, nil, nil)
 		s.Do(EnactAction(inst))
-		if !PkDeployed(s, cards[2]) || !PkDeployed(s, cards[1]) || PkDeployed(s, cards[0]) {
+		if !IsDeployed(s, cards[2]) || !IsDeployed(s, cards[1]) || IsDeployed(s, cards[0]) {
 			t.Errorf("a timed-out slot of 2 takes the top two different cards of the pile (SVY-R54, FR-MOD-001 sec. 6)")
 		}
 	})
@@ -194,27 +194,27 @@ func TestFR_TGT_001_PerKilledWithoutDifferentRepeats(t *testing.T) {
 	// Covers: SVY-R4
 	t.Run("one card, taken twice unasked", func(t *testing.T) {
 		s, inst, scratch, _, cards := pkScene(t, false, 4, "Only")
-		PkScript(s, 4, nil, nil)
+		ScriptKillCount(s, 4, nil, nil)
 		s.Do(EnactAction(inst))
-		modes := PkAsks(s, DecideMode)
+		modes := AskedKind(s, 0, DecideMode)
 		if len(modes) != 1 || len(modes[0].Options) != 2 {
 			t.Errorf("without Different both counts are legal with one card, so both are offered (SVY-R4, SVY-R53): got %v", modes)
 		}
-		if got := PkAsks(s, DecideTarget); len(got) != 0 {
+		if got := AskedKind(s, 0, DecideTarget); len(got) != 0 {
 			t.Errorf("one legal card for repeated picks is taken without asking (FR-MOD-001 sec. 1, SVY-R4): asked %v", got)
 		}
-		if PkAlive(s, scratch) != 0 {
+		if CountAlive(s, scratch) != 0 {
 			t.Errorf("count 4 kills all four units (SVY-R53)")
 		}
-		if !PkDeployed(s, cards[0]) {
+		if !IsDeployed(s, cards[0]) {
 			t.Errorf("the one card is chosen for the repetitions and deployed (SVY-R4)")
 		}
 	})
 	t.Run("two cards, the decision repeats", func(t *testing.T) {
 		s, inst, _, pile, _ := pkScene(t, false, 4, "One", "Two")
-		PkScript(s, 4, nil, PkPick(pile[1], pile[1]))
+		ScriptKillCount(s, 4, nil, PickInstances(pile[1], pile[1]))
 		s.Do(EnactAction(inst))
-		ts := PkAsks(s, DecideTarget)
+		ts := AskedKind(s, 0, DecideTarget)
 		if len(ts) != 1 {
 			t.Fatalf("count 4 asks the slot once, got %d target decisions (SVY-R4)", len(ts))
 		}
@@ -230,7 +230,7 @@ func TestFR_TGT_001_PerKilledWithoutDifferentRepeats(t *testing.T) {
 func TestFR_TGT_001_PerKilledSlotOnTriggerChoosesNothing(t *testing.T) {
 	// Covers: FR-TGT-003
 	s := NewScene(t)
-	pile := s.InDiscard(0, PkCard("One"), PkCard("Two"))
+	pile := s.InDiscard(0, ReservesUnit("One"), ReservesUnit("Two"))
 	s.Script(0)
 	trig := TargetTrigger([]ability.Target{{Filter: pkPileFilter, PerKilled: 2, Different: true}},
 		ability.Step{Op: ability.OpDeployFree, Subject: ability.SubjectTarget, To: ability.ZoneAny})

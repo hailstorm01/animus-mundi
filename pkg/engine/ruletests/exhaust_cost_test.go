@@ -77,12 +77,8 @@ func TestFR_TRN_003a_ExhaustCostNeedsAReadiedUnit(t *testing.T) {
 func TestFR_TRN_003a_ExhaustCostTriggerResolvesBeforeTheManeuver(t *testing.T) {
 	// Covers: FR-TRN-003, FR-MNV-001, FR-CAP-001
 	s := NewScene(t)
-	hqDamage := func(n int) ability.Step {
-		return ability.Step{Op: ability.OpDealDamage, Amount: ability.Value{N: n}, Subject: ability.SubjectAll,
-			Filter: ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindHeadquarters}}
-	}
-	payer := s.Put(0, ZoneMainTheater, Striker("Payer", 1, 5, ability.Keywords{}, ExhaustTrigger(hqDamage(2))))
-	inst := s.Give(0, exhaustCostManeuver("Fungus", 0, 0, Steps(hqDamage(1))))
+	payer := s.Put(0, ZoneMainTheater, Striker("Payer", 1, 5, ability.Keywords{}, ExhaustTrigger(DamageOpposingHQ(2))))
+	inst := s.Give(0, exhaustCostManeuver("Fungus", 0, 0, Steps(DamageOpposingHQ(1))))
 	s.Do(EnactAction(inst))
 	if !payer.Exhausted {
 		t.Fatalf("precondition: the only Readied allied unit was exhausted as the cost")

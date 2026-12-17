@@ -31,11 +31,13 @@ func lpScene(t *testing.T, amount int, parts []ability.LookPart, cards []*Card, 
 
 func TestFR_MOD_001_LookPartsListedInPrintedOrder(t *testing.T) {
 	// Covers: FR-MOD-001, SVY-R41, SVY-R42
-	parts := []ability.LookPart{LpDeployOne, LpHandOne, LpBottom}
-	deck := func() []*Card { return []*Card{LtEligible("A"), LtOther("B"), LtOther("C"), LtOther("D")} }
+	parts := []ability.LookPart{DeployOnePart, HandOnePart, BottomPart}
+	deck := func() []*Card {
+		return []*Card{Cost3Unit("A"), BlankManeuver("B"), BlankManeuver("C"), BlankManeuver("D")}
+	}
 	wantParts := []Part{{Label: "Deploy for free", Min: 0, Max: 1}, {Label: "Into your hand", Min: 1, Max: 1}, {Label: "Bottom of your deck", Min: 1, Max: 2}}
 	check := func(t *testing.T, s *Scene) {
-		d := LpParts(t, s, wantParts)
+		d := WantLookParts(t, s, wantParts)
 		if d.Min != 3 || d.Max != 3 {
 			t.Errorf("the look takes one pick per looked card, Min = Max = 3: %+v (FR-MOD-001 4)", d)
 		}
@@ -64,7 +66,7 @@ func TestFR_MOD_001_LookPartsListedInPrintedOrder(t *testing.T) {
 		if !InHand(s.G.Players[0], insts[1]) {
 			t.Errorf("B is put into player 0's hand (FR-MOD-001 4)")
 		}
-		LtWantDeck(t, s, insts, "C went on the bottom, so the deck is D, C", 3, 2)
+		WantDeckOrder(t, s, insts, "C went on the bottom, so the deck is D, C", 3, 2)
 	})
 	t.Run("TimedOut", func(t *testing.T) {
 		s, insts, _ := lpScene(t, 3, parts, deck(), Answer{Timeout: true})
@@ -75,16 +77,16 @@ func TestFR_MOD_001_LookPartsListedInPrintedOrder(t *testing.T) {
 		if !InHand(s.G.Players[0], insts[0]) {
 			t.Errorf("a timed-out required hand pick takes the top card it may, A (SVY-R41)")
 		}
-		LtWantDeck(t, s, insts, "the rest go to the bottom in the order seen, so the deck is D, B, C (SVY-R42)", 3, 1, 2)
+		WantDeckOrder(t, s, insts, "the rest go to the bottom in the order seen, so the deck is D, B, C (SVY-R42)", 3, 1, 2)
 	})
 }
 
 func TestFR_ZON_004_LookPutsACardIntoTheDiscardPile(t *testing.T) {
 	// Covers: FR-ZON-004, FR-MOD-001
-	parts := []ability.LookPart{LpHandOne, LpDiscOne}
+	parts := []ability.LookPart{HandOnePart, DiscardOnePart}
 	// B hand (0), B discard (1), A hand (2), A discard (3): B into hand, A into the discard pile.
-	s, insts, _ := lpScene(t, 2, parts, []*Card{LtOther("B"), EdMonk("A"), LtOther("D")}, Answer{Picks: []int{0, 3}})
-	LpParts(t, s, []Part{{Label: "Into your hand", Min: 1, Max: 1}, {Label: "Into your discard pile", Min: 1, Max: 1}})
+	s, insts, _ := lpScene(t, 2, parts, []*Card{BlankManeuver("B"), DrawOnDiscardUnit("A"), BlankManeuver("D")}, Answer{Picks: []int{0, 3}})
+	WantLookParts(t, s, []Part{{Label: "Into your hand", Min: 1, Max: 1}, {Label: "Into your discard pile", Min: 1, Max: 1}})
 	if !InHand(s.G.Players[0], insts[0]) {
 		t.Errorf("B is put into player 0's hand (FR-MOD-001 4)")
 	}
@@ -94,7 +96,7 @@ func TestFR_ZON_004_LookPutsACardIntoTheDiscardPile(t *testing.T) {
 	if !InHand(s.G.Players[0], insts[2]) {
 		t.Errorf("A's enter-discard trigger fires when the look puts it into the discard pile, drawing D (FR-ZON-004)")
 	}
-	LtWantDeck(t, s, insts, "D was drawn, so the deck is empty (FR-ZON-004)")
+	WantDeckOrder(t, s, insts, "D was drawn, so the deck is empty (FR-ZON-004)")
 }
 
 func TestFR_MOD_001_LookTooFewCardsFillsPartsInPrintedOrder(t *testing.T) {
@@ -103,12 +105,12 @@ func TestFR_MOD_001_LookTooFewCardsFillsPartsInPrintedOrder(t *testing.T) {
 	bottom := Part{Label: "Bottom of your deck", Min: 0, Max: 0}
 	disc := Part{Label: "Into your discard pile", Min: 0, Max: 0}
 	t.Run("Answered", func(t *testing.T) {
-		s, insts, _ := lpScene(t, 2, []ability.LookPart{LpHandOne, LpBottom}, []*Card{LtOther("A")}, Answer{Picks: []int{0}})
-		d := LpParts(t, s, []Part{hand, bottom})
+		s, insts, _ := lpScene(t, 2, []ability.LookPart{HandOnePart, BottomPart}, []*Card{BlankManeuver("A")}, Answer{Picks: []int{0}})
+		d := WantLookParts(t, s, []Part{hand, bottom})
 		if len(d.Options) != 1 || d.Options[0].Label != "Card 1, A: into your hand" {
 			t.Errorf("exactly one option, Card 1, A: into your hand: %+v (SVY-R60)", d.Options)
 		}
-		if rec := LtLookEvent(s); rec == nil || rec.How != "answer" {
+		if rec := LookRecord(s); rec == nil || rec.How != "answer" {
 			t.Errorf("a deck inspection takes no fast path even with one option: want How answer, got %v (FR-MOD-001 1)", rec)
 		}
 		if !InHand(s.G.Players[0], insts[0]) {
@@ -116,15 +118,15 @@ func TestFR_MOD_001_LookTooFewCardsFillsPartsInPrintedOrder(t *testing.T) {
 		}
 	})
 	t.Run("TimedOut", func(t *testing.T) {
-		s, insts, _ := lpScene(t, 2, []ability.LookPart{LpHandOne, LpBottom}, []*Card{LtOther("A")}, Answer{Timeout: true})
-		LpParts(t, s, []Part{hand, bottom})
+		s, insts, _ := lpScene(t, 2, []ability.LookPart{HandOnePart, BottomPart}, []*Card{BlankManeuver("A")}, Answer{Timeout: true})
+		WantLookParts(t, s, []Part{hand, bottom})
 		if !InHand(s.G.Players[0], insts[0]) {
 			t.Errorf("a timeout puts A into hand, the first destination (SVY-R60, SVY-R41)")
 		}
 	})
 	t.Run("HandBeforeDiscardNoTrigger", func(t *testing.T) {
-		s, insts, before := lpScene(t, 2, []ability.LookPart{LpHandOne, LpDiscOne}, []*Card{EdMonk("A")}, Answer{Timeout: true})
-		LpParts(t, s, []Part{hand, disc})
+		s, insts, before := lpScene(t, 2, []ability.LookPart{HandOnePart, DiscardOnePart}, []*Card{DrawOnDiscardUnit("A")}, Answer{Timeout: true})
+		WantLookParts(t, s, []Part{hand, disc})
 		if !InHand(s.G.Players[0], insts[0]) {
 			t.Errorf("A is put into hand, the first destination (SVY-R60)")
 		}
@@ -136,15 +138,15 @@ func TestFR_MOD_001_LookTooFewCardsFillsPartsInPrintedOrder(t *testing.T) {
 		}
 	})
 	t.Run("ThreePartsTwoCards", func(t *testing.T) {
-		s, insts, _ := lpScene(t, 2, []ability.LookPart{LpHandOne, LpDiscOne, LpBottom}, []*Card{LtOther("A"), LtOther("B")}, Answer{Timeout: true})
-		LpParts(t, s, []Part{hand, {Label: "Into your discard pile", Min: 1, Max: 1}, bottom})
+		s, insts, _ := lpScene(t, 2, []ability.LookPart{HandOnePart, DiscardOnePart, BottomPart}, []*Card{BlankManeuver("A"), BlankManeuver("B")}, Answer{Timeout: true})
+		WantLookParts(t, s, []Part{hand, {Label: "Into your discard pile", Min: 1, Max: 1}, bottom})
 		if !InHand(s.G.Players[0], insts[0]) || !InDiscardPile(s.G.Players[0], insts[1]) {
 			t.Errorf("A is in hand and B in the discard pile (SVY-R60, SVY-R41)")
 		}
 	})
 	t.Run("ThreePartsOneCard", func(t *testing.T) {
-		s, insts, _ := lpScene(t, 2, []ability.LookPart{LpHandOne, LpDiscOne, LpBottom}, []*Card{LtOther("A")}, Answer{Timeout: true})
-		LpParts(t, s, []Part{hand, disc, bottom})
+		s, insts, _ := lpScene(t, 2, []ability.LookPart{HandOnePart, DiscardOnePart, BottomPart}, []*Card{BlankManeuver("A")}, Answer{Timeout: true})
+		WantLookParts(t, s, []Part{hand, disc, bottom})
 		if !InHand(s.G.Players[0], insts[0]) {
 			t.Errorf("A is in hand, the first destination (SVY-R60)")
 		}
@@ -154,15 +156,15 @@ func TestFR_MOD_001_LookTooFewCardsFillsPartsInPrintedOrder(t *testing.T) {
 func TestFR_MOD_001_LookOptionalPartsTimeOutTakingNone(t *testing.T) {
 	// Covers: SVY-R41, SVY-R42
 	parts := []ability.LookPart{
-		{To: ability.LookDeploy, UpTo: 2, Filter: LtFilter},
+		{To: ability.LookDeploy, UpTo: 2, Filter: UnitUpToCost3},
 		{To: ability.LookHand, UpTo: 1},
-		LpBottom,
+		BottomPart,
 	}
-	deck := func() []*Card { return []*Card{LtEligible("A"), LtEligible("B"), LtOther("C"), LtOther("D")} }
+	deck := func() []*Card { return []*Card{Cost3Unit("A"), Cost3Unit("B"), BlankManeuver("C"), BlankManeuver("D")} }
 	wantParts := []Part{{Label: "Deploy for free", Min: 0, Max: 2}, {Label: "Into your hand", Min: 0, Max: 1}, {Label: "Bottom of your deck", Min: 0, Max: 3}}
 	t.Run("TimedOut", func(t *testing.T) {
 		s, insts, before := lpScene(t, 3, parts, deck(), Answer{Timeout: true})
-		d := LpParts(t, s, wantParts)
+		d := WantLookParts(t, s, wantParts)
 		if len(d.Options) != 10 {
 			t.Errorf("10 options (A and B: two zones, hand, bottom; C: hand, bottom), got %d (FR-MOD-001 4)", len(d.Options))
 		}
@@ -174,12 +176,12 @@ func TestFR_MOD_001_LookOptionalPartsTimeOutTakingNone(t *testing.T) {
 		if got := len(s.G.Players[0].Hand) - before; got != -1 {
 			t.Errorf("hand changed by %d, want -1 (only the enacted card) (SVY-R41)", got)
 		}
-		LtWantDeck(t, s, insts, "all three go to the bottom in the order seen, D first (SVY-R42)", 3, 0, 1, 2)
+		WantDeckOrder(t, s, insts, "all three go to the bottom in the order seen, D first (SVY-R42)", 3, 0, 1, 2)
 	})
 	t.Run("Answered", func(t *testing.T) {
 		// A: Reserves 0, Main Theater 1, hand 2, bottom 3; B: 4-7; C: hand 8, bottom 9.
 		s, insts, _ := lpScene(t, 3, parts, deck(), Answer{Picks: []int{0, 5, 8}})
-		LpParts(t, s, wantParts)
+		WantLookParts(t, s, wantParts)
 		if a := OnField(s.G, insts[0]); a == nil || a.Zone != ZoneReserves {
 			t.Errorf("A is an asset in Reserves: %v", a)
 		}
@@ -189,6 +191,6 @@ func TestFR_MOD_001_LookOptionalPartsTimeOutTakingNone(t *testing.T) {
 		if !InHand(s.G.Players[0], insts[2]) {
 			t.Errorf("C is put into hand")
 		}
-		LtWantDeck(t, s, insts, "only D is left in the deck", 3)
+		WantDeckOrder(t, s, insts, "only D is left in the deck", 3)
 	})
 }

@@ -15,21 +15,28 @@ import (
 // Scenario helpers. Rules tests are named TestFR_<DOM>_<NNN>_<Behavior> so
 // `cardtown lint rules` can trace them back to docs/frd/01_Game_Rules_FRD.md.
 
+// Hq is a Headquarters card named "Test HQ <power>/<health>" with that power and
+// health, yielding 1 Requisition and 2 Tactics.
 func Hq(power, health int) *engine.Card {
 	return &engine.Card{Name: fmt.Sprintf("Test HQ %d/%d", power, health), Type: engine.TypeHeadquarters,
 		Power: power, Health: health, ReqYield: 1, TacYield: 2, DeployZones: []engine.Zone{engine.ZoneHeadquarters}}
 }
 
+// Unit is a unit card named name with the given power, health and keywords,
+// yielding 1 Requisition and 1 Tactics and deployable to Reserves or the Main Theater.
 func Unit(name string, power, health int, kw ability.Keywords) *engine.Card {
 	return &engine.Card{Name: name, Type: engine.TypeUnit, Power: power, Health: health, ReqYield: 1, TacYield: 1,
 		DeployZones: []engine.Zone{engine.ZoneReserves, engine.ZoneMainTheater}, Keywords: kw}
 }
 
+// Structure is a structure card named name with the given power, health and
+// keywords, yielding 2 Requisition and 2 Tactics and deployable to the Main Theater only.
 func Structure(name string, power, health int, kw ability.Keywords) *engine.Card {
 	return &engine.Card{Name: name, Type: engine.TypeStructure, Power: power, Health: health, ReqYield: 2, TacYield: 2,
 		DeployZones: []engine.Zone{engine.ZoneMainTheater}, Keywords: kw}
 }
 
+// Filler returns n vanilla 1/1 units named "Filler".
 func Filler(n int) []*engine.Card {
 	out := make([]*engine.Card, n)
 	for i := range out {
@@ -38,6 +45,8 @@ func Filler(n int) []*engine.Card {
 	return out
 }
 
+// Scene is a match under test: the testing.T, the game, its fixture and the
+// decisions each seat's scripted chooser was asked.
 type Scene struct {
 	T  *testing.T
 	G  *engine.Game
@@ -152,6 +161,7 @@ func (s *Scene) AtPlace(match func(engine.Event) bool, f func()) {
 	}})
 }
 
+// Do applies a and fails the test if it is rejected.
 func (s *Scene) Do(a engine.Action) {
 	s.T.Helper()
 	if err := s.G.Apply(a); err != nil {
@@ -159,6 +169,7 @@ func (s *Scene) Do(a engine.Action) {
 	}
 }
 
+// Reject applies a and fails the test unless it is rejected as illegal.
 func (s *Scene) Reject(a engine.Action) {
 	s.T.Helper()
 	if err := s.G.Apply(a); !errors.Is(err, engine.ErrIllegal) {
@@ -166,10 +177,12 @@ func (s *Scene) Reject(a engine.Action) {
 	}
 }
 
+// Attack is the action of att's controller attacking def with att; it applies nothing.
 func (s *Scene) Attack(att, def *engine.Asset) engine.Action {
 	return engine.Action{Kind: engine.ActAttack, Player: att.Controller, Asset: att.ID, Target: def.ID}
 }
 
+// EndTurn has the active player end the turn.
 func (s *Scene) EndTurn() { s.Do(engine.Action{Kind: engine.ActEndTurn, Player: s.G.Active}) }
 
 // MoveTo moves battlefield asset a to zone z (Main Theater or Reserves),
@@ -179,8 +192,10 @@ func (s *Scene) MoveTo(a *engine.Asset, z engine.Zone) {
 	s.Fx.Place(a, z)
 }
 
+// Alive reports whether a is still in the game.
 func (s *Scene) Alive(a *engine.Asset) bool { return s.G.Asset(a.ID) != nil }
 
+// WantDamage fails unless a has want damage counters.
 func (s *Scene) WantDamage(a *engine.Asset, want int) {
 	s.T.Helper()
 	if a.Damage != want {
@@ -270,8 +285,10 @@ func NewCaptainBoard(s *Scene, captain string) CaptainBoard {
 	}
 }
 
-// RrScene gives player 0 the real card named rush with exactly R0 T3.
-func RrScene(t *testing.T, rush string) (*Scene, *engine.Instance) {
+// CardInHandScene is a NewScene in which player 0 also holds the real card named
+// rush and has exactly R0 T3 in the pool. It returns the scene and the card's
+// instance.
+func CardInHandScene(t *testing.T, rush string) (*Scene, *engine.Instance) {
 	t.Helper()
 	s := NewScene(t)
 	inst := s.Give(0, s.Card(rush))
@@ -279,13 +296,14 @@ func RrScene(t *testing.T, rush string) (*Scene, *engine.Instance) {
 	return s, inst
 }
 
-// RrGuerrillas sets up the real card named guerrillas in player 0's pile and an
-// opposing unit in the Main Theater, answers the one DecideZone with ans, and
-// enacts the card named rush. It returns the scene, the guerrillas card and the
-// opposing unit.
-func RrGuerrillas(t *testing.T, rush, guerrillas string, ans engine.Answer) (*Scene, *engine.Card, *engine.Asset) {
+// DeployFromPileScene builds a CardInHandScene for the real card named rush,
+// puts the real card named guerrillas in player 0's discard pile and a 1/9 "Foe"
+// in player 1's Main Theater, scripts player 0's answers to ans, and enacts
+// rush. It fails unless the one decision player 0 is asked is a DecideZone. It
+// returns the scene, the guerrillas card and the foe.
+func DeployFromPileScene(t *testing.T, rush, guerrillas string, ans engine.Answer) (*Scene, *engine.Card, *engine.Asset) {
 	t.Helper()
-	s, r := RrScene(t, rush)
+	s, r := CardInHandScene(t, rush)
 	g := s.Card(guerrillas)
 	s.InDiscard(0, g)
 	foe := s.Put(1, engine.ZoneMainTheater, Unit("Foe", 1, 9, ability.Keywords{}))

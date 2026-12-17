@@ -39,7 +39,7 @@ func TestFR_ZON_004_EntersDiscardFiresFromHandDiscard(t *testing.T) {
 	s := NewScene(t)
 	s.ByKind(0, YesAndTimeouts)
 	s.ByKind(1, YesAndTimeouts)
-	inst := s.EnactWith([]*Card{EdMonk("Monk")}, DiscardN(1))[0]
+	inst := s.EnactWith([]*Card{DrawOnDiscardUnit("Monk")}, DiscardN(1))[0]
 	p := s.G.Players[0]
 	if !slices.Contains(p.Discard, inst) {
 		t.Fatalf("the discarded card is in its owner's discard pile (FR-ZON-004)")
@@ -61,7 +61,7 @@ func TestFR_ZON_004_EntersDiscardFiresOnDestruction(t *testing.T) {
 	s.ByKind(0, YesAndTimeouts)
 	s.ByKind(1, YesAndTimeouts)
 	before := len(s.G.Players[1].Hand)
-	inst := KillOnP1(s, EdMonk("Monk"))
+	inst := KillOnP1(s, DrawOnDiscardUnit("Monk"))
 	p1 := s.G.Players[1]
 	if !slices.Contains(p1.Discard, inst) {
 		t.Fatalf("the destroyed unit is in its owner's discard pile (FR-ZON-002)")
@@ -77,7 +77,7 @@ func TestFR_ZON_004_EntersDiscardFiresOnDestruction(t *testing.T) {
 	s = NewScene(t)
 	s.ByKind(0, firstPick)
 	s.ByKind(1, YesAndTimeouts)
-	a := s.Put(0, ZoneMainTheater, EdMonk("Monk"))
+	a := s.Put(0, ZoneMainTheater, DrawOnDiscardUnit("Monk"))
 	s.EnactAlliedStep(KillTarget())
 	p0 := s.G.Players[0]
 	if s.Alive(a) || !slices.Contains(p0.Discard, a.Inst) {
@@ -165,7 +165,7 @@ func TestFR_ZON_003_EntersDiscardIsTheOwnersTrigger(t *testing.T) {
 	s := NewScene(t)
 	s.ByKind(0, firstPick)
 	s.ByKind(1, YesAndTimeouts)
-	stolen := s.Put(1, ZoneMainTheater, EdMonk("Monk"))
+	stolen := s.Put(1, ZoneMainTheater, DrawOnDiscardUnit("Monk"))
 	stolen.Controller = 0
 	before := len(s.G.Players[1].Hand)
 	s.EnactAlliedStep(KillTarget())
@@ -189,7 +189,7 @@ func TestFR_ZON_004_EntersDiscardFiresOnlyIntoTheDiscardPile(t *testing.T) {
 	s.ByKind(0, firstPick)
 	s.ByKind(1, YesAndTimeouts)
 	deck := len(s.G.Players[0].Deck)
-	s.Put(0, ZoneMainTheater, EdMonk("Monk"))
+	s.Put(0, ZoneMainTheater, DrawOnDiscardUnit("Monk"))
 	s.EnactAlliedStep(ability.Step{Op: ability.OpReturnToHand, Subject: ability.SubjectTarget, Target: 0})
 	if got := PileLogPlaces(s, "Monk"); got != 0 {
 		t.Errorf("a card returned to hand fires no enter-discard trigger, got %d placements (FR-ZON-004)", got)
@@ -204,7 +204,7 @@ func TestFR_ZON_004_EntersDiscardFiresOnlyIntoTheDiscardPile(t *testing.T) {
 	s.ByKind(0, firstPick)
 	s.ByKind(1, YesAndTimeouts)
 	deck = len(s.G.Players[0].Deck)
-	s.Put(0, ZoneMainTheater, EdMonk("Monk"))
+	s.Put(0, ZoneMainTheater, DrawOnDiscardUnit("Monk"))
 	s.EnactAlliedStep(ability.Step{Op: ability.OpPutOnDeck, Subject: ability.SubjectTarget, Target: 0})
 	if got := PileLogPlaces(s, "Monk"); got != 0 {
 		t.Errorf("a card put on a deck fires no enter-discard trigger, got %d placements (FR-ZON-004)", got)
@@ -235,8 +235,8 @@ func TestFR_TRG_003_EntersDiscardTriggersFollowThePileOrder(t *testing.T) {
 	s := NewScene(t)
 	s.ByKind(0, YesAndTimeouts)
 	s.ByKind(1, YesAndTimeouts)
-	s.Put(1, ZoneMainTheater, EdMonk("Monk A"))
-	s.Put(1, ZoneMainTheater, EdMonk("Monk B"))
+	s.Put(1, ZoneMainTheater, DrawOnDiscardUnit("Monk A"))
+	s.Put(1, ZoneMainTheater, DrawOnDiscardUnit("Monk B"))
 	s.G.Players[0].Hand = nil
 	m := s.Give(0, Maneuver("Purge", 0, 0, Steps(ability.Step{Op: ability.OpKill, Subject: ability.SubjectAll,
 		Filter: ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindUnit}})))

@@ -13,7 +13,7 @@ import (
 // a later step does nothing to it and still acts on the rest of its slot
 // (FR-ZON-004: a unit that left is a new object; FR-TGT-003 partial
 // invalidation). Cards are synthetic. Every scene deploys a unit "Source" from
-// player 0's hand (see IydDeploy); its deploy trigger runs the steps under
+// player 0's hand (see DeploySource); its deploy trigger runs the steps under
 // test. Player 1 is the opponent.
 
 func rtStep(op ability.Op, n int, slot int) ability.Step {
@@ -28,8 +28,8 @@ func TestFR_ZON_004_ReturnedTargetTakesNoLaterDamage(t *testing.T) {
 	inst := e.Inst
 	deck := len(s.G.Players[1].Deck)
 	s.Script(0, Answer{Picks: []int{0}})
-	s.IydDeploy(IydTrigger(false, RlEnemyTarget,
-		RlStep(ability.OpReturnToHand, ability.SubjectTarget, false),
+	s.DeploySource(DeployTriggerWith(false, OneOpposingUnit,
+		SubjectStep(ability.OpReturnToHand, ability.SubjectTarget, false),
 		rtStep(ability.OpDealDamage, 2, 0)))
 	if s.Alive(e) || !InHand(s.G.Players[1], inst) {
 		t.Fatalf("precondition: the returned unit's card is in its owner's hand")
@@ -48,10 +48,10 @@ func TestFR_ZON_004_KilledTargetGetsNoLaterModifier(t *testing.T) {
 	e := s.Put(1, ZoneMainTheater, Unit("Enemy", 2, 6, ability.Keywords{}))
 	deck := len(s.G.Players[0].Deck)
 	s.Script(0, Answer{Picks: []int{0}})
-	s.IydDeploy(IydTrigger(false, RlEnemyTarget,
+	s.DeploySource(DeployTriggerWith(false, OneOpposingUnit,
 		ability.Step{Op: ability.OpKill, Subject: ability.SubjectTarget},
 		rtStep(ability.OpModifyStat, 2, 0),
-		IydIfDone(DrawN(1))))
+		IfYouDo(DrawN(1))))
 	if s.Alive(e) {
 		t.Fatalf("precondition: the kill step destroyed the chosen unit")
 	}
@@ -81,8 +81,8 @@ func TestFR_TGT_003_RemovedTargetLeavesTheRestOfItsSlot(t *testing.T) {
 		}
 		return Answer{Picks: []int{idx(d, x)}}
 	})
-	s.IydDeploy(IydTrigger(false,
-		[]ability.Target{{Filter: IydEnemy, UpTo: 2}, {Filter: IydEnemy}},
+	s.DeploySource(DeployTriggerWith(false,
+		[]ability.Target{{Filter: OpposingUnit, UpTo: 2}, {Filter: OpposingUnit}},
 		ability.Step{Op: ability.OpReturnToHand, Subject: ability.SubjectTarget, Target: 1},
 		rtStep(ability.OpDealDamage, 1, 0)))
 	if s.Alive(x) || !InHand(s.G.Players[1], x.Inst) {
@@ -106,7 +106,7 @@ func TestFR_ZON_004_ReplacedKillLeavesNoTarget(t *testing.T) {
 	s.Put(1, ZoneMainTheater, g)
 	e := s.Put(1, ZoneMainTheater, Unit("Enemy", 1, 6, ability.Keywords{}))
 	s.Script(0, Answer{Picks: []int{0}})
-	s.IydDeploy(IydTrigger(false, RlEnemyTarget,
+	s.DeploySource(DeployTriggerWith(false, OneOpposingUnit,
 		ability.Step{Op: ability.OpKill, Subject: ability.SubjectTarget},
 		rtStep(ability.OpDealDamage, 1, 0)))
 	if s.Alive(e) || !InHand(s.G.Players[1], e.Inst) {

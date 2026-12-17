@@ -8,18 +8,20 @@ import (
 	"testing"
 )
 
+// DeckHQ is a 3/20 Headquarters of the given faction, named "Deck HQ" and the faction, with rarity "HQ".
 func DeckHQ(faction string) *engine.Card {
 	return &engine.Card{Name: "Deck HQ " + faction, Type: engine.TypeHeadquarters, Faction: faction, Rarity: "HQ",
 		Power: 3, Health: 20, DeployZones: []engine.Zone{engine.ZoneHeadquarters}}
 }
 
+// DeckCard is a 1/1 unit named name, of the given faction and rarity, deployable to Reserves or the Main Theater.
 func DeckCard(name, faction, rarity string) *engine.Card {
 	return &engine.Card{Name: name, Type: engine.TypeUnit, Faction: faction, Rarity: rarity, Power: 1, Health: 1,
 		DeployZones: []engine.Zone{engine.ZoneReserves, engine.ZoneMainTheater}}
 }
 
-// LpParts checks the one DecideLook's Parts and returns it.
-func LpParts(t *testing.T, s *Scene, want []engine.Part) engine.Decision {
+// WantLookParts checks the one DecideLook's Parts and returns it.
+func WantLookParts(t *testing.T, s *Scene, want []engine.Part) engine.Decision {
 	t.Helper()
 	looks := AskedKind(s, 0, engine.DecideLook)
 	if len(looks) != 1 {
@@ -35,30 +37,37 @@ func LpParts(t *testing.T, s *Scene, want []engine.Part) engine.Decision {
 	return d
 }
 
+// Look parts, in the forms the look tests print them.
 var (
-	LpDeployOne = ability.LookPart{To: ability.LookDeploy, UpTo: 1, Filter: LtFilter}
-	LpHandOne   = ability.LookPart{To: ability.LookHand}
-	LpDiscOne   = ability.LookPart{To: ability.LookDiscard}
-	LpBottom    = ability.LookPart{To: ability.LookBottom}
+	// DeployOnePart is "deploy up to one unit costing 3 or less (UnitUpToCost3) for free".
+	DeployOnePart = ability.LookPart{To: ability.LookDeploy, UpTo: 1, Filter: UnitUpToCost3}
+	// HandOnePart is "put one card into your hand".
+	HandOnePart = ability.LookPart{To: ability.LookHand}
+	// DiscardOnePart is "put one card into your discard pile".
+	DiscardOnePart = ability.LookPart{To: ability.LookDiscard}
+	// BottomPart is "put the rest on the bottom of your deck"; as the last part it takes what the others leave.
+	BottomPart = ability.LookPart{To: ability.LookBottom}
 )
 
-// LtFilter is "a unit costing 3 or less".
-var LtFilter = ability.Filter{Kinds: ability.KindUnit, Stat: ability.StatRequisition, AtMost: 3}
+// UnitUpToCost3 is "a unit costing 3 or less".
+var UnitUpToCost3 = ability.Filter{Kinds: ability.KindUnit, Stat: ability.StatRequisition, AtMost: 3}
 
-// LtEligible is an eligible unit: Requisition cost 3, printing both zones.
-func LtEligible(name string) *engine.Card {
+// Cost3Unit is a 2/2 unit named name that UnitUpToCost3 matches: Requisition
+// cost 3, deployable to Reserves or the Main Theater.
+func Cost3Unit(name string) *engine.Card {
 	c := Unit(name, 2, 2, ability.Keywords{})
 	c.ReqCost = 3
 	return c
 }
 
-// LtOther is a card no LtFilter look can deploy: a Maneuver.
-func LtOther(name string) *engine.Card {
+// BlankManeuver is a costless Maneuver named name with no effect, which no unit
+// filter matches.
+func BlankManeuver(name string) *engine.Card {
 	return Maneuver(name, 0, 0, ability.Effect{})
 }
 
-// ltDeck is player 0's deck as indexes into insts, top first.
-func ltDeck(s *Scene, insts []*engine.Instance) []int {
+// deckIndexes is player 0's deck as indexes into insts, top first.
+func deckIndexes(s *Scene, insts []*engine.Instance) []int {
 	var out []int
 	for _, d := range s.G.Players[0].Deck {
 		out = append(out, slices.Index(insts, d))
@@ -66,15 +75,18 @@ func ltDeck(s *Scene, insts []*engine.Instance) []int {
 	return out
 }
 
-// LtWantDeck checks the deck's top-first order, as indexes into insts.
-func LtWantDeck(t *testing.T, s *Scene, insts []*engine.Instance, why string, want ...int) {
+// WantDeckOrder checks the deck's top-first order, as indexes into insts.
+func WantDeckOrder(t *testing.T, s *Scene, insts []*engine.Instance, why string, want ...int) {
 	t.Helper()
-	if got := ltDeck(s, insts); !slices.Equal(got, want) {
+	if got := deckIndexes(s, insts); !slices.Equal(got, want) {
 		t.Errorf("deck top first (indexes of the listed cards) = %v, want %v: %s", got, want, why)
 	}
 }
 
-func LtOneLook(t *testing.T, s *Scene, looked, wantOptions int) engine.Decision {
+// WantOneLook fails unless the one DecideLook asked of player 0 is hidden, looks at
+// looked cards, has wantOptions options and splits them into "Deploy for free" and
+// "Bottom of your deck". It returns the decision.
+func WantOneLook(t *testing.T, s *Scene, looked, wantOptions int) engine.Decision {
 	t.Helper()
 	looks := AskedKind(s, 0, engine.DecideLook)
 	if len(looks) != 1 {
@@ -88,8 +100,8 @@ func LtOneLook(t *testing.T, s *Scene, looked, wantOptions int) engine.Decision 
 	return d
 }
 
-// LtLookEvent is the recorded decision of the DecideLook, or nil.
-func LtLookEvent(s *Scene) *engine.DecisionRecord {
+// LookRecord is the recorded decision of the DecideLook, or nil.
+func LookRecord(s *Scene) *engine.DecisionRecord {
 	for _, e := range EventsOfKind(s.G.Log, "decision") {
 		if e.Decision != nil && e.Decision.Kind == engine.DecideLook.String() {
 			return e.Decision
@@ -99,19 +111,23 @@ func LtLookEvent(s *Scene) *engine.DecisionRecord {
 }
 
 var (
-	PpAllyUnitCards = ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, Zone: ability.ZoneDiscard}
-	PpOppHQ         = []ability.Target{{Filter: ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindHeadquarters}}}
+	// UnitInDiscard matches an allied unit card in the discard pile.
+	UnitInDiscard = ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, Zone: ability.ZoneDiscard}
+	// OneOpposingHQ is one chosen opposing Headquarters, as an effect's targets.
+	OneOpposingHQ = []ability.Target{{Filter: ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindHeadquarters}}}
 )
 
-// PpPick is "[op] a card picked from a discard pile", picked as the step resolves.
-func PpPick(op ability.Op, f ability.Filter, upTo int) ability.Step {
+// PickStep is "[op] a card picked from a discard pile", picked as the step
+// resolves. f says which cards, upTo how many (0: exactly one), and OpPutOnDeck
+// puts them on the bottom of the deck.
+func PickStep(op ability.Op, f ability.Filter, upTo int) ability.Step {
 	return ability.Step{Op: op, Subject: ability.SubjectPick, Filter: f, UpTo: upTo, Bottom: op == ability.OpPutOnDeck}
 }
 
-// PpScript installs a chooser for seat 0. It says yes to "you may", takes the
-// first option of any target question, and answers each pick question from
-// picks in order (a timeout once they run out).
-func (s *Scene) PpScript(picks ...engine.Answer) {
+// ScriptPicks installs a chooser for seat 0 and records every Decision. It
+// says yes to "you may", answers each pick question from picks in order (a
+// timeout once they run out) and takes the first option of any other question.
+func (s *Scene) ScriptPicks(picks ...engine.Answer) {
 	if s.Asks == nil {
 		s.Asks = map[engine.PlayerID][]engine.Decision{}
 	}
@@ -142,19 +158,19 @@ func InstIDs(is ...*engine.Instance) []int {
 	return out
 }
 
-// PtSlot is one "chosen unit card in your discard pile" target slot.
-func PtSlot(upTo int) ability.Target {
-	return ability.Target{Filter: PpAllyUnitCards, UpTo: upTo}
+// UnitInDiscardTarget is one "chosen unit card in your discard pile" target slot.
+func UnitInDiscardTarget(upTo int) ability.Target {
+	return ability.Target{Filter: UnitInDiscard, UpTo: upTo}
 }
 
-// PtStep is "[op] chosen <slot>".
-func PtStep(op ability.Op, slot int) ability.Step {
+// TargetStep is "[op] chosen <slot>".
+func TargetStep(op ability.Op, slot int) ability.Step {
 	return ability.Step{Op: op, Subject: ability.SubjectTarget, Target: slot, Bottom: op == ability.OpPutOnDeck}
 }
 
-// PtPlaceHook runs fn each time an ability item is placed on the stack, with the
+// OnAbilityPlaced runs fn each time an ability item is placed on the stack, with the
 // number of decisions seat 0 had been asked by then and a copy of the item.
-func (s *Scene) PtPlaceHook(fn func(asked int, it engine.StackItem)) {
+func (s *Scene) OnAbilityPlaced(fn func(asked int, it engine.StackItem)) {
 	r := &Recorder{}
 	r.OnEvent = func(e engine.Event) {
 		if e.Kind != "place" || len(s.G.Stack) == 0 {
@@ -167,7 +183,8 @@ func (s *Scene) PtPlaceHook(fn func(asked int, it engine.StackItem)) {
 	s.Fx.SetObserver(r)
 }
 
-func PtLast(is []*engine.Instance) *engine.Instance {
+// LastInstance returns the last of is, or nil if there are none.
+func LastInstance(is []*engine.Instance) *engine.Instance {
 	if len(is) == 0 {
 		return nil
 	}
@@ -203,6 +220,7 @@ func YesAndTimeouts(d engine.Decision) engine.Answer {
 	return engine.Answer{Timeout: true}
 }
 
+// AskedKind returns the decisions of kind k that seat p's scripted chooser was asked, in order.
 func AskedKind(s *Scene, p engine.PlayerID, k engine.DecisionKind) []engine.Decision {
 	var out []engine.Decision
 	for _, d := range s.Asked(p) {
@@ -234,6 +252,7 @@ func PlaceSeq(s *Scene, card string, depth int) int {
 	return 0
 }
 
+// PileLogPlaces counts the place events logged for the card named card.
 func PileLogPlaces(s *Scene, card string) int {
 	n := 0
 	for _, e := range s.G.Log {
@@ -259,11 +278,12 @@ func (s *Scene) EnactWith(hand []*engine.Card, st ...ability.Step) []*engine.Ins
 	return insts
 }
 
+// SearchStep is a step searching the deck (OpSearchDeck).
 func SearchStep() ability.Step { return ability.Step{Op: ability.OpSearchDeck} }
 
 // Searcher puts a unit on p's Main Theater whose only ability exhausts it to run steps.
 func (s *Scene) Searcher(p engine.PlayerID, ss ...ability.Step) *engine.Asset {
-	return s.Put(p, engine.ZoneMainTheater, ActUnit("Searcher", nil, ActAbility([]ability.Cost{ActExhaust}, ss...)))
+	return s.Put(p, engine.ZoneMainTheater, ActivatedUnit("Searcher", nil, ActivatedAbility([]ability.Cost{ExhaustSelfCost}, ss...)))
 }
 
 // NamedDeck replaces p's deck with n distinct cards, "Card 0" on top.
@@ -276,6 +296,7 @@ func (s *Scene) NamedDeck(p engine.PlayerID, n int) []*engine.Instance {
 	return s.OnTop(p, cards...)
 }
 
+// InDiscardPile reports whether inst is in p's discard pile.
 func InDiscardPile(p *engine.Player, inst *engine.Instance) bool {
 	for _, d := range p.Discard {
 		if d == inst {
@@ -343,10 +364,10 @@ func RemnantExhaustedInReserves(s *Scene, p engine.PlayerID, inst *engine.Instan
 		!slices.Contains(s.G.Players[p].Discard, inst)
 }
 
-// SctScript scripts seat 0: a DecideLook is answered with the options labelled
+// ScriptLook scripts seat 0: a DecideLook is answered with the options labelled
 // look, each picked in the order given (a timeout when look is empty); any other
 // decision picks its first option.
-func SctScript(s *Scene, look []string) {
+func ScriptLook(s *Scene, look []string) {
 	if s.Asks == nil {
 		s.Asks = map[engine.PlayerID][]engine.Decision{}
 	}
@@ -378,10 +399,10 @@ func SctScript(s *Scene, look []string) {
 	})
 }
 
-// SctScene gives player 0 exactly the deck deckOf returns (first card on top)
+// LookScene gives player 0 exactly the deck deckOf returns (first card on top)
 // and the card named party with exactly R0 T2, scripts the look, and enacts the
 // card. setup, if any, runs before the enactment.
-func SctScene(t *testing.T, party string, deckOf func(s *Scene) []*engine.Card, look []string, setup func(s *Scene)) (*Scene, []*engine.Instance, *engine.Instance) {
+func LookScene(t *testing.T, party string, deckOf func(s *Scene) []*engine.Card, look []string, setup func(s *Scene)) (*Scene, []*engine.Instance, *engine.Instance) {
 	t.Helper()
 	s := NewScene(t)
 	s.G.Players[0].Deck = nil
@@ -391,18 +412,18 @@ func SctScene(t *testing.T, party string, deckOf func(s *Scene) []*engine.Card, 
 	}
 	man := s.Give(0, s.Card(party))
 	s.SetPool(0, 0, 2)
-	SctScript(s, look)
+	ScriptLook(s, look)
 	s.Do(EnactAction(man))
 	return s, insts, man
 }
 
-// SctReal builds a deck of real cards by name; "X" is a filler Maneuver.
-func SctReal(names ...string) func(s *Scene) []*engine.Card {
+// RealDeck builds a deck of real cards by name; "X" is a filler Maneuver.
+func RealDeck(names ...string) func(s *Scene) []*engine.Card {
 	return func(s *Scene) []*engine.Card {
 		var cs []*engine.Card
 		for _, n := range names {
 			if n == "X" {
-				cs = append(cs, LtOther("X"))
+				cs = append(cs, BlankManeuver("X"))
 			} else {
 				cs = append(cs, s.Card(n))
 			}

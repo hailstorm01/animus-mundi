@@ -19,7 +19,7 @@ func TestCard_BrokenHornArmorer_TargetOutlivesSource(t *testing.T) {
 		s := NewScene(t)
 		a := s.Put(0, ZoneReserves, s.Card("Broken Horn Armorer"))
 		x := s.Put(1, ZoneMainTheater, Unit("X", 2, 4, ability.Keywords{}))
-		TzScript(s, x.ID)
+		ScriptTargetIDs(s, x.ID)
 		s.G.MoveOnBattlefield(a, ZoneMainTheater)
 		s.G.FlushTriggers()
 		return s, a, x
@@ -28,13 +28,13 @@ func TestCard_BrokenHornArmorer_TargetOutlivesSource(t *testing.T) {
 		s, a, x := setup(t)
 		s.MoveTo(a, ZoneReserves)
 		s.G.ResolveStack()
-		TzWantArmor(t, x, 1, "the second check reads the locked zone, not the source's current zone (FR-TGT-003, SVY-R45)")
+		WantArmor(t, x, 1, "the second check reads the locked zone, not the source's current zone (FR-TGT-003, SVY-R45)")
 	})
 	t.Run("source leaves the battlefield", func(t *testing.T) {
 		s, a, x := setup(t)
 		s.G.LeaveBattlefield(a, s.G.EffectiveState(a))
 		s.G.ResolveStack()
-		TzWantArmor(t, x, 1, "the locked zone outlives the departed source (FR-ZON-004, SVY-R45)")
+		WantArmor(t, x, 1, "the locked zone outlives the departed source (FR-ZON-004, SVY-R45)")
 	})
 }
 
@@ -44,13 +44,13 @@ func TestCard_BrokenHornArmorer_TargetLeftZoneIsIllegal(t *testing.T) {
 	a := s.Put(0, ZoneReserves, s.Card("Broken Horn Armorer"))
 	x := s.Put(0, ZoneMainTheater, Unit("X", 2, 4, ability.Keywords{}))
 	o := s.Put(1, ZoneMainTheater, Unit("O", 2, 4, ability.Keywords{}))
-	TzScript(s, x.ID)
+	ScriptTargetIDs(s, x.ID)
 	s.G.MoveOnBattlefield(a, ZoneMainTheater)
 	s.G.FlushTriggers()
 	s.MoveTo(x, ZoneReserves)
 	s.G.ResolveStack()
 	why := "a target that left the locked zone is illegal at the second check and the clause fizzles (FR-TGT-003)"
-	TzWantArmor(t, x, 0, why)
-	TzWantArmor(t, a, 0, why)
-	TzWantArmor(t, o, 0, why)
+	WantArmor(t, x, 0, why)
+	WantArmor(t, a, 0, why)
+	WantArmor(t, o, 0, why)
 }

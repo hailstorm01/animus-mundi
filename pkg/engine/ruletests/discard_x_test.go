@@ -14,7 +14,7 @@ import (
 
 // xThenScratch is "you may discard 2 cards. If you do, Scratch 1".
 func xThenScratch() ability.Trigger {
-	return IydTrigger(true, nil, DiscardN(2), IydIfDone(ScratchN(1)))
+	return DeployTriggerWith(true, nil, DiscardN(2), IfYouDo(ScratchN(1)))
 }
 
 func TestFR_MOD_001_DiscardXWithTooFewCardsIsNotAsked(t *testing.T) {
@@ -30,7 +30,7 @@ func TestFR_MOD_001_DiscardXWithTooFewCardsIsNotAsked(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			s, insts := DiscardScene(t, tc.hand)
 			s.ScriptPlan(0, nil, nil)
-			s.IydDeploy(xThenScratch())
+			s.DeploySource(xThenScratch())
 			if n := len(s.Asked(0)); n != 0 {
 				t.Errorf("a discard 2 X with %d cards in hand could do nothing, so player 0 is asked nothing: asked %d (SVY-R63, FR-MOD-001 sec. 7)", len(tc.hand), n)
 			}
@@ -52,7 +52,7 @@ func TestFR_MOD_001_DiscardXWithEnoughCardsIsAsked(t *testing.T) {
 	t.Run("exactly two cards in hand", func(t *testing.T) {
 		s, insts := DiscardScene(t, []string{"A", "B"})
 		s.ScriptPlan(0, nil, []Answer{Yes})
-		s.IydDeploy(xThenScratch())
+		s.DeploySource(xThenScratch())
 		asks := s.Asked(0)
 		if len(asks) != 1 || asks[0].Kind != DecideOptional {
 			t.Fatalf("exactly one 'you may' is asked and no hand decision from a hand of exactly N (FR-MOD-001 sec. 1): got %d decisions", len(asks))
@@ -78,7 +78,7 @@ func TestFR_MOD_001_DiscardXWithEnoughCardsIsAsked(t *testing.T) {
 			return Answer{Timeout: true}
 		})
 		s.Asks = map[PlayerID][]Decision{}
-		s.IydDeploy(xThenScratch())
+		s.DeploySource(xThenScratch())
 		asks := s.Asked(0)
 		if len(asks) != 2 || asks[0].Kind != DecideOptional || asks[1].Kind != DecideHand {
 			t.Fatalf("a 'you may' and then a hand decision are asked: got %d decisions (SVY-R63, FR-MOD-001 sec. 1)", len(asks))
@@ -167,7 +167,7 @@ func TestFR_MOD_001_DiscardXTimeoutDiscardsNothing(t *testing.T) {
 	// Covers: SVY-R14, SVY-R63
 	s, insts := DiscardScene(t, []string{"A", "B", "C"})
 	s.Script(0, Yes, Answer{Timeout: true})
-	s.IydDeploy(xThenScratch())
+	s.DeploySource(xThenScratch())
 	asks := s.Asked(0)
 	if len(asks) != 2 || asks[0].Kind != DecideOptional || asks[1].Kind != DecideHand {
 		t.Fatalf("a 'you may' and then a hand decision are asked: got %d decisions (SVY-R63)", len(asks))
@@ -190,7 +190,7 @@ func TestFR_MOD_001_InvalidDiscardXAnswerDiscardsNothing(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			s, insts := DiscardScene(t, []string{"A", "B", "C"})
 			s.Script(0, Yes, tc.ans)
-			s.IydDeploy(xThenScratch())
+			s.DeploySource(xThenScratch())
 			wantDiscardXUntouched(s, insts)
 		})
 	}

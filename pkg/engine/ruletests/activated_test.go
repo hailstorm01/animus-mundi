@@ -25,7 +25,7 @@ func actRes(req, tac int) ability.Cost {
 
 func TestFR_ACT_001_CostsPaidAndEffectResolves(t *testing.T) {
 	s := NewScene(t)
-	a := s.Put(0, ZoneMainTheater, ActUnit("Engine", nil, ActAbility([]ability.Cost{actRes(1, 1), ActExhaust}, DrawN(1))))
+	a := s.Put(0, ZoneMainTheater, ActivatedUnit("Engine", nil, ActivatedAbility([]ability.Cost{actRes(1, 1), ExhaustSelfCost}, DrawN(1))))
 	s.SetPool(0, 1, 1)
 	p := s.G.Players[0]
 	deck := len(p.Deck)
@@ -44,7 +44,7 @@ func TestFR_ACT_001_CostsPaidAndEffectResolves(t *testing.T) {
 
 func TestFR_QUE_001_ActivatedAbilityIsPlacedOnTheStack(t *testing.T) {
 	s := NewScene(t)
-	a := s.Put(0, ZoneMainTheater, ActUnit("Engine", nil, ActAbility([]ability.Cost{ActExhaust}, ActHQDamage(1))))
+	a := s.Put(0, ZoneMainTheater, ActivatedUnit("Engine", nil, ActivatedAbility([]ability.Cost{ExhaustSelfCost}, DamageOpposingHQ(1))))
 	s.Do(Activate(a, 0))
 	hqID := s.G.Players[1].HQ.ID
 	place, dmg := 0, 0
@@ -69,7 +69,7 @@ func TestFR_QUE_001_ActivatedAbilityIsPlacedOnTheStack(t *testing.T) {
 
 func TestFR_ACT_001_NeedsAnEmptyStack(t *testing.T) {
 	s := NewScene(t)
-	a := s.Put(0, ZoneMainTheater, ActUnit("Engine", nil, ActAbility(nil, DrawN(1)), ActAbility([]ability.Cost{actRes(1, 0), ActExhaust}, DrawN(1))))
+	a := s.Put(0, ZoneMainTheater, ActivatedUnit("Engine", nil, ActivatedAbility(nil, DrawN(1)), ActivatedAbility([]ability.Cost{actRes(1, 0), ExhaustSelfCost}, DrawN(1))))
 	s.SetPool(0, 1, 0)
 	s.G.Stack = append(s.G.Stack, &StackItem{Kind: StackScratch, Controller: 0})
 	s.Reject(Activate(a, 0))
@@ -84,8 +84,8 @@ func TestFR_ACT_001_NeedsAnEmptyStack(t *testing.T) {
 
 func TestFR_ACT_001_OnlyTheActiveControllerActivates(t *testing.T) {
 	s := NewScene(t)
-	mine := s.Put(0, ZoneMainTheater, ActUnit("Mine", nil, ActAbility(nil, DrawN(1))))
-	theirs := s.Put(1, ZoneMainTheater, ActUnit("Theirs", nil, ActAbility(nil, DrawN(1))))
+	mine := s.Put(0, ZoneMainTheater, ActivatedUnit("Mine", nil, ActivatedAbility(nil, DrawN(1))))
+	theirs := s.Put(1, ZoneMainTheater, ActivatedUnit("Theirs", nil, ActivatedAbility(nil, DrawN(1))))
 	s.Reject(Activate(theirs, 0))
 	s.Reject(Action{Kind: ActActivate, Player: 0, Asset: theirs.ID, Ability: 0})
 	s.Reject(Action{Kind: ActActivate, Player: 1, Asset: mine.ID, Ability: 0})
@@ -100,7 +100,7 @@ func TestFR_ACT_001_OnlyTheActiveControllerActivates(t *testing.T) {
 	s.Do(Activate(theirs, 0))
 
 	s2 := NewScene(t)
-	stolen := s2.Put(0, ZoneMainTheater, ActUnit("Stolen", nil, ActAbility(nil, DrawN(1))))
+	stolen := s2.Put(0, ZoneMainTheater, ActivatedUnit("Stolen", nil, ActivatedAbility(nil, DrawN(1))))
 	stolen.Inst.Owner = 1
 	deck := len(s2.G.Players[0].Deck)
 	s2.Do(Activate(stolen, 0))
@@ -111,14 +111,14 @@ func TestFR_ACT_001_OnlyTheActiveControllerActivates(t *testing.T) {
 
 func TestFR_ACT_001_RejectsWhatHasNoSuchAbility(t *testing.T) {
 	s := NewScene(t)
-	one := s.Put(0, ZoneMainTheater, ActUnit("One", nil, ActAbility(nil, DrawN(1))))
+	one := s.Put(0, ZoneMainTheater, ActivatedUnit("One", nil, ActivatedAbility(nil, DrawN(1))))
 	s.Reject(Activate(one, 1))
 	s.Reject(Activate(one, -1))
 	bare := s.Put(0, ZoneMainTheater, Unit("Bare", 1, 1, ability.Keywords{}))
 	s.Reject(Activate(bare, 0))
 	trigOnly := s.Put(0, ZoneMainTheater, Mortal("Trigger Only", 1, 1, KilledTrigger(DrawN(1))))
 	s.Reject(Activate(trigOnly, 0))
-	down := s.Put(0, ZoneReserves, ActUnit("Hidden", nil, ActAbility(nil, DrawN(1))))
+	down := s.Put(0, ZoneReserves, ActivatedUnit("Hidden", nil, ActivatedAbility(nil, DrawN(1))))
 	down.FaceDown = true
 	s.Reject(Activate(down, 0))
 	if OffersActivate(s.G, down, 0) || OffersActivate(s.G, bare, 0) || OffersActivate(s.G, one, 1) {
@@ -131,7 +131,7 @@ func TestFR_ACT_001_RejectsWhatHasNoSuchAbility(t *testing.T) {
 
 func TestFR_ACT_001_UnpayableIsNotOffered(t *testing.T) {
 	s := NewScene(t)
-	a := s.Put(0, ZoneMainTheater, ActUnit("Engine", nil, ActAbility([]ability.Cost{actRes(1, 1), ActExhaust}, DrawN(1))))
+	a := s.Put(0, ZoneMainTheater, ActivatedUnit("Engine", nil, ActivatedAbility([]ability.Cost{actRes(1, 1), ExhaustSelfCost}, DrawN(1))))
 	p := s.G.Players[0]
 	hand, deck := len(p.Hand), len(p.Deck)
 	check := func(why string, req, tac int, exhausted bool) {
@@ -159,7 +159,7 @@ func TestFR_ACT_001_UnpayableIsNotOffered(t *testing.T) {
 
 func TestFR_ACT_001_OfferedOncePerPrintedAbility(t *testing.T) {
 	s := NewScene(t)
-	a := s.Put(0, ZoneMainTheater, ActUnit("Twin", nil, ActAbility(nil, ArmorSelf(2)), ActAbility(nil, DrawN(1))))
+	a := s.Put(0, ZoneMainTheater, ActivatedUnit("Twin", nil, ActivatedAbility(nil, ArmorSelf(2)), ActivatedAbility(nil, DrawN(1))))
 	var idx []int
 	for _, x := range s.G.LegalActions() {
 		if x.Kind == ActActivate && x.Asset == a.ID {
@@ -183,7 +183,7 @@ func TestFR_ACT_001_OfferedOncePerPrintedAbility(t *testing.T) {
 
 func TestFR_ACT_002_NoExhaustCostWorksWhileExhausted(t *testing.T) {
 	s := NewScene(t)
-	a := s.Put(0, ZoneMainTheater, ActUnit("Engine", nil, ActAbility([]ability.Cost{actRes(1, 0)}, ArmorSelf(1))))
+	a := s.Put(0, ZoneMainTheater, ActivatedUnit("Engine", nil, ActivatedAbility([]ability.Cost{actRes(1, 0)}, ArmorSelf(1))))
 	a.Exhausted = true
 	s.SetPool(0, 1, 0)
 	if !OffersActivate(s.G, a, 0) {
@@ -197,7 +197,7 @@ func TestFR_ACT_002_NoExhaustCostWorksWhileExhausted(t *testing.T) {
 
 func TestFR_ACT_002_NoExhaustCostRepeats(t *testing.T) {
 	s := NewScene(t)
-	a := s.Put(0, ZoneMainTheater, ActUnit("Engine", nil, ActAbility([]ability.Cost{actRes(1, 0)}, ArmorSelf(1))))
+	a := s.Put(0, ZoneMainTheater, ActivatedUnit("Engine", nil, ActivatedAbility([]ability.Cost{actRes(1, 0)}, ArmorSelf(1))))
 	s.SetPool(0, 2, 0)
 	s.Do(Activate(a, 0))
 	s.Do(Activate(a, 0))
@@ -210,7 +210,7 @@ func TestFR_ACT_002_NoExhaustCostRepeats(t *testing.T) {
 	}
 
 	s2 := NewScene(t)
-	b := s2.Put(0, ZoneMainTheater, ActUnit("Tapper", nil, ActAbility([]ability.Cost{ActExhaust}, ArmorSelf(1))))
+	b := s2.Put(0, ZoneMainTheater, ActivatedUnit("Tapper", nil, ActivatedAbility([]ability.Cost{ExhaustSelfCost}, ArmorSelf(1))))
 	s2.Do(Activate(b, 0))
 	s2.Reject(Activate(b, 0))
 	if b.Armor != 1 {
@@ -220,7 +220,7 @@ func TestFR_ACT_002_NoExhaustCostRepeats(t *testing.T) {
 
 func TestFR_ACT_001_KillSelfCostPaidOnDeclaration(t *testing.T) {
 	s := NewScene(t)
-	a := s.Put(0, ZoneMainTheater, ActUnit("Martyr", nil, ActAbility([]ability.Cost{ActKill}, DrawN(1))))
+	a := s.Put(0, ZoneMainTheater, ActivatedUnit("Martyr", nil, ActivatedAbility([]ability.Cost{KillSelfCost}, DrawN(1))))
 	p := s.G.Players[0]
 	deck := len(p.Deck)
 	s.Do(Activate(a, 0))
@@ -237,9 +237,9 @@ func TestFR_ACT_001_SacrificedCardIsNotAChoice(t *testing.T) {
 	// Covers: SVY-R2, FR-TGT-001
 	pile := ability.Target{Filter: ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, Zone: ability.ZoneDiscard}}
 	recall := func() *Card {
-		return ActUnit("Recaller", nil, ability.Activated{
-			Costs:  []ability.Cost{ActKill},
-			Effect: ability.Effect{Targets: []ability.Target{pile}, Steps: []ability.Step{PtStep(ability.OpReturnToHand, 0)}},
+		return ActivatedUnit("Recaller", nil, ability.Activated{
+			Costs:  []ability.Cost{KillSelfCost},
+			Effect: ability.Effect{Targets: []ability.Target{pile}, Steps: []ability.Step{TargetStep(ability.OpReturnToHand, 0)}},
 		})
 	}
 	t.Run("one other card", func(t *testing.T) {
@@ -312,17 +312,17 @@ func actOrder(t *testing.T, s *Scene, name string) {
 func TestFR_TRN_003a_ActivatedCostTriggersResolveFirst(t *testing.T) {
 	t.Run("kill this unit", func(t *testing.T) {
 		s := NewScene(t)
-		a := s.Put(0, ZoneMainTheater, ActUnit("Martyr", []ability.Trigger{KilledTrigger(ActHQDamage(2))},
-			ActAbility([]ability.Cost{ActKill}, ActHQDamage(1))))
+		a := s.Put(0, ZoneMainTheater, ActivatedUnit("Martyr", []ability.Trigger{KilledTrigger(DamageOpposingHQ(2))},
+			ActivatedAbility([]ability.Cost{KillSelfCost}, DamageOpposingHQ(1))))
 		s.Do(Activate(a, 0))
 		actOrder(t, s, "Martyr")
 	})
 	t.Run("exhaust", func(t *testing.T) {
 		// Covers: SVY-R17
 		s := NewScene(t)
-		a := s.Put(0, ZoneMainTheater, ActUnit("Tapper",
-			[]ability.Trigger{{Hook: ability.HookExhausted, Effect: ability.Effect{Steps: []ability.Step{ActHQDamage(2)}}}},
-			ActAbility([]ability.Cost{ActExhaust}, ActHQDamage(1))))
+		a := s.Put(0, ZoneMainTheater, ActivatedUnit("Tapper",
+			[]ability.Trigger{{Hook: ability.HookExhausted, Effect: ability.Effect{Steps: []ability.Step{DamageOpposingHQ(2)}}}},
+			ActivatedAbility([]ability.Cost{ExhaustSelfCost}, DamageOpposingHQ(1))))
 		s.Do(Activate(a, 0))
 		actOrder(t, s, "Tapper")
 	})
@@ -338,8 +338,8 @@ func TestFR_TRN_003a_ReplacedKillSelfCostStaysPaid(t *testing.T) {
 		Steps:  []ability.Step{{Op: ability.OpReturnToHand, Subject: ability.SubjectReplaced}},
 	}}}
 	s.Put(0, ZoneMainTheater, guardian)
-	a := s.Put(0, ZoneMainTheater, ActUnit("Martyr", []ability.Trigger{KilledTrigger(ActHQDamage(2))},
-		ActAbility([]ability.Cost{ActKill}, DrawN(1))))
+	a := s.Put(0, ZoneMainTheater, ActivatedUnit("Martyr", []ability.Trigger{KilledTrigger(DamageOpposingHQ(2))},
+		ActivatedAbility([]ability.Cost{KillSelfCost}, DrawN(1))))
 	p := s.G.Players[0]
 	deck := len(p.Deck)
 	s.Do(Activate(a, 0))
@@ -363,7 +363,7 @@ func killChosenOpposing() ability.Effect { return KillChosenUnit(ability.Allegia
 
 func TestFR_TGT_001_ActivatedTargetChosenOnDeclaration(t *testing.T) {
 	s := NewScene(t)
-	a := s.Put(0, ZoneMainTheater, ActUnit("Assassin", nil, ability.Activated{
+	a := s.Put(0, ZoneMainTheater, ActivatedUnit("Assassin", nil, ability.Activated{
 		Costs: []ability.Cost{actRes(0, 1)}, Effect: killChosenOpposing()}))
 	u1 := s.Put(1, ZoneMainTheater, Unit("Foe One", 1, 1, ability.Keywords{}))
 	u2 := s.Put(1, ZoneMainTheater, Unit("Foe Two", 1, 1, ability.Keywords{}))
@@ -387,7 +387,7 @@ func TestFR_TGT_001_ActivatedTargetChosenOnDeclaration(t *testing.T) {
 
 func TestFR_KWD_002h_WardBlocksActivatedTarget(t *testing.T) {
 	card := func() *Card {
-		return ActUnit("Assassin", nil, ability.Activated{Effect: killChosenOpposing()})
+		return ActivatedUnit("Assassin", nil, ability.Activated{Effect: killChosenOpposing()})
 	}
 	t.Run("another unit is offered", func(t *testing.T) {
 		s := NewScene(t)
@@ -430,9 +430,9 @@ func TestFR_TGT_003_FizzledAbilityLeavesSourceOnBattlefield(t *testing.T) {
 	s := NewScene(t)
 	sweepFoes := ability.Step{Op: ability.OpKill, Subject: ability.SubjectAll,
 		Filter: ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindUnit}}
-	a := s.Put(0, ZoneMainTheater, ActUnit("Tapper",
+	a := s.Put(0, ZoneMainTheater, ActivatedUnit("Tapper",
 		[]ability.Trigger{{Hook: ability.HookExhausted, Effect: ability.Effect{Steps: []ability.Step{sweepFoes}}}},
-		ability.Activated{Costs: []ability.Cost{ActExhaust}, Effect: killChosenOpposing()}))
+		ability.Activated{Costs: []ability.Cost{ExhaustSelfCost}, Effect: killChosenOpposing()}))
 	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 1, 1, ability.Keywords{}))
 	s.Script(0, Answer{Picks: []int{0}})
 	s.Do(Activate(a, 0))
@@ -455,9 +455,9 @@ var actPileFilter = ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: 
 // allied Fungus unit card in your discard pile to your hand". Its own card
 // carries the filter's subtype, so it would match if it counted (SVY-R2).
 func actRecaller() *Card {
-	c := ActUnit("Recaller", nil, ability.Activated{
-		Costs:  []ability.Cost{ActKill},
-		Effect: ability.Effect{Targets: []ability.Target{{Filter: actPileFilter}}, Steps: []ability.Step{PtStep(ability.OpReturnToHand, 0)}},
+	c := ActivatedUnit("Recaller", nil, ability.Activated{
+		Costs:  []ability.Cost{KillSelfCost},
+		Effect: ability.Effect{Targets: []ability.Target{{Filter: actPileFilter}}, Steps: []ability.Step{TargetStep(ability.OpReturnToHand, 0)}},
 	})
 	c.Subtypes = []string{"Fungus"}
 	return c
@@ -468,20 +468,20 @@ func TestFR_ACT_001_NoLegalTargetCannotActivate(t *testing.T) {
 	t.Run("empty pile", func(t *testing.T) {
 		s := NewScene(t)
 		a := s.Put(0, ZoneMainTheater, actRecaller())
-		ActNotOffered(t, s, a, 0, "an empty discard pile, the source's own card not counting")
+		WantAbilityNotOffered(t, s, a, 0, "an empty discard pile, the source's own card not counting")
 	})
 	t.Run("only non-matching cards", func(t *testing.T) {
 		s := NewScene(t)
 		s.InDiscard(0, Unit("Plain", 1, 1, ability.Keywords{}))
 		a := s.Put(0, ZoneMainTheater, actRecaller())
-		ActNotOffered(t, s, a, 0, "a pile holding only a card that is not a Fungus")
+		WantAbilityNotOffered(t, s, a, 0, "a pile holding only a card that is not a Fungus")
 	})
 	t.Run("a cost that would otherwise be paid", func(t *testing.T) {
 		s := NewScene(t)
-		a := s.Put(0, ZoneMainTheater, ActUnit("Assassin", nil, ability.Activated{
-			Costs: []ability.Cost{actRes(1, 1), ActExhaust}, Effect: killChosenOpposing()}))
+		a := s.Put(0, ZoneMainTheater, ActivatedUnit("Assassin", nil, ability.Activated{
+			Costs: []ability.Cost{actRes(1, 1), ExhaustSelfCost}, Effect: killChosenOpposing()}))
 		s.SetPool(0, 1, 1)
-		ActNotOffered(t, s, a, 0, "no opposing unit on the battlefield")
+		WantAbilityNotOffered(t, s, a, 0, "no opposing unit on the battlefield")
 		if p := s.G.Players[0]; p.Req != 1 || p.Tac != 1 {
 			t.Errorf("the pool stays R1 T1, got R%d T%d (SVY-R36)", p.Req, p.Tac)
 		}
@@ -489,8 +489,8 @@ func TestFR_ACT_001_NoLegalTargetCannotActivate(t *testing.T) {
 	t.Run("a legal entity appears", func(t *testing.T) {
 		s := NewScene(t)
 		a := s.Put(0, ZoneMainTheater, actRecaller())
-		ActNotOffered(t, s, a, 0, "an empty discard pile")
-		fungus := s.InDiscard(0, FsSub(Unit("Spore", 1, 1, ability.Keywords{}), "Fungus"))[0]
+		WantAbilityNotOffered(t, s, a, 0, "an empty discard pile")
+		fungus := s.InDiscard(0, WithSubtypes(Unit("Spore", 1, 1, ability.Keywords{}), "Fungus"))[0]
 		if !OffersActivate(s.G, a, 0) {
 			t.Fatalf("with a matching card in the pile the ability is offered (SVY-R36)")
 		}
@@ -509,8 +509,8 @@ func TestFR_ACT_001_NoLegalTargetCannotActivate(t *testing.T) {
 func TestFR_ACT_001_UpToSlotStillActivates(t *testing.T) {
 	// Covers: SVY-R36, SVY-R11
 	s := NewScene(t)
-	a := s.Put(0, ZoneMainTheater, ActUnit("Tapper", nil, ability.Activated{
-		Costs: []ability.Cost{actRes(1, 0), ActExhaust},
+	a := s.Put(0, ZoneMainTheater, ActivatedUnit("Tapper", nil, ability.Activated{
+		Costs: []ability.Cost{actRes(1, 0), ExhaustSelfCost},
 		Effect: ability.Effect{
 			Targets: []ability.Target{{Filter: ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindUnit}, UpTo: 2}},
 			Steps:   []ability.Step{{Op: ability.OpKill, Subject: ability.SubjectTarget}},
@@ -535,11 +535,11 @@ func TestFR_ACT_001_UpToSlotStillActivates(t *testing.T) {
 func TestFR_ACT_001_WardedOnlyTargetCannotActivate(t *testing.T) {
 	// Covers: SVY-R36, FR-KWD-002h, FR-TGT-001
 	s := NewScene(t)
-	a := s.Put(0, ZoneMainTheater, ActUnit("Assassin", nil, ability.Activated{
+	a := s.Put(0, ZoneMainTheater, ActivatedUnit("Assassin", nil, ability.Activated{
 		Costs: []ability.Cost{actRes(0, 1)}, Effect: killChosenOpposing()}))
 	w := s.Put(1, ZoneMainTheater, Unit("Warded", 1, 5, ability.Keywords{Ward: true}))
 	s.SetPool(0, 0, 1)
-	ActNotOffered(t, s, a, 0, "the only opposing unit is Warded")
+	WantAbilityNotOffered(t, s, a, 0, "the only opposing unit is Warded")
 	if !s.Alive(w) {
 		t.Errorf("the Warded unit is untouched (FR-KWD-002h)")
 	}
@@ -551,8 +551,8 @@ func TestFR_ACT_001_AnotherSlotNeedsTwoEntities(t *testing.T) {
 		anyOpp := Tgt(ability.AllegianceOpposing, ability.KindUnit, false)
 		another := anyOpp
 		another.Another = 1
-		return ActUnit("Ambusher", nil, ability.Activated{
-			Costs:  []ability.Cost{ActExhaust},
+		return ActivatedUnit("Ambusher", nil, ability.Activated{
+			Costs:  []ability.Cost{ExhaustSelfCost},
 			Effect: ability.Effect{Targets: []ability.Target{anyOpp, another}, Steps: []ability.Step{DealerStep(1, 1)}},
 		})
 	}
@@ -560,7 +560,7 @@ func TestFR_ACT_001_AnotherSlotNeedsTwoEntities(t *testing.T) {
 		s := NewScene(t)
 		a := s.Put(0, ZoneMainTheater, card())
 		s.Put(1, ZoneMainTheater, Unit("X", 4, 30, ability.Keywords{}))
-		ActNotOffered(t, s, a, 0, "one unit cannot fill two slots that must differ")
+		WantAbilityNotOffered(t, s, a, 0, "one unit cannot fill two slots that must differ")
 	})
 	t.Run("two legal entities", func(t *testing.T) {
 		s := NewScene(t)
@@ -601,8 +601,8 @@ func TestFR_ACT_001_ChooseNNeedsEnoughLegalModes(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			s := NewScene(t)
-			a := s.Put(0, ZoneMainTheater, ActUnit("Chooser", nil, ability.Activated{
-				Costs:  []ability.Cost{ActExhaust},
+			a := s.Put(0, ZoneMainTheater, ActivatedUnit("Chooser", nil, ability.Activated{
+				Costs:  []ability.Cost{ExhaustSelfCost},
 				Effect: ability.Effect{Modes: []ability.Effect{killOpp, killAlly}, ChooseN: tc.n},
 			}))
 			var foe, ally *Asset
@@ -613,13 +613,13 @@ func TestFR_ACT_001_ChooseNNeedsEnoughLegalModes(t *testing.T) {
 				ally = s.Put(0, ZoneMainTheater, Unit("Friend", 1, 1, ability.Keywords{}))
 			}
 			if !tc.offered {
-				ActNotOffered(t, s, a, 0, tc.name)
+				WantAbilityNotOffered(t, s, a, 0, tc.name)
 				return
 			}
 			if !OffersActivate(s.G, a, 0) {
 				t.Fatalf("%s: enough legal modes, so the ability is offered (SVY-R36)", tc.name)
 			}
-			var picks []Tpick
+			var picks []AssetPick
 			for _, m := range tc.modes {
 				if m == 0 {
 					picks = append(picks, Pick(foe))
@@ -645,11 +645,11 @@ func TestFR_ACT_001_ChooseNNeedsEnoughLegalModes(t *testing.T) {
 func TestFR_ACT_001_LegalTargetDoesNotExcuseACost(t *testing.T) {
 	// Covers: SVY-R36, FR-TGT-001
 	s := NewScene(t)
-	a := s.Put(0, ZoneMainTheater, ActUnit("Assassin", nil, ability.Activated{
+	a := s.Put(0, ZoneMainTheater, ActivatedUnit("Assassin", nil, ability.Activated{
 		Costs: []ability.Cost{actRes(2, 0)}, Effect: killChosenOpposing()}))
 	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 1, 1, ability.Keywords{}))
 	s.SetPool(0, 1, 0)
-	ActNotOffered(t, s, a, 0, "a legal target exists but R2 cannot be paid")
+	WantAbilityNotOffered(t, s, a, 0, "a legal target exists but R2 cannot be paid")
 	if !s.Alive(foe) {
 		t.Errorf("the legal target is untouched (SVY-R36)")
 	}
@@ -668,28 +668,28 @@ func TestActivatedCost_ReadsResourcesAndOtherCosts(t *testing.T) {
 	}
 	t.Run("resources are read, not checked against the pool", func(t *testing.T) {
 		s := NewScene(t)
-		a := s.Put(0, ZoneMainTheater, ActUnit("Engine", nil, ActAbility([]ability.Cost{actRes(1, 2)}, DrawN(1))))
+		a := s.Put(0, ZoneMainTheater, ActivatedUnit("Engine", nil, ActivatedAbility([]ability.Cost{actRes(1, 2)}, DrawN(1))))
 		s.SetPool(0, 0, 0)
 		check(t, s.G, a, 0, 1, 2, true)
 	})
 	t.Run("each index reads its own ability", func(t *testing.T) {
 		s := NewScene(t)
-		a := s.Put(0, ZoneMainTheater, ActUnit("Engine", nil,
-			ActAbility([]ability.Cost{actRes(1, 0)}, DrawN(1)),
-			ActAbility([]ability.Cost{actRes(0, 3)}, DrawN(1))))
+		a := s.Put(0, ZoneMainTheater, ActivatedUnit("Engine", nil,
+			ActivatedAbility([]ability.Cost{actRes(1, 0)}, DrawN(1)),
+			ActivatedAbility([]ability.Cost{actRes(0, 3)}, DrawN(1))))
 		check(t, s.G, a, 0, 1, 0, true)
 		check(t, s.G, a, 1, 0, 3, true)
 	})
 	t.Run("exhausting the source needs it Readied", func(t *testing.T) {
 		s := NewScene(t)
-		a := s.Put(0, ZoneMainTheater, ActUnit("Engine", nil, ActAbility([]ability.Cost{actRes(1, 0), ActExhaust}, DrawN(1))))
+		a := s.Put(0, ZoneMainTheater, ActivatedUnit("Engine", nil, ActivatedAbility([]ability.Cost{actRes(1, 0), ExhaustSelfCost}, DrawN(1))))
 		check(t, s.G, a, 0, 1, 0, true)
 		a.Exhausted = true
 		check(t, s.G, a, 0, 1, 0, false)
 	})
 	t.Run("a discard or killing the source is always payable", func(t *testing.T) {
 		s := NewScene(t)
-		a := s.Put(0, ZoneMainTheater, ActUnit("Engine", nil, ActAbility([]ability.Cost{{Kind: ability.CostDiscard, UpTo: 1}, ActKill}, DrawN(1))))
+		a := s.Put(0, ZoneMainTheater, ActivatedUnit("Engine", nil, ActivatedAbility([]ability.Cost{{Kind: ability.CostDiscard, UpTo: 1}, KillSelfCost}, DrawN(1))))
 		a.Exhausted = true
 		check(t, s.G, a, 0, 0, 0, true)
 	})
@@ -697,7 +697,7 @@ func TestActivatedCost_ReadsResourcesAndOtherCosts(t *testing.T) {
 		t.Run(fmt.Sprintf("chosen-asset cost %d needs an option", kind), func(t *testing.T) {
 			s := NewScene(t)
 			cost := ability.Cost{Kind: kind, Filter: ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindStructure}}
-			a := s.Put(0, ZoneMainTheater, ActUnit("Engine", nil, ActAbility([]ability.Cost{cost}, DrawN(1))))
+			a := s.Put(0, ZoneMainTheater, ActivatedUnit("Engine", nil, ActivatedAbility([]ability.Cost{cost}, DrawN(1))))
 			check(t, s.G, a, 0, 0, 0, false)
 			s.Put(0, ZoneMainTheater, Structure("Wall", 0, 9, ability.Keywords{}))
 			check(t, s.G, a, 0, 0, 0, true)

@@ -114,7 +114,7 @@ func TestDecisionSource_ResolvingDeckSearch(t *testing.T) {
 }
 
 func TestDecisionSource_ResolvingLook(t *testing.T) {
-	s, _, man := SctScene(t, "Devilhorn Scouting Party", SctReal("X", "X", "X"), nil, nil)
+	s, _, man := LookScene(t, "Devilhorn Scouting Party", RealDeck("X", "X", "X"), nil, nil)
 	if len(AskedKind(s, 0, DecideLook)) != 1 {
 		t.Fatalf("asked %v, want one look", KindsOf(s.Asked(0)))
 	}
@@ -122,7 +122,7 @@ func TestDecisionSource_ResolvingLook(t *testing.T) {
 }
 
 func TestDecisionSource_FreeDeployZone(t *testing.T) {
-	s, _, _ := RrGuerrillas(t, "Reaver's Rush", "Devilhorn Guerrillas", Answer{Timeout: true})
+	s, _, _ := DeployFromPileScene(t, "Reaver's Rush", "Devilhorn Guerrillas", Answer{Timeout: true})
 	wantSourceNamed(t, AskedKind(s, 0, DecideZone), "Reaver's Rush")
 }
 

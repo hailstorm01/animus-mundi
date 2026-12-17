@@ -85,12 +85,12 @@ func TestCard_BoneyardScavenger_NeedsAManeuverInThePile(t *testing.T) {
 	// Covers: SVY-R36
 	t.Run("empty pile", func(t *testing.T) {
 		s, a := reclaimScene(t, "Boneyard Scavenger", 1)
-		ActNotOffered(t, s, a, 0, "an empty discard pile")
+		WantAbilityNotOffered(t, s, a, 0, "an empty discard pile")
 	})
 	t.Run("only a unit and a structure", func(t *testing.T) {
 		s, a := reclaimScene(t, "Boneyard Scavenger", 1)
 		s.InDiscard(0, s.Card("Saboteur"), s.Card("Hammerhand Bivouac"))
-		ActNotOffered(t, s, a, 0, "a pile with no Maneuver")
+		WantAbilityNotOffered(t, s, a, 0, "a pile with no Maneuver")
 	})
 }
 
@@ -98,7 +98,7 @@ func TestCard_BoneyardScavenger_OpponentsPileDoesNotCount(t *testing.T) {
 	// Covers: FR-TGT-001
 	s, a := reclaimScene(t, "Boneyard Scavenger", 1)
 	s.InDiscard(1, s.Card("Steel Rain"))
-	ActNotOffered(t, s, a, 0, "only the opposing discard pile holds a Maneuver")
+	WantAbilityNotOffered(t, s, a, 0, "only the opposing discard pile holds a Maneuver")
 }
 
 func TestCard_BoneyardScavenger_NeedsOneTactics(t *testing.T) {
@@ -106,7 +106,7 @@ func TestCard_BoneyardScavenger_NeedsOneTactics(t *testing.T) {
 	s, a := reclaimScene(t, "Boneyard Scavenger", 0)
 	s.SetPool(0, 5, 0)
 	s.InDiscard(0, s.Card("Steel Rain"))
-	ActNotOffered(t, s, a, 0, "no Tactics in the pool")
+	WantAbilityNotOffered(t, s, a, 0, "no Tactics in the pool")
 	if s.G.Players[0].Req != 5 {
 		t.Errorf("Requisition cannot pay a Tactics cost: pool R%d, want R5 (FR-ACT-001)", s.G.Players[0].Req)
 	}
@@ -186,12 +186,12 @@ func TestCard_RuinPartisans_OwnCardCannotBeChosen(t *testing.T) {
 	// Covers: SVY-R2, SVY-R36
 	t.Run("empty pile", func(t *testing.T) {
 		s, a := reclaimScene(t, "Ruin Partisans", 2)
-		ActNotOffered(t, s, a, 0, "an empty discard pile")
+		WantAbilityNotOffered(t, s, a, 0, "an empty discard pile")
 	})
 	t.Run("only a Maneuver and a structure", func(t *testing.T) {
 		s, a := reclaimScene(t, "Ruin Partisans", 2)
 		s.InDiscard(0, s.Card("Steel Rain"), s.Card("Hammerhand Bivouac"))
-		ActNotOffered(t, s, a, 0, "a pile with no unit card")
+		WantAbilityNotOffered(t, s, a, 0, "a pile with no unit card")
 	})
 }
 
@@ -228,7 +228,7 @@ func TestCard_RuinPartisans_NeedsTwoTactics(t *testing.T) {
 	s, a := reclaimScene(t, "Ruin Partisans", 0)
 	s.SetPool(0, 5, 1)
 	s.InDiscard(0, s.Card("Saboteur"))
-	ActNotOffered(t, s, a, 0, "only 1 Tactics in the pool")
+	WantAbilityNotOffered(t, s, a, 0, "only 1 Tactics in the pool")
 	if s.G.Players[0].Req != 5 || s.G.Players[0].Tac != 1 {
 		t.Errorf("nothing is paid: pool R%d T%d, want R5 T1 (FR-ACT-001)", s.G.Players[0].Req, s.G.Players[0].Tac)
 	}

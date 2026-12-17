@@ -29,11 +29,11 @@ func TestFR_TRN_003_DiscardDeployPaysItsKillCostAfterThePush(t *testing.T) {
 		},
 	}))
 	bystander := s.Put(0, ZoneMainTheater, Unit("Bystander", 1, 5, ability.Keywords{}))
-	inst := s.InDiscard(0, DdUnit("Phoenix", 2, 1))[0]
+	inst := s.InDiscard(0, DiscardDeployUnit("Phoenix", 2, 1))[0]
 	p := s.G.Players[0]
 	s.SetPool(0, 2, 1)
-	KcScript(s, nil, martyr)
-	s.Do(DdDeploy(inst))
+	ScriptTargetAndPayer(s, nil, martyr)
+	s.Do(DeployFromDiscardAction(inst))
 	if s.Alive(martyr) || !InDiscardPile(p, martyr.Inst) {
 		t.Errorf("the allied unit chosen for the cost is killed into its owner's discard pile (FR-TRN-003a)")
 	}
@@ -103,10 +103,10 @@ func TestFR_TRN_003a_DiscardDeployReplacedKillStaysPaid(t *testing.T) {
 	s := NewScene(t)
 	si := s.Put(0, ZoneReserves, s.Card("Shifting Impossibility"))
 	sc := s.PutScratch(0)
-	inst := s.InDiscard(0, DdUnit("Phoenix", 0, 0))[0]
+	inst := s.InDiscard(0, DiscardDeployUnit("Phoenix", 0, 0))[0]
 	p := s.G.Players[0]
 	s.ScriptRefs(0, nil, sc)
-	s.Do(DdDeploy(inst))
+	s.Do(DeployFromDiscardAction(inst))
 	if s.Alive(sc) || !InHand(p, sc.Inst) || InDiscardPile(p, sc.Inst) {
 		t.Errorf("the Scratch Company killed to pay the cost is returned to its owner's hand instead (FR-REP-001)")
 	}
@@ -123,14 +123,14 @@ func TestFR_TRN_003_DiscardDeployNeedsThePermission(t *testing.T) {
 	p := s.G.Players[0]
 	plain := Unit("Plain", 1, 1, ability.Keywords{})
 	plain.DeployZones = []Zone{ZoneReserves}
-	wrong := DdUnit("WrongZone", 1, 1)
+	wrong := DiscardDeployUnit("WrongZone", 1, 1)
 	wrong.Ability.Statics[0].ActiveZone = ability.ZoneReserves
 	for _, c := range []*Card{plain, wrong} {
 		inst := s.InDiscard(0, c)[0]
-		if n := DdOffers(s.G, inst); n != 0 {
+		if n := CountDiscardDeploys(s.G, inst); n != 0 {
 			t.Errorf("%s has no discard-active deploy permission: %d discard deploys offered, want 0 (FR-TRN-003)", c.Name, n)
 		}
-		s.Reject(DdDeploy(inst))
+		s.Reject(DeployFromDiscardAction(inst))
 		if !InDiscardPile(p, inst) {
 			t.Errorf("%s stays in the discard pile after a rejected Deploy (FR-TRN-003)", c.Name)
 		}
@@ -144,11 +144,11 @@ func TestFR_TRN_003_DiscardDeployOnlyFromYourOwnPile(t *testing.T) {
 	s := NewScene(t)
 	s.Put(0, ZoneMainTheater, Unit("Ally", 1, 5, ability.Keywords{}))
 	s.SetPool(0, 5, 5)
-	inst := s.InDiscard(1, DdUnit("Phoenix", 1, 1))[0]
-	if n := DdOffers(s.G, inst); n != 0 {
+	inst := s.InDiscard(1, DiscardDeployUnit("Phoenix", 1, 1))[0]
+	if n := CountDiscardDeploys(s.G, inst); n != 0 {
 		t.Errorf("a card in the opponent's discard pile is never offered: %d offers (FR-TRN-003)", n)
 	}
-	s.Reject(DdDeploy(inst))
+	s.Reject(DeployFromDiscardAction(inst))
 	if !InDiscardPile(s.G.Players[1], inst) {
 		t.Errorf("the card stays in player 1's discard pile (FR-TRN-003)")
 	}
@@ -159,13 +159,13 @@ func TestFR_TRN_003_DiscardDeployNeedsAnEmptyStack(t *testing.T) {
 	s := NewScene(t)
 	s.Put(0, ZoneMainTheater, Unit("Ally", 1, 5, ability.Keywords{}))
 	s.SetPool(0, 5, 5)
-	inst := s.InDiscard(0, DdUnit("Phoenix", 1, 1))[0]
-	if n := DdOffers(s.G, inst); n != 1 {
+	inst := s.InDiscard(0, DiscardDeployUnit("Phoenix", 1, 1))[0]
+	if n := CountDiscardDeploys(s.G, inst); n != 1 {
 		t.Fatalf("precondition: with an empty stack the discard deploy is offered once, got %d", n)
 	}
 	s.G.Stack = append(s.G.Stack, &StackItem{Kind: StackScratch, Controller: 0})
-	s.Reject(DdDeploy(inst))
-	if n := DdOffers(s.G, inst); n != 0 {
+	s.Reject(DeployFromDiscardAction(inst))
+	if n := CountDiscardDeploys(s.G, inst); n != 0 {
 		t.Errorf("no discard deploy is offered with an item on the stack: %d (FR-TRN-003, FR-QUE-001)", n)
 	}
 	if !InDiscardPile(s.G.Players[0], inst) {
@@ -176,33 +176,33 @@ func TestFR_TRN_003_DiscardDeployNeedsAnEmptyStack(t *testing.T) {
 func TestFR_TRN_003a_DiscardDeployCostsMustBePayable(t *testing.T) {
 	// Covers: SVY-R29
 	s := NewScene(t)
-	inst := s.InDiscard(0, DdUnit("Phoenix", 2, 0))[0]
+	inst := s.InDiscard(0, DiscardDeployUnit("Phoenix", 2, 0))[0]
 	p := s.G.Players[0]
 	s.SetPool(0, 5, 5)
-	if n := DdOffers(s.G, inst); n != 0 {
+	if n := CountDiscardDeploys(s.G, inst); n != 0 {
 		t.Errorf("with no allied unit to kill, the discard deploy is not offered: %d (SVY-R29, FR-TRN-003a)", n)
 	}
-	s.Reject(DdDeploy(inst))
+	s.Reject(DeployFromDiscardAction(inst))
 	if !InDiscardPile(p, inst) || p.Req != 5 || p.Tac != 5 {
 		t.Errorf("a rejected Deploy changes nothing: in discard %v, pool R%d T%d, want true, R5 T5 (SVY-R29)", InDiscardPile(p, inst), p.Req, p.Tac)
 	}
 	ally := s.Put(0, ZoneMainTheater, Unit("Ally", 1, 5, ability.Keywords{}))
 	s.SetPool(0, 1, 0)
-	if n := DdOffers(s.G, inst); n != 0 {
+	if n := CountDiscardDeploys(s.G, inst); n != 0 {
 		t.Errorf("one Requisition short of R2, the discard deploy is not offered: %d (FR-TRN-003)", n)
 	}
-	s.Reject(DdDeploy(inst))
+	s.Reject(DeployFromDiscardAction(inst))
 	if !s.Alive(ally) || !InDiscardPile(p, inst) || p.Req != 1 {
 		t.Errorf("a rejected Deploy kills nothing and spends nothing (FR-TRN-003)")
 	}
 	s.SetPool(0, 2, 0)
-	if n := DdOffers(s.G, inst); n != 1 {
+	if n := CountDiscardDeploys(s.G, inst); n != 1 {
 		t.Errorf("with an allied unit and R2 the discard deploy is offered: %d (FR-TRN-003a)", n)
 	}
 }
 
 func TestFR_CST_001_HandReductionDoesNotApplyInThePile(t *testing.T) {
-	c := DdUnit("Amalgam", 2, 1)
+	c := DiscardDeployUnit("Amalgam", 2, 1)
 	c.Ability.CostReduction = ability.CostReduction{Req: 1, Per: ability.Filter{
 		Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, Zone: ability.ZoneDiscard}}
 	s := NewScene(t)
@@ -214,13 +214,13 @@ func TestFR_CST_001_HandReductionDoesNotApplyInThePile(t *testing.T) {
 		t.Errorf("a hand-active reduction does not apply in the discard pile: effective cost R%d T%d, want R2 T1 (FR-CST-001)", req, tac)
 	}
 	s.SetPool(0, 1, 1)
-	s.Reject(DdDeploy(inst))
+	s.Reject(DeployFromDiscardAction(inst))
 	if !InDiscardPile(p, inst) || p.Req != 1 || p.Tac != 1 {
 		t.Errorf("a pile deploy with one Requisition less than printed is illegal and changes nothing (FR-CST-001)")
 	}
 	s.SetPool(0, 2, 1)
 	s.Script(0)
-	s.Do(DdDeploy(inst))
+	s.Do(DeployFromDiscardAction(inst))
 	if p.Req != 0 || p.Tac != 0 {
 		t.Errorf("the pile deploy pays the printed cost: pool R%d T%d, want R0 T0 (FR-CST-001)", p.Req, p.Tac)
 	}
@@ -229,7 +229,7 @@ func TestFR_CST_001_HandReductionDoesNotApplyInThePile(t *testing.T) {
 func TestFR_TRN_003_HandDeployIgnoresThePermission(t *testing.T) {
 	s := NewScene(t)
 	ally := s.Put(0, ZoneMainTheater, Unit("Ally", 1, 5, ability.Keywords{}))
-	inst := s.Give(0, DdUnit("Phoenix", 2, 1))
+	inst := s.Give(0, DiscardDeployUnit("Phoenix", 2, 1))
 	s.SetPool(0, 2, 1)
 	s.Script(0) // any decision asked is an error
 	s.Do(Action{Kind: ActDeploy, Player: 0, Card: inst.ID, Zone: ZoneReserves})
@@ -255,7 +255,7 @@ func TestFR_TRN_003_DiscardDeployOfferedForEachZone(t *testing.T) {
 	s := NewScene(t)
 	s.Put(0, ZoneMainTheater, Unit("Ally", 1, 5, ability.Keywords{}))
 	s.SetPool(0, 5, 5)
-	c := DdUnit("Phoenix", 1, 1)
+	c := DiscardDeployUnit("Phoenix", 1, 1)
 	c.DeployZones = []Zone{ZoneReserves, ZoneMainTheater}
 	inst := s.InDiscard(0, c)[0]
 	zones := map[Zone]int{}
@@ -289,8 +289,8 @@ func TestFR_CST_001_FreeDeployWaivesThePermissionCost(t *testing.T) {
 	s := NewScene(t)
 	a1 := s.Put(0, ZoneMainTheater, Unit("Ally One", 1, 5, ability.Keywords{}))
 	a2 := s.Put(0, ZoneMainTheater, Unit("Ally Two", 1, 5, ability.Keywords{}))
-	inst := s.InDiscard(0, DdUnit("Phoenix", 2, 1))[0]
-	man := s.Give(0, DfManeuver(0, 0, ability.ZoneAny))
+	inst := s.InDiscard(0, DiscardDeployUnit("Phoenix", 2, 1))[0]
+	man := s.Give(0, FreeDeployManeuver(0, 0, ability.ZoneAny))
 	s.SetPool(0, 3, 3)
 	s.Script(0) // any decision asked is an error
 	s.Do(EnactAction(man))

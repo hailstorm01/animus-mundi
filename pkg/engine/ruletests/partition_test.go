@@ -21,16 +21,16 @@ func ptL() Decision {
 	}
 	for c := 1; c <= 7; c++ {
 		if c == 1 || c == 3 || c == 5 || c == 6 {
-			d.Options = append(d.Options, PtOpt(fmt.Sprintf("%d deploy a", c), c, 0), PtOpt(fmt.Sprintf("%d deploy b", c), c, 0))
+			d.Options = append(d.Options, PartOption(fmt.Sprintf("%d deploy a", c), c, 0), PartOption(fmt.Sprintf("%d deploy b", c), c, 0))
 		}
-		d.Options = append(d.Options, PtOpt(fmt.Sprintf("%d hand", c), c, 1), PtOpt(fmt.Sprintf("%d rest", c), c, 2))
+		d.Options = append(d.Options, PartOption(fmt.Sprintf("%d hand", c), c, 1), PartOption(fmt.Sprintf("%d rest", c), c, 2))
 	}
 	return d
 }
 
 func TestFR_MOD_001_PartitionAnswerIsOneOptionPerCard(t *testing.T) {
 	// Covers: FR-MOD-001
-	d := PtD()
+	d := PartitionDecision()
 	for _, c := range []struct {
 		picks []int
 		valid bool
@@ -56,7 +56,7 @@ func TestFR_MOD_001_PartitionAnswerIsOneOptionPerCard(t *testing.T) {
 
 func TestRandomChooser_PartitionAnswersAreValid(t *testing.T) {
 	// Covers: FR-MOD-001
-	d, l := PtD(), ptL()
+	d, l := PartitionDecision(), ptL()
 	deploys2, deploys0, hand := false, false, false
 	for seed := uint64(1); seed <= 300; seed++ {
 		for _, x := range []Decision{d, l} {

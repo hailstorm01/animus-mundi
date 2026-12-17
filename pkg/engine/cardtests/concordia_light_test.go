@@ -98,7 +98,7 @@ func lwPlay(t *testing.T, cards []*Card, looks ...[]string) *lwGame {
 
 // lwStd is the standard deck: U1, M1, U2, M2, U3, M3, M4, M5.
 func lwStd() []*Card {
-	return []*Card{LtEligible("U1"), LtOther("M1"), LtEligible("U2"), LtOther("M2"), LtEligible("U3"), LtOther("M3"), LtOther("M4"), LtOther("M5")}
+	return []*Card{Cost3Unit("U1"), BlankManeuver("M1"), Cost3Unit("U2"), BlankManeuver("M2"), Cost3Unit("U3"), BlankManeuver("M3"), BlankManeuver("M4"), BlankManeuver("M5")}
 }
 
 var lwStdNames = []string{"U1", "M1", "U2", "M2", "U3", "M3", "M4", "M5"}
@@ -138,7 +138,7 @@ func lwWantNothingTaken(t *testing.T, g *lwGame, wantDeck []int, why string) {
 	if n := len(g.s.G.Players[0].Hand); n != g.handBefore {
 		t.Errorf("%s: nothing goes into hand, but the hand has %d cards (was %d, Light aside)", why, n, g.handBefore)
 	}
-	LtWantDeck(t, g.s, g.insts, why, wantDeck...)
+	WantDeckOrder(t, g.s, g.insts, why, wantDeck...)
 }
 
 func TestCard_LightOfTheWorldSoul_CostsFiveTactics(t *testing.T) {
@@ -161,7 +161,7 @@ func TestCard_LightOfTheWorldSoul_CostsFiveTactics(t *testing.T) {
 func TestCard_LightOfTheWorldSoul_OneLookOfSevenInThreeParts(t *testing.T) {
 	// Covers: FR-MOD-001, SVY-R43
 	g := lwPlay(t, lwStd())
-	d := LpParts(t, g.s, []Part{{Label: "Deploy for free", Min: 0, Max: 2}, {Label: "Into your hand", Min: 0, Max: 1}, {Label: "Bottom of your deck", Min: 4, Max: 7}})
+	d := WantLookParts(t, g.s, []Part{{Label: "Deploy for free", Min: 0, Max: 2}, {Label: "Into your hand", Min: 0, Max: 1}, {Label: "Bottom of your deck", Min: 4, Max: 7}})
 	if d.Player != 0 || d.Min != 7 || d.Max != 7 {
 		t.Errorf("one pick per looked card, Min = Max = 7, asked of player 0: %+v (FR-MOD-001 4)", d)
 	}
@@ -198,7 +198,7 @@ func TestCard_LightOfTheWorldSoul_DeploysTwoForFreeOneIntoHandRestInTheOrderName
 	if !InHand(g.s.G.Players[0], g.insts[lwM2]) {
 		t.Errorf("M2 is in player 0's hand")
 	}
-	LtWantDeck(t, g.s, g.insts, "M5 stays on top, then the bottom in the order named (first named ends highest)", lwM5, lwM4, lwU3, lwM1, lwM3)
+	WantDeckOrder(t, g.s, g.insts, "M5 stays on top, then the bottom in the order named (first named ends highest)", lwM5, lwM4, lwU3, lwM1, lwM3)
 	lwWantPool(t, g.s, "the deploys cost nothing")
 	if !InDiscardPile(g.s.G.Players[0], g.man) {
 		t.Errorf("Light is in player 0's discard pile")
@@ -255,7 +255,7 @@ func TestCard_LightOfTheWorldSoul_OnlyUnitCardsDeploy(t *testing.T) {
 	var samsara *Card
 	s := NewScene(t)
 	samsara = s.Card("Samsara, Living Tempest")
-	cards := []*Card{LtEligible("U1"), Structure("S", 1, 3, ability.Keywords{}), LtOther("M1"), samsara, LtOther("M2"), LtOther("M3"), LtOther("M4")}
+	cards := []*Card{Cost3Unit("U1"), Structure("S", 1, 3, ability.Keywords{}), BlankManeuver("M1"), samsara, BlankManeuver("M2"), BlankManeuver("M3"), BlankManeuver("M4")}
 	names := []string{"U1", "S", "M1", "Samsara, Living Tempest", "M2", "M3", "M4"}
 	g := lwPlay(t, cards, []string{
 		SctDeploy(4, "Samsara, Living Tempest", ZoneMainTheater),
@@ -321,8 +321,8 @@ func TestCard_LightOfTheWorldSoul_OverItsLimitsFallsBack(t *testing.T) {
 
 func TestCard_LightOfTheWorldSoul_FewerThanSevenCards(t *testing.T) {
 	// Covers: SVY-R60, FR-MOD-001
-	g := lwPlay(t, []*Card{LtEligible("U1"), LtOther("M1")}, []string{SctDeploy(1, "U1", ZoneMainTheater), lwHand(2, "M1")})
-	d := LpParts(t, g.s, []Part{{Label: "Deploy for free", Min: 0, Max: 1}, {Label: "Into your hand", Min: 0, Max: 1}, {Label: "Bottom of your deck", Min: 0, Max: 2}})
+	g := lwPlay(t, []*Card{Cost3Unit("U1"), BlankManeuver("M1")}, []string{SctDeploy(1, "U1", ZoneMainTheater), lwHand(2, "M1")})
+	d := WantLookParts(t, g.s, []Part{{Label: "Deploy for free", Min: 0, Max: 1}, {Label: "Into your hand", Min: 0, Max: 1}, {Label: "Bottom of your deck", Min: 0, Max: 2}})
 	if d.Min != 2 || d.Max != 2 {
 		t.Errorf("Min = Max = 2 for the two cards there: %+v", d)
 	}
@@ -362,7 +362,7 @@ func TestCard_LightOfTheWorldSoul_EmptyDeckAsksNothing(t *testing.T) {
 func TestCard_LightOfTheWorldSoul_DeployTriggerFires(t *testing.T) {
 	// Covers: SVY-R1, FR-TRN-003a
 	s0 := NewScene(t)
-	cards := []*Card{s0.Card("Hourglass Diviner"), LtOther("M1"), LtOther("M2"), LtOther("M3"), LtOther("M4"), LtOther("M5"), LtOther("M6"), LtOther("A"), LtOther("B")}
+	cards := []*Card{s0.Card("Hourglass Diviner"), BlankManeuver("M1"), BlankManeuver("M2"), BlankManeuver("M3"), BlankManeuver("M4"), BlankManeuver("M5"), BlankManeuver("M6"), BlankManeuver("A"), BlankManeuver("B")}
 	g := lwPlay(t, cards,
 		[]string{SctDeploy(1, "Hourglass Diviner", ZoneReserves), SctBottom(2, "M1"), SctBottom(3, "M2"), SctBottom(4, "M3"), SctBottom(5, "M4"), SctBottom(6, "M5"), SctBottom(7, "M6")},
 		[]string{lwHand(1, "A"), SctBottom(2, "B")})
@@ -373,5 +373,5 @@ func TestCard_LightOfTheWorldSoul_DeployTriggerFires(t *testing.T) {
 	if !InHand(g.s.G.Players[0], g.insts[7]) {
 		t.Errorf("A is in hand")
 	}
-	LtWantDeck(t, g.s, g.insts, "M1 to M6 as chosen, then B on the bottom", 1, 2, 3, 4, 5, 6, 8)
+	WantDeckOrder(t, g.s, g.insts, "M1 to M6 as chosen, then B on the bottom", 1, 2, 3, 4, 5, 6, 8)
 }

@@ -65,7 +65,7 @@ func TestCard_SandstormLightbringer_MovesAnAlliedUnitFromReservesToTheMainTheate
 	a.Armor = 1
 	a.Modifiers = []Modifier{{Layer: 5, Power: 2}}
 	b := s.Put(0, ZoneMainTheater, Unit("B", 1, 5, ability.Keywords{}))
-	asked := s.MdChooser(0, []int{a.ID}, []Answer{MdMain})
+	asked := s.ScriptTargetsAndZones(0, []int{a.ID}, []Answer{ChooseMainTheater})
 	from := len(s.G.Log)
 	s.Do(Activate(lb, 0))
 	kinds := KindsOf(*asked)
@@ -103,7 +103,7 @@ func TestCard_SandstormLightbringer_MovesAnAlliedUnitFromTheMainTheaterToReserve
 	s, lb := slScene(t)
 	s.Put(0, ZoneReserves, Unit("A", 1, 5, ability.Keywords{}))
 	b := s.Put(0, ZoneMainTheater, Unit("B", 1, 5, ability.Keywords{}))
-	s.MdChooser(0, []int{b.ID}, []Answer{MdReserves})
+	s.ScriptTargetsAndZones(0, []int{b.ID}, []Answer{ChooseReserves})
 	from := len(s.G.Log)
 	s.Do(Activate(lb, 0))
 	if got := s.G.Asset(b.ID); got == nil || got.Zone != ZoneReserves || got.Controller != 0 {
@@ -117,7 +117,7 @@ func TestCard_SandstormLightbringer_MovesAnAlliedUnitFromTheMainTheaterToReserve
 func TestCard_SandstormLightbringer_MayMoveItself(t *testing.T) {
 	// Covers: SVY-R34, FR-TGT-001, FR-MOD-001
 	s, lb := slScene(t)
-	asked := s.MdChooser(0, nil, []Answer{MdMain})
+	asked := s.ScriptTargetsAndZones(0, nil, []Answer{ChooseMainTheater})
 	s.Do(Activate(lb, 0))
 	kinds := KindsOf(*asked)
 	if len(kinds) != 1 || kinds[0] != DecideZone {
@@ -143,7 +143,7 @@ func TestCard_SandstormLightbringer_OffersEveryAlliedUnitAndNothingElse(t *testi
 	s.Put(1, ZoneMainTheater, Unit("Foe", 1, 5, ability.Keywords{}))
 	s.Put(1, ZoneReserves, Unit("FoeRes", 1, 5, ability.Keywords{}))
 	s.Put(1, ZoneMainTheater, Structure("FoeWall", 0, 5, ability.Keywords{}))
-	asked := s.MdChooser(0, []int{lb.ID}, []Answer{MdReserves})
+	asked := s.ScriptTargetsAndZones(0, []int{lb.ID}, []Answer{ChooseReserves})
 	s.Do(Activate(lb, 0))
 	if len(*asked) == 0 || (*asked)[0].Kind != DecideTarget {
 		t.Fatalf("the first question is the target: %v", KindsOf(*asked))
@@ -161,11 +161,11 @@ func TestCard_SandstormLightbringer_ChoosingTheUnitsOwnZoneMovesNothing(t *testi
 		name   string
 		z      Zone
 		answer Answer
-	}{{"Reserves for a unit in Reserves", ZoneReserves, MdReserves}, {"Main Theater for a unit in the Main Theater", ZoneMainTheater, MdMain}} {
+	}{{"Reserves for a unit in Reserves", ZoneReserves, ChooseReserves}, {"Main Theater for a unit in the Main Theater", ZoneMainTheater, ChooseMainTheater}} {
 		t.Run(c.name, func(t *testing.T) {
 			s, lb := slScene(t)
 			u := s.Put(0, c.z, Unit("U", 1, 5, ability.Keywords{}))
-			s.MdChooser(0, []int{u.ID}, []Answer{c.answer})
+			s.ScriptTargetsAndZones(0, []int{u.ID}, []Answer{c.answer})
 			from := len(s.G.Log)
 			s.Do(Activate(lb, 0))
 			if got := s.G.Asset(u.ID); got == nil || got.Zone != c.z {
@@ -185,7 +185,7 @@ func TestCard_SandstormLightbringer_ZoneTimeoutTakesReserves(t *testing.T) {
 	// Covers: SVY-R62, FR-MOD-001
 	s, lb := slScene(t)
 	b := s.Put(0, ZoneMainTheater, Unit("B", 1, 5, ability.Keywords{}))
-	s.MdChooser(0, []int{b.ID}, []Answer{{Timeout: true}})
+	s.ScriptTargetsAndZones(0, []int{b.ID}, []Answer{{Timeout: true}})
 	s.Do(Activate(lb, 0))
 	if got := s.G.Asset(b.ID); got == nil || got.Zone != ZoneReserves || got.Controller != 0 {
 		t.Errorf("a zone question that times out takes Reserves (FR-MOD-001 sec. 6, SVY-R62): %v", got)
@@ -196,7 +196,7 @@ func TestCard_SandstormLightbringer_ControlledUnitGoesToItsControllersReserves(t
 	// Covers: SVY-R65, FR-ZON-002
 	s, lb := slScene(t)
 	st := s.PutControlled(1, 0, Unit("Stolen", 1, 5, ability.Keywords{}))
-	s.MdChooser(0, []int{st.ID}, []Answer{MdReserves})
+	s.ScriptTargetsAndZones(0, []int{st.ID}, []Answer{ChooseReserves})
 	s.Do(Activate(lb, 0))
 	got := s.G.Asset(st.ID)
 	if got == nil || got.Zone != ZoneReserves || got.Controller != 0 {
@@ -233,7 +233,7 @@ func TestCard_SandstormLightbringer_TargetGoneMovesNothing(t *testing.T) {
 	s, lb := slScene(t)
 	b := s.Put(0, ZoneMainTheater, Unit("B", 1, 5, ability.Keywords{}))
 	other := s.Put(0, ZoneReserves, Unit("Other", 1, 5, ability.Keywords{}))
-	s.MdChooser(0, []int{b.ID}, []Answer{MdReserves})
+	s.ScriptTargetsAndZones(0, []int{b.ID}, []Answer{ChooseReserves})
 	s.AtPlace(nil, func() { StormKill(s, b) })
 	s.Do(Activate(lb, 0))
 	if s.Alive(b) {

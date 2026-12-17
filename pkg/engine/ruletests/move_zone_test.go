@@ -42,7 +42,7 @@ func TestFR_ZON_004_MovedUnitKeepsItsState(t *testing.T) {
 	power := s.G.Power(x)
 	s.ChoosesAssets(0, x.ID)
 	s.EnactFree(ability.Effect{
-		Targets: []ability.Target{{Filter: MzAlliedUnits}},
+		Targets: []ability.Target{{Filter: AlliedUnitFilter}},
 		Steps:   []ability.Step{MoveStep(ability.SubjectTarget, 0, ability.Filter{}, ability.ZoneMainTheater)},
 	})
 	got := s.G.Asset(x.ID)
@@ -64,7 +64,7 @@ func TestFR_ZON_002_MoveAllAlliedUnits(t *testing.T) {
 	r2 := s.Put(0, ZoneReserves, Unit("R2", 1, 3, ability.Keywords{}))
 	there := s.Put(0, ZoneMainTheater, Unit("There", 1, 3, ability.Keywords{}))
 	opp := s.Put(1, ZoneReserves, Unit("Opp", 1, 3, ability.Keywords{}))
-	s.EnactFree(Steps(MoveStep(ability.SubjectAll, 0, MzAlliedUnits, ability.ZoneMainTheater)))
+	s.EnactFree(Steps(MoveStep(ability.SubjectAll, 0, AlliedUnitFilter, ability.ZoneMainTheater)))
 	for _, a := range []*Asset{r1, r2} {
 		if a.Zone != ZoneMainTheater {
 			t.Errorf("allied unit %s moves to the Main Theater (FR-ZON-002)", a)
@@ -94,7 +94,7 @@ func TestFR_ZON_002_StructuresAndHeadquartersAreNotMoved(t *testing.T) {
 	st := s.Put(0, ZoneReserves, Structure("Wall", 0, 5, ability.Keywords{}))
 	u := s.Put(0, ZoneReserves, Unit("U", 1, 3, ability.Keywords{}))
 	hq0, hq1 := s.G.Players[0].HQ, s.G.Players[1].HQ
-	s.EnactFree(Steps(MoveStep(ability.SubjectAll, 0, MzAllAssets, ability.ZoneMainTheater)))
+	s.EnactFree(Steps(MoveStep(ability.SubjectAll, 0, AnyAsset, ability.ZoneMainTheater)))
 	if st.Zone != ZoneReserves {
 		t.Errorf("a Structure is immune to effects that move between battlefield zones: %v (FR-ZON-002)", st.Zone)
 	}
@@ -117,7 +117,7 @@ func TestFR_ZON_002_MovingIsNotDeploying(t *testing.T) {
 	c.Ability = &ability.Def{Triggers: []ability.Trigger{{Hook: ability.HookDeploy, Effect: Steps(DrawN(1))}}}
 	u := s.Put(0, ZoneReserves, c)
 	deck := len(s.G.Players[0].Deck)
-	s.EnactFree(Steps(MoveStep(ability.SubjectAll, 0, MzAlliedUnits, ability.ZoneMainTheater)))
+	s.EnactFree(Steps(MoveStep(ability.SubjectAll, 0, AlliedUnitFilter, ability.ZoneMainTheater)))
 	if u.Zone != ZoneMainTheater {
 		t.Fatalf("precondition: the unit moved")
 	}
@@ -140,7 +140,7 @@ func TestFR_ZON_002_AUnitAlreadyThereDoesNotMove(t *testing.T) {
 	more := DrawN(1)
 	more.IfDone = true
 	s.EnactFree(ability.Effect{
-		Targets: []ability.Target{{Filter: MzAlliedUnits}},
+		Targets: []ability.Target{{Filter: AlliedUnitFilter}},
 		Steps:   []ability.Step{MoveStep(ability.SubjectTarget, 0, ability.Filter{}, ability.ZoneMainTheater), more},
 	})
 	if n := len(EventsOfKind(s.G.Log, "move")); n != 0 {

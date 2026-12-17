@@ -256,7 +256,7 @@ func TestCard_TempestCityRay_WardedOpposingUnitNotOffered(t *testing.T) {
 
 	s2, r2 := trayRay(t)
 	s2.Put(1, ZoneMainTheater, Unit("FoeWard", 1, 5, ability.Keywords{Ward: true}))
-	ActNotOffered(t, s2, r2, 0, "the only opposing unit has Ward")
+	WantAbilityNotOffered(t, s2, r2, 0, "the only opposing unit has Ward")
 }
 
 func TestCard_TempestCityRay_NotOfferedWithoutAnOpposingUnit(t *testing.T) {
@@ -265,7 +265,7 @@ func TestCard_TempestCityRay_NotOfferedWithoutAnOpposingUnit(t *testing.T) {
 	s.Put(0, ZoneMainTheater, Unit("Ally", 1, 5, ability.Keywords{}))
 	s.Put(0, ZoneReserves, Unit("AllyRes", 1, 5, ability.Keywords{}))
 	s.Put(1, ZoneMainTheater, Structure("FoeWall", 0, 5, ability.Keywords{}))
-	ActNotOffered(t, s, r, 0, "only allied units, an opposing structure and both Headquarters")
+	WantAbilityNotOffered(t, s, r, 0, "only allied units, an opposing structure and both Headquarters")
 }
 
 func TestCard_TempestCityRay_NotOfferedWithoutTwoTactics(t *testing.T) {

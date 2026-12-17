@@ -9,7 +9,8 @@ import (
 
 // MidStack installs a chooser for seat 0 that runs mutate when it is asked the
 // "you may" question, then says yes. It orders simultaneous triggers as listed,
-// and picks target (if set) for any target question.
+// and picks target (if set and offered) for any target question. Any other
+// decision is a test error and times out.
 func (s *Scene) MidStack(mutate func(), target *engine.Asset) {
 	s.T.Helper()
 	s.Fx.SetChooser(0, func(_ *engine.Game, d engine.Decision) engine.Answer {
@@ -37,9 +38,12 @@ func (s *Scene) MidStack(mutate func(), target *engine.Asset) {
 	})
 }
 
+// MayDraw is the ability "Whenever this unit attacks, you may draw a card".
 func MayDraw() ability.Trigger { return AttackTrig(true, nil, DrawN(1)) }
 
-// AttackTrigger is one "Whenever this unit attacks, <steps>" ability.
+// AttackTrigger is one "Whenever this unit attacks, <steps>" ability, mandatory
+// and with no targets. TargetedAttack adds chosen targets and AttackTrig also
+// adds "you may".
 func AttackTrigger(steps ...ability.Step) ability.Trigger {
 	return ability.Trigger{Hook: ability.HookAttacks, Effect: ability.Effect{Steps: steps}}
 }
@@ -78,6 +82,7 @@ func ResistAuraHorror(name string, power, health, n int) *engine.Card {
 	return c
 }
 
+// WantResistant fails unless a's Resistant is want; why is in the failure message.
 func (s *Scene) WantResistant(a *engine.Asset, want int, why string) {
 	s.T.Helper()
 	if got := s.G.Keywords(a).Resistant; got != want {
@@ -100,6 +105,7 @@ func AuraUnit(name string, power, health int, f ability.Filter, n int) *engine.C
 // OtherAlliedSame is "other allied assets in the same zone".
 var OtherAlliedSame = ability.Filter{Allegiance: ability.AllegianceAllied, Other: true, ZoneRef: ability.ZoneRefSame}
 
+// WantPower fails unless a's power is want; why is in the failure message.
 func (s *Scene) WantPower(a *engine.Asset, want int, why string) {
 	s.T.Helper()
 	if got := s.G.Power(a); got != want {
@@ -137,7 +143,9 @@ func ModifyTarget(n, slot int) ability.Step {
 	return ability.Step{Op: ability.OpModifyStat, Amount: ability.Value{N: n}, Subject: ability.SubjectTarget, Target: slot}
 }
 
-// TargetedAttack is one "Whenever this unit attacks" ability with chosen targets.
+// TargetedAttack is one "Whenever this unit attacks, <steps>" ability with chosen
+// targets, mandatory. AttackTrigger takes no targets and AttackTrig also takes
+// "you may".
 func TargetedAttack(targets []ability.Target, steps ...ability.Step) ability.Trigger {
 	return ability.Trigger{Hook: ability.HookAttacks, Effect: ability.Effect{Targets: targets, Steps: steps}}
 }
@@ -181,6 +189,7 @@ func AllStep(op ability.Op, n int, f ability.Filter) ability.Step {
 	return ability.Step{Op: op, Amount: ability.Value{N: n}, Subject: ability.SubjectAll, Filter: f}
 }
 
+// AllDamage is the step "deal n damage to all assets matching f".
 func AllDamage(n int, f ability.Filter) ability.Step { return AllStep(ability.OpDealDamage, n, f) }
 
 // NoFormatErrors fails if any event Detail shows a fmt failure such as "%!s(<nil>)".
@@ -204,6 +213,7 @@ func NonCombatDamage(log []engine.Event) []engine.Event {
 	return out
 }
 
+// DamageTo returns the non-combat damage events of log whose target is target.
 func DamageTo(log []engine.Event, target *engine.Asset) []engine.Event {
 	var out []engine.Event
 	for _, e := range NonCombatDamage(log) {
@@ -215,9 +225,11 @@ func DamageTo(log []engine.Event, target *engine.Asset) []engine.Event {
 }
 
 // Sweeper deploys a free Reserves unit for player p whose deploy trigger is the
-// given step, on a board with one entity of each kind per side. It returns the
-// source's asset (nil if the step destroyed it) and its card.
-func Sweeper(t *testing.T, p engine.PlayerID, step ability.Step) (*Scene, Tboard, *engine.Asset, *engine.Card) {
+// given step, with no targets, on the TargetBoard of a NewScene. Neither seat is
+// given any answers, so a question asked of either is a test error. It returns
+// the scene, the board, the source's asset (nil if the step destroyed it) and
+// its card.
+func Sweeper(t *testing.T, p engine.PlayerID, step ability.Step) (*Scene, TargetBoard, *engine.Asset, *engine.Card) {
 	t.Helper()
 	s := NewScene(t)
 	b := s.TargetBoard()

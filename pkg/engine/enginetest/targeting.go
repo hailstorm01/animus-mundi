@@ -16,10 +16,10 @@ func AnotherEffect() ability.Effect {
 	return e
 }
 
-// MdChooser installs a recording chooser for seat p: each DecideTarget takes the
+// ScriptTargetsAndZones installs a recording chooser for seat p: each DecideTarget takes the
 // option whose Ref is the next of targets, each DecideZone takes the next of
 // zones, and any other decision times out. It returns the decisions asked.
-func (s *Scene) MdChooser(p engine.PlayerID, targets []int, zones []engine.Answer) *[]engine.Decision {
+func (s *Scene) ScriptTargetsAndZones(p engine.PlayerID, targets []int, zones []engine.Answer) *[]engine.Decision {
 	asked := &[]engine.Decision{}
 	ti, zi := 0, 0
 	s.Fx.SetChooser(p, func(_ *engine.Game, d engine.Decision) engine.Answer {
@@ -51,9 +51,12 @@ func (s *Scene) MdChooser(p engine.PlayerID, targets []int, zones []engine.Answe
 	return asked
 }
 
+// Answers to a DecideZone question, whose options list Reserves first.
 var (
-	MdReserves = engine.Answer{Picks: []int{0}}
-	MdMain     = engine.Answer{Picks: []int{1}}
+	// ChooseReserves picks the first option, Reserves.
+	ChooseReserves = engine.Answer{Picks: []int{0}}
+	// ChooseMainTheater picks the second option, the Main Theater.
+	ChooseMainTheater = engine.Answer{Picks: []int{1}}
 )
 
 // MoveStep is "move <subject> to z" (one OpMoveZone step).
@@ -61,10 +64,8 @@ func MoveStep(subj ability.Subject, slot int, f ability.Filter, z ability.Zone) 
 	return ability.Step{Op: ability.OpMoveZone, Subject: subj, Target: slot, Filter: f, To: z}
 }
 
-var (
-	MzAlliedUnits = ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit}
-	MzAllAssets   = ability.Filter{}
-)
+// AnyAsset is the filter with no criteria, matching every asset.
+var AnyAsset = ability.Filter{}
 
 // ChoosesAssets installs a chooser for seat p that answers every decision by
 // picking the options whose Ref is one of ids, in option order, and times out
@@ -107,6 +108,7 @@ func (s *Scene) RunPool(answers ...engine.Answer) (from int) {
 	return from
 }
 
+// PicksAsked returns the DecidePick decisions put to player 0, then those put to player 1.
 func PicksAsked(s *Scene) []engine.Decision {
 	var out []engine.Decision
 	for _, p := range []engine.PlayerID{0, 1} {
@@ -119,13 +121,14 @@ func PicksAsked(s *Scene) []engine.Decision {
 	return out
 }
 
-var RlEnemyTarget = []ability.Target{{Filter: IydEnemy}}
-
-func RlStep(op ability.Op, subject ability.Subject, bottom bool) ability.Step {
+// SubjectStep is a step with the given op and subject, putting it on the bottom of
+// the deck when bottom is set.
+func SubjectStep(op ability.Op, subject ability.Subject, bottom bool) ability.Step {
 	return ability.Step{Op: op, Subject: subject, Bottom: bottom}
 }
 
-// Tgt is one "chosen" slot with the given conjunction filter.
+// Tgt is one "chosen" slot for assets of allegiance a and kinds k, excluding
+// Scratch Company when nonScratch.
 func Tgt(a ability.Allegiance, k ability.Kinds, nonScratch bool) ability.Target {
 	f := ability.Filter{Allegiance: a, Kinds: k}
 	if nonScratch {
@@ -139,7 +142,9 @@ func DmgTo(n, slot int) ability.Step {
 	return ability.Step{Op: ability.OpDealDamage, Amount: ability.Value{N: n}, Subject: ability.SubjectTarget, Target: slot}
 }
 
-// TargetTrigger is one "When this deploys, <steps>" ability with chosen targets.
+// TargetTrigger is one "When this deploys, <steps>" ability with chosen
+// targets. It takes no "you may"; DeployTriggerWith adds that, and DeployTrigger
+// is the one without targets.
 func TargetTrigger(targets []ability.Target, steps ...ability.Step) ability.Trigger {
 	return ability.Trigger{Hook: ability.HookDeploy, Effect: ability.Effect{Targets: targets, Steps: steps}}
 }
@@ -190,8 +195,8 @@ func TotalDamage(g *engine.Game) int {
 }
 
 // ScriptRefs installs a chooser for seat p that answers DecideOrder with
-// order and each DecideTarget by picking the option that refers to the next
-// wanted asset. It records every Decision like Scene.Script.
+// order and every other decision by picking the option that refers to the
+// next wanted asset. It records every Decision like Scene.Script.
 func (s *Scene) ScriptRefs(p engine.PlayerID, order []int, want ...*engine.Asset) {
 	if s.Asks == nil {
 		s.Asks = map[engine.PlayerID][]engine.Decision{}
@@ -219,11 +224,14 @@ func (s *Scene) ScriptRefs(p engine.PlayerID, order []int, want ...*engine.Asset
 	})
 }
 
-// Tboard is one entity of each kind for each player (besides the Headquarters).
-type Tboard struct{ U0, S0, C0, U1, S1, C1 *engine.Asset }
+// TargetBoard is a unit, a structure and a Scratch Company for each player
+// (besides the Headquarters): U0, S0, C0 for player 0 and U1, S1, C1 for player 1.
+type TargetBoard struct{ U0, S0, C0, U1, S1, C1 *engine.Asset }
 
-func (s *Scene) TargetBoard() Tboard {
-	return Tboard{
+// TargetBoard puts a TargetBoard on the board: 1/5 units and 0/5 structures in the
+// Main Theater and a Scratch Company in Reserves for each player.
+func (s *Scene) TargetBoard() TargetBoard {
+	return TargetBoard{
 		U0: s.Put(0, engine.ZoneMainTheater, Unit("Ally Unit", 1, 5, ability.Keywords{})),
 		S0: s.Put(0, engine.ZoneMainTheater, Structure("Ally Structure", 0, 5, ability.Keywords{})),
 		C0: s.PutScratch(0),
@@ -242,19 +250,22 @@ func (s *Scene) DeployTargeter(p engine.PlayerID, targets []ability.Target, step
 	return AssetOf(s.G, c)
 }
 
-// tzField is the cast of one scene: a watcher (player 0) and one other unit in
-// each of the four battlefield zones that matter.
-type tzField struct {
+// ZoneBoard is the cast of one scene: the watcher W, a player 0 asset put in the
+// zone NewZoneBoard is given, and a 1/5 unit of each player in the Main
+// Theater (Main0, Main1) and in Reserves (Res0, Res1).
+type ZoneBoard struct {
 	S            *Scene
 	W            *engine.Asset
 	Main0, Main1 *engine.Asset
 	Res0, Res1   *engine.Asset
 }
 
-func TzScene(t *testing.T, watcher *engine.Card, watcherZone engine.Zone) *tzField {
+// NewZoneBoard builds a ZoneBoard of a NewScene, with the card watcher put in
+// watcherZone for player 0.
+func NewZoneBoard(t *testing.T, watcher *engine.Card, watcherZone engine.Zone) *ZoneBoard {
 	t.Helper()
 	s := NewScene(t)
-	f := &tzField{S: s}
+	f := &ZoneBoard{S: s}
 	f.W = s.Put(0, watcherZone, watcher)
 	f.Main0 = s.Put(0, engine.ZoneMainTheater, Unit("Main0", 1, 5, ability.Keywords{}))
 	f.Main1 = s.Put(1, engine.ZoneMainTheater, Unit("Main1", 1, 5, ability.Keywords{}))
@@ -263,10 +274,10 @@ func TzScene(t *testing.T, watcher *engine.Card, watcherZone engine.Zone) *tzFie
 	return f
 }
 
-// TzScript installs a chooser for seat 0 that records every Decision, picks
+// ScriptTargetIDs installs a chooser for seat 0 that records every Decision, picks
 // the first option whose Ref is in ids on a target question (a timeout when
 // none matches), and times out on anything else.
-func TzScript(s *Scene, ids ...int) {
+func ScriptTargetIDs(s *Scene, ids ...int) {
 	if s.Asks == nil {
 		s.Asks = map[engine.PlayerID][]engine.Decision{}
 	}
@@ -286,9 +297,9 @@ func TzScript(s *Scene, ids ...int) {
 	})
 }
 
-// TzOffered returns the sorted asset IDs offered by the first decision of the
+// OfferedIDs returns the sorted asset IDs offered by the first decision of the
 // given kind seat 0 was asked, and whether there was one.
-func TzOffered(s *Scene, kind engine.DecisionKind) ([]int, bool) {
+func OfferedIDs(s *Scene, kind engine.DecisionKind) ([]int, bool) {
 	for _, d := range s.Asked(0) {
 		if d.Kind == kind {
 			var ids []int
@@ -302,9 +313,11 @@ func TzOffered(s *Scene, kind engine.DecisionKind) ([]int, bool) {
 	return nil, false
 }
 
-func TzWantOffered(t *testing.T, s *Scene, kind engine.DecisionKind, why string, want ...*engine.Asset) {
+// WantOfferedAssets fails unless the first decision of kind put to player 0
+// offered exactly the assets in want, in any order; it is fatal if there was none.
+func WantOfferedAssets(t *testing.T, s *Scene, kind engine.DecisionKind, why string, want ...*engine.Asset) {
 	t.Helper()
-	got, ok := TzOffered(s, kind)
+	got, ok := OfferedIDs(s, kind)
 	if !ok {
 		t.Fatalf("%s: no %v decision was put to player 0", why, kind)
 	}
@@ -325,7 +338,8 @@ func TzWantOffered(t *testing.T, s *Scene, kind engine.DecisionKind, why string,
 	}
 }
 
-func TzWantArmor(t *testing.T, a *engine.Asset, want int, why string) {
+// WantArmor fails unless a has want armor; why names the case in the failure message.
+func WantArmor(t *testing.T, a *engine.Asset, want int, why string) {
 	t.Helper()
 	if a.Armor != want {
 		t.Errorf("%s: %s armor = %d, want %d", why, a, a.Armor, want)
@@ -354,8 +368,8 @@ func WantOnlyDamaged(t *testing.T, s *Scene, want *engine.Asset, rule string) {
 	}
 }
 
-// MdChosenMove is "move the chosen unit to the zone its controller chooses".
-func MdChosenMove() ability.Step {
+// MoveToChosenZone is "move the chosen unit to the zone its controller chooses".
+func MoveToChosenZone() ability.Step {
 	return ability.Step{Op: ability.OpMoveZone, Subject: ability.SubjectTarget, Target: 0, ChooseTo: true}
 }
 

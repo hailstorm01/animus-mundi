@@ -21,7 +21,7 @@ func TestEffectEvents_CardNoLongerInTheDiscardPileLogsNothing(t *testing.T) {
 	inst := s.Give(0, Unit("Relic", 1, 1, ability.Keywords{}))
 	r := NewResolution(&StackItem{Controller: 0}, [][]*Instance{{inst}})
 	from := len(s.G.Log)
-	if n := s.G.RunStep(r, PtStep(ability.OpPutOnDeck, 0)); n != 0 {
+	if n := s.G.RunStep(r, TargetStep(ability.OpPutOnDeck, 0)); n != 0 {
 		t.Errorf("the step did %d things, want 0", n)
 	}
 	if !InHand(s.G.Players[0], inst) {

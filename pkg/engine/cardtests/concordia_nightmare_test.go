@@ -210,7 +210,7 @@ func TestCard_EchoingNightmare_TargetGoneNoMove(t *testing.T) {
 	foe := s.Put(1, ZoneMainTheater, Unit("Fleeting", 1, 5, ability.Keywords{}))
 	other := s.Put(1, ZoneMainTheater, Unit("Other", 1, 5, ability.Keywords{}))
 	StormChoose(s, func() *Asset { return foe })
-	s.PtPlaceHook(func(int, StackItem) {
+	s.OnAbilityPlaced(func(int, StackItem) {
 		if s.Alive(foe) {
 			StormKill(s, foe)
 		}
@@ -235,7 +235,7 @@ func TestCard_EchoingNightmare_TargetLeftTheMainTheaterNoMove(t *testing.T) {
 	foe := s.Put(1, ZoneMainTheater, Unit("Fleeting", 1, 5, ability.Keywords{}))
 	s.Put(1, ZoneMainTheater, Unit("Other", 1, 5, ability.Keywords{}))
 	StormChoose(s, func() *Asset { return foe })
-	s.PtPlaceHook(func(int, StackItem) {
+	s.OnAbilityPlaced(func(int, StackItem) {
 		if foe.Zone == ZoneMainTheater {
 			s.MoveTo(foe, ZoneReserves)
 		}
@@ -257,7 +257,7 @@ func TestCard_EchoingNightmare_SourceGoneStillReturns(t *testing.T) {
 	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 1, 5, ability.Keywords{}))
 	s.Script(0)
 	c := s.Card("Echoing Nightmare")
-	s.PtPlaceHook(func(int, StackItem) {
+	s.OnAbilityPlaced(func(int, StackItem) {
 		if nm := AssetOf(s.G, c); nm != nil {
 			StormKill(s, nm)
 		}

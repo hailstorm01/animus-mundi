@@ -33,7 +33,7 @@ func TestCard_PoisonedRations_KillsHealthThreeWithoutDamage(t *testing.T) {
 	if !slices.Contains(s.G.Players[1].Discard, foe.Inst) {
 		t.Errorf("the destroyed unit's card is in its owner's discard pile (FR-LAY-002)")
 	}
-	if n := MhEventsNaming(s, from, EventDamage, foe); n != 0 {
+	if n := CountEventsTargeting(s, from, EventDamage, foe); n != 0 {
 		t.Errorf("%d damage events name the unit, want none: Maximum Health 0 is lethal with no damage (FR-LAY-002)", n)
 	}
 }
@@ -61,9 +61,9 @@ func TestCard_PoisonedRations_SurvivorRestoredAtEndOfTurn(t *testing.T) {
 	if !s.Alive(foe) {
 		t.Fatalf("a Health 5 unit survives -3 Maximum Health (FR-LAY-002)")
 	}
-	MhWant(t, s, foe, 2, 2, 0, "after Poisoned Rations")
+	WantHealth(t, s, foe, 2, 2, 0, "after Poisoned Rations")
 	s.EndTurn()
-	MhWant(t, s, foe, 5, 5, 0, "after the end of the turn (Sub-Phase 4c)")
+	WantHealth(t, s, foe, 5, 5, 0, "after the end of the turn (Sub-Phase 4c)")
 
 	s2 := NewScene(t)
 	hurt := s2.Put(1, ZoneMainTheater, Unit("Hurt", 2, 6, ability.Keywords{}))
@@ -74,9 +74,9 @@ func TestCard_PoisonedRations_SurvivorRestoredAtEndOfTurn(t *testing.T) {
 	if !s2.Alive(hurt) {
 		t.Fatalf("a Health 6 unit with 1 damage survives -3 Maximum Health (FR-LAY-002)")
 	}
-	MhWant(t, s2, hurt, 3, 2, 1, "damaged unit after Poisoned Rations")
+	WantHealth(t, s2, hurt, 3, 2, 1, "damaged unit after Poisoned Rations")
 	s2.EndTurn()
-	MhWant(t, s2, hurt, 6, 5, 1, "damaged unit after the end of the turn (damage unchanged by expiry)")
+	WantHealth(t, s2, hurt, 6, 5, 1, "damaged unit after the end of the turn (damage unchanged by expiry)")
 }
 
 func TestCard_PoisonedRations_AlliedUnitIsATarget(t *testing.T) {
@@ -91,8 +91,8 @@ func TestCard_PoisonedRations_AlliedUnitIsATarget(t *testing.T) {
 	if !got[ally.ID] || !got[foe.ID] {
 		t.Errorf("\"chosen unit\" offers both the allied and the enemy unit, got refs %v (FR-TGT-001)", got)
 	}
-	MhWant(t, s, ally, 2, 2, 0, "the chosen allied unit")
-	MhWant(t, s, foe, 5, 5, 0, "the unchosen enemy unit")
+	WantHealth(t, s, ally, 2, 2, 0, "the chosen allied unit")
+	WantHealth(t, s, foe, 5, 5, 0, "the unchosen enemy unit")
 }
 
 func TestCard_PoisonedRations_NotEnactableWithoutUnit(t *testing.T) {

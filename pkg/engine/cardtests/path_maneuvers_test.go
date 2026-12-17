@@ -732,7 +732,7 @@ func TestCard_SteelRain_DealsTwoToAChosenAssetPerDiscard(t *testing.T) {
 	s, inst, others := steelRainScene(t, 4)
 	a := s.Put(1, ZoneMainTheater, Unit("Victim A", 1, 9, ability.Keywords{}))
 	b := s.Put(1, ZoneMainTheater, Unit("Victim B", 1, 9, ability.Keywords{}))
-	PdScript(s, 2, false, a, b)
+	ScriptDiscardsAndTargets(s, 2, false, a, b)
 	s.Do(EnactAction(inst))
 	s.WantDamage(a, 2)
 	s.WantDamage(b, 2)
@@ -757,7 +757,7 @@ func TestCard_SteelRain_SameAssetForEveryDiscard(t *testing.T) {
 	s, inst, _ := steelRainScene(t, 3)
 	u1 := s.Put(1, ZoneMainTheater, Unit("Victim One", 1, 9, ability.Keywords{}))
 	u2 := s.Put(1, ZoneMainTheater, Unit("Victim Two", 1, 9, ability.Keywords{}))
-	PdScript(s, 3, false, u1, u1, u1)
+	ScriptDiscardsAndTargets(s, 3, false, u1, u1, u1)
 	s.Do(EnactAction(inst))
 	s.WantDamage(u1, 6)
 	s.WantDamage(u2, 0)
@@ -776,7 +776,7 @@ func TestCard_SteelRain_ChosenAssetIsAnyAsset(t *testing.T) {
 	allyWard := s.Put(0, ZoneMainTheater, Unit("Warded Ally", 1, 9, ability.Keywords{Ward: true}))
 	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 1, 9, ability.Keywords{}))
 	foeWard := s.Put(1, ZoneMainTheater, Unit("Warded Foe", 1, 9, ability.Keywords{Ward: true}))
-	PdScript(s, 2, false, foe, foe)
+	ScriptDiscardsAndTargets(s, 2, false, foe, foe)
 	s.Do(EnactAction(inst))
 	var d *Decision
 	for _, x := range s.Asked(0) {
@@ -807,7 +807,7 @@ func TestCard_SteelRain_DiscardingNoneDealsNothing(t *testing.T) {
 	s, inst, others := steelRainScene(t, 2)
 	s.Put(1, ZoneMainTheater, Unit("Victim One", 1, 9, ability.Keywords{}))
 	s.Put(1, ZoneMainTheater, Unit("Victim Two", 1, 9, ability.Keywords{}))
-	PdScript(s, 0, false)
+	ScriptDiscardsAndTargets(s, 0, false)
 	s.Do(EnactAction(inst))
 	for _, d := range s.Asked(0) {
 		if d.Kind == DecideTarget {
@@ -832,7 +832,7 @@ func TestCard_SteelRain_EmptyHandAfterTheDiscardDrawsTwo(t *testing.T) {
 		s.Put(1, ZoneMainTheater, Unit("Victim", 1, 9, ability.Keywords{}))
 		top := s.OnTop(0, Vanilla("D1", "D2", "D3")...)
 		foeHQ := s.G.Players[1].HQ
-		PdScript(s, tc.discards, false, foeHQ, foeHQ, foeHQ)
+		ScriptDiscardsAndTargets(s, tc.discards, false, foeHQ, foeHQ, foeHQ)
 		s.Do(EnactAction(inst))
 		p := s.G.Players[0]
 		if tc.draws {
@@ -853,7 +853,7 @@ func TestCard_SteelRain_AloneInHandDrawsTwo(t *testing.T) {
 	if !OffersEnact(s.G, inst) {
 		t.Fatalf("Steel Rain alone in hand is offered: it may discard up to 3 cards, i.e. none")
 	}
-	PdScript(s, 3, false)
+	ScriptDiscardsAndTargets(s, 3, false)
 	s.Do(EnactAction(inst))
 	if asks := s.Asked(0); len(asks) != 0 {
 		t.Errorf("with no other card there is nothing to discard and no target to choose: asked %v", KindsOf(asks))
@@ -871,7 +871,7 @@ func TestCard_SteelRain_TimeoutConcentratesOnTheFirstLegalAsset(t *testing.T) {
 	s, inst, _ := steelRainScene(t, 3)
 	u1 := s.Put(1, ZoneMainTheater, Unit("Victim One", 1, 9, ability.Keywords{}))
 	u2 := s.Put(1, ZoneMainTheater, Unit("Victim Two", 1, 9, ability.Keywords{}))
-	PdScript(s, 3, true)
+	ScriptDiscardsAndTargets(s, 3, true)
 	s.Do(EnactAction(inst))
 	s.WantDamage(s.G.Players[0].HQ, 6)
 	s.WantDamage(s.G.Players[1].HQ, 0)
@@ -893,7 +893,7 @@ func TestCard_SteelRain_PaysFourTactics(t *testing.T) {
 	if !OffersEnact(s.G, inst) {
 		t.Fatalf("with enough Tactics Steel Rain is offered (FR-MNV-001)")
 	}
-	PdScript(s, 1, false, foe)
+	ScriptDiscardsAndTargets(s, 1, false, foe)
 	s.Do(EnactAction(inst))
 	if p.Tac != 1 || p.Req != 3 {
 		t.Errorf("enacting costs 4 Tactics and no Requisition: pool R%d T%d, want R3 T1 (FR-MNV-001)", p.Req, p.Tac)

@@ -9,7 +9,7 @@ import (
 
 // Tests for T-0231 (directive #147, FR-CST-001, FR-TRN-003): PlayCost, the one
 // reader a client plans a card play with, from its owner's hand or discard
-// pile. It uses T-0214's DdUnit, whose permission costs killing an allied unit,
+// pile. It uses T-0214's DiscardDeployUnit, whose permission costs killing an allied unit,
 // and T-0140's AnotherEffect for a supported Maneuver. Player 0 owns every card.
 
 func TestPlayCost_HandCards(t *testing.T) {
@@ -40,10 +40,10 @@ func TestPlayCost_HandCards(t *testing.T) {
 func TestPlayCost_DiscardCards(t *testing.T) {
 	s := NewScene(t)
 	s.Put(0, ZoneMainTheater, Unit("Ally", 1, 5, ability.Keywords{}))
-	if req, tac, ok := s.G.PlayCost(s.InDiscard(0, DdUnit("Phoenix", 2, 1))[0]); req != 2 || tac != 1 || !ok {
+	if req, tac, ok := s.G.PlayCost(s.InDiscard(0, DiscardDeployUnit("Phoenix", 2, 1))[0]); req != 2 || tac != 1 || !ok {
 		t.Errorf("a permitted discard card with payable costs: got R%d T%d %v, want R2 T1 true (DiscardDeployCost)", req, tac, ok)
 	}
-	zoneless := DdUnit("Zoneless", 2, 1)
+	zoneless := DiscardDeployUnit("Zoneless", 2, 1)
 	zoneless.DeployZones = nil
 	if _, _, ok := s.G.PlayCost(s.InDiscard(0, zoneless)[0]); ok {
 		t.Errorf("a discard card with no deploy zone: ok true, want false")
@@ -58,7 +58,7 @@ func TestPlayCost_OtherZones(t *testing.T) {
 	if _, _, ok := s.G.PlayCost(s.Put(0, ZoneMainTheater, Unit("Fielded", 1, 1, ability.Keywords{})).Inst); ok {
 		t.Errorf("a card on the battlefield: ok true, want false")
 	}
-	if _, _, ok := s.G.PlayCost(s.OnTop(0, DdUnit("Buried", 2, 1))[0]); ok {
+	if _, _, ok := s.G.PlayCost(s.OnTop(0, DiscardDeployUnit("Buried", 2, 1))[0]); ok {
 		t.Errorf("a card in a deck: ok true, want false")
 	}
 }

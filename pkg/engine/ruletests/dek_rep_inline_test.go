@@ -124,7 +124,7 @@ func TestFR_REP_002_ReplacedDeathFiresNoEntersDiscardTrigger(t *testing.T) {
 	u := s.Put(0, ZoneReserves, Mortal("Martyr", 1, 1,
 		KilledTrigger(DrawN(1)), EntersTrigger(DrawN(1))))
 	deck := len(s.G.Players[0].Deck)
-	s.Sweep(0, AlliedUnits)
+	s.Sweep(0, OtherAlliedUnits)
 	if s.Alive(u) || !InHand(s.G.Players[0], u.Inst) {
 		t.Fatalf("precondition: the unit's death is replaced and it is in its owner's hand (FR-REP-002)")
 	}

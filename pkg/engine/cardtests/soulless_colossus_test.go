@@ -172,7 +172,7 @@ func TestCard_ColossusPlatform_TargetGoneGivesNothing(t *testing.T) {
 	chosen := s.Put(0, ZoneMainTheater, Unit("Chosen", 1, 5, ability.Keywords{}))
 	other := s.Put(0, ZoneMainTheater, Unit("Other", 1, 5, ability.Keywords{}))
 	s.ScriptRefs(0, nil, chosen)
-	s.PtPlaceHook(func(int, StackItem) {
+	s.OnAbilityPlaced(func(int, StackItem) {
 		if s.Alive(chosen) {
 			StormKill(s, chosen)
 		}

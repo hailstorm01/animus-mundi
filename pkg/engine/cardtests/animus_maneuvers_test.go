@@ -576,7 +576,7 @@ func TestFR_TRN_003a_RhapsodysEmbrace(t *testing.T) {
 	f1 := s.Put(1, ZoneMainTheater, Unit("Foe One", 1, 5, ability.Keywords{}))
 	f2 := s.Put(1, ZoneMainTheater, Unit("Foe Two", 1, 5, ability.Keywords{}))
 	inst := EnactFor(s, "Rhapsody's Embrace")
-	KcScript(s, f2, a2)
+	ScriptTargetAndPayer(s, f2, a2)
 	s.Do(EnactAction(inst))
 	p0, p1 := s.G.Players[0], s.G.Players[1]
 	if s.Alive(a2) || !InDiscardPile(p0, a2.Inst) || !s.Alive(a1) {
@@ -626,7 +626,7 @@ func TestFR_TRN_003a_FeedTheDespoiler(t *testing.T) {
 	inst := EnactFor(s, "Feed the Despoiler")
 	p := s.G.Players[0]
 	hand, deck := len(p.Hand), len(p.Deck)
-	KcScript(s, nil, a1)
+	ScriptTargetAndPayer(s, nil, a1)
 	s.Do(EnactAction(inst))
 	if s.Alive(a1) || !InDiscardPile(p, a1.Inst) || !s.Alive(a2) {
 		t.Errorf("the chosen allied unit is killed as the cost and no other (FR-TRN-003a)")

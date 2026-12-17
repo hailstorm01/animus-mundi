@@ -161,7 +161,7 @@ func TestCard_HurricaneOutrigger_SourceGoneStillBoosts(t *testing.T) {
 	// Covers: FR-ZON-004
 	s := NewScene(t)
 	c := s.Card("Hurricane Outrigger")
-	s.PtPlaceHook(func(int, StackItem) {
+	s.OnAbilityPlaced(func(int, StackItem) {
 		if a := AssetOf(s.G, c); a != nil {
 			s.Fx.Remove(a)
 			s.Fx.PutCard(a.Inst, ZoneDiscard, false)

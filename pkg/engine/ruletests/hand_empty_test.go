@@ -13,7 +13,7 @@ import (
 // the step resolves, after the steps before it, on the ability controller's
 // hand. The enacted Maneuver is on the stack, never in hand, while its steps
 // run. Maneuvers are synthetic; a gated step that must be seen in the event
-// log is HqPing(), since a draw logs no event. Player 0 is the active player
+// log is DamageOpposingHQ(1), since a draw logs no event. Player 0 is the active player
 // and enacts.
 
 // handEmpty is st with the "if you have no cards in hand" gate set.
@@ -69,7 +69,7 @@ func TestFR_MNV_001_HandEmptyStepSkippedWithACardInHand(t *testing.T) {
 func TestFR_MNV_001_HandEmptyReadAfterEarlierSteps(t *testing.T) {
 	// Covers: SVY-R3
 	t.Run("an earlier discard empties the hand", func(t *testing.T) {
-		s, inst, o := handEmptyScene(t, 1, DiscardN(1), handEmpty(HqPing()))
+		s, inst, o := handEmptyScene(t, 1, DiscardN(1), handEmpty(DamageOpposingHQ(1)))
 		s.Script(0, Answer{Picks: []int{0}})
 		s.Do(EnactAction(inst))
 		if !InDiscardPile(s.G.Players[0], o[0]) {
@@ -80,7 +80,7 @@ func TestFR_MNV_001_HandEmptyReadAfterEarlierSteps(t *testing.T) {
 		}
 	})
 	t.Run("an earlier draw fills the hand", func(t *testing.T) {
-		s, inst, _ := handEmptyScene(t, 0, DrawN(1), handEmpty(HqPing()))
+		s, inst, _ := handEmptyScene(t, 0, DrawN(1), handEmpty(DamageOpposingHQ(1)))
 		p := s.G.Players[0]
 		top := p.Deck[0]
 		s.Do(EnactAction(inst))
@@ -95,7 +95,7 @@ func TestFR_MNV_001_HandEmptyReadAfterEarlierSteps(t *testing.T) {
 
 func TestFR_MNV_001_HandEmptyReadsTheControllersHand(t *testing.T) {
 	t.Run("opponent hand empty, controller holds a card", func(t *testing.T) {
-		s, inst, _ := handEmptyScene(t, 1, handEmpty(HqPing()))
+		s, inst, _ := handEmptyScene(t, 1, handEmpty(DamageOpposingHQ(1)))
 		s.G.Players[1].Hand = nil
 		s.Do(EnactAction(inst))
 		if got := PingCount(s); got != 0 {
@@ -103,7 +103,7 @@ func TestFR_MNV_001_HandEmptyReadsTheControllersHand(t *testing.T) {
 		}
 	})
 	t.Run("controller hand empty, opponent holds cards", func(t *testing.T) {
-		s, inst, _ := handEmptyScene(t, 0, handEmpty(HqPing()))
+		s, inst, _ := handEmptyScene(t, 0, handEmpty(DamageOpposingHQ(1)))
 		s.Give(1, Unit("Theirs", 1, 1, ability.Keywords{}))
 		s.Do(EnactAction(inst))
 		if got := PingCount(s); got != 1 {
@@ -114,10 +114,10 @@ func TestFR_MNV_001_HandEmptyReadsTheControllersHand(t *testing.T) {
 
 func TestFR_MNV_001_SkippedHandEmptyStepCountsAsNotDone(t *testing.T) {
 	// Covers: SVY-R14
-	follow := HqPing()
+	follow := DamageOpposingHQ(1)
 	follow.Amount = ability.Value{N: 2}
 	follow.IfDone = true
-	s, inst, _ := handEmptyScene(t, 1, handEmpty(HqPing()), follow)
+	s, inst, _ := handEmptyScene(t, 1, handEmpty(DamageOpposingHQ(1)), follow)
 	s.Do(EnactAction(inst))
 	n := 0
 	for _, e := range s.G.Log {
@@ -134,7 +134,7 @@ func TestFR_TRN_003a_DiscardCostThenHandEmptyStep(t *testing.T) {
 	setup := func(t *testing.T) (*Scene, *Instance, []*Instance) {
 		s := NewScene(t)
 		s.G.Players[0].Hand = nil
-		inst := s.Give(0, DiscardCostManeuver("Steel Rain", 1, 1, 3, Steps(handEmpty(HqPing()))))
+		inst := s.Give(0, DiscardCostManeuver("Steel Rain", 1, 1, 3, Steps(handEmpty(DamageOpposingHQ(1)))))
 		o := []*Instance{s.Give(0, Unit("A", 1, 1, ability.Keywords{})), s.Give(0, Unit("B", 1, 1, ability.Keywords{}))}
 		s.G.Players[0].Req, s.G.Players[0].Tac = 1, 1
 		return s, inst, o

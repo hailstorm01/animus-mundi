@@ -96,15 +96,15 @@ func TestCard_StormboltRay_DealsThreeToEachKind(t *testing.T) {
 	// Covers: FR-TGT-001
 	cases := []struct {
 		name string
-		pick func(s *Scene, b Tboard, res *Asset) *Asset
+		pick func(s *Scene, b TargetBoard, res *Asset) *Asset
 	}{
-		{"allied unit", func(s *Scene, b Tboard, res *Asset) *Asset { return b.U0 }},
-		{"opposing unit in Reserves", func(s *Scene, b Tboard, res *Asset) *Asset { return res }},
-		{"allied structure", func(s *Scene, b Tboard, res *Asset) *Asset { return b.S0 }},
-		{"opposing structure", func(s *Scene, b Tboard, res *Asset) *Asset { return b.S1 }},
-		{"allied Headquarters", func(s *Scene, b Tboard, res *Asset) *Asset { return s.G.Players[0].HQ }},
-		{"opposing Headquarters", func(s *Scene, b Tboard, res *Asset) *Asset { return s.G.Players[1].HQ }},
-		{"the Ray itself", func(s *Scene, b Tboard, res *Asset) *Asset { return nil }},
+		{"allied unit", func(s *Scene, b TargetBoard, res *Asset) *Asset { return b.U0 }},
+		{"opposing unit in Reserves", func(s *Scene, b TargetBoard, res *Asset) *Asset { return res }},
+		{"allied structure", func(s *Scene, b TargetBoard, res *Asset) *Asset { return b.S0 }},
+		{"opposing structure", func(s *Scene, b TargetBoard, res *Asset) *Asset { return b.S1 }},
+		{"allied Headquarters", func(s *Scene, b TargetBoard, res *Asset) *Asset { return s.G.Players[0].HQ }},
+		{"opposing Headquarters", func(s *Scene, b TargetBoard, res *Asset) *Asset { return s.G.Players[1].HQ }},
+		{"the Ray itself", func(s *Scene, b TargetBoard, res *Asset) *Asset { return nil }},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -237,7 +237,7 @@ func TestCard_StormboltRay_TargetGoneDealsNothing(t *testing.T) {
 	s := NewScene(t)
 	foe := s.Put(1, ZoneMainTheater, Unit("Fleeting", 1, 5, ability.Keywords{}))
 	StormChoose(s, func() *Asset { return foe })
-	s.PtPlaceHook(func(int, StackItem) {
+	s.OnAbilityPlaced(func(int, StackItem) {
 		if s.Alive(foe) {
 			s.Fx.Remove(foe)
 		}
@@ -260,7 +260,7 @@ func TestCard_StormboltRay_SourceGoneStillDeals(t *testing.T) {
 	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 1, 5, ability.Keywords{}))
 	StormChoose(s, func() *Asset { return foe })
 	c := s.Card("Stormbolt Ray")
-	s.PtPlaceHook(func(int, StackItem) {
+	s.OnAbilityPlaced(func(int, StackItem) {
 		if ray := AssetOf(s.G, c); ray != nil {
 			StormKill(s, ray)
 		}
@@ -309,12 +309,12 @@ func TestCard_StormboltRay_ReturnsToOwnersHand(t *testing.T) {
 func TestCard_StormboltRay_CostsPaidBeforeItResolves(t *testing.T) {
 	// Covers: FR-ACT-001
 	s := NewScene(t)
-	r := s.Put(0, ZoneMainTheater, CardWithTrigger(s, "Stormbolt Ray", ExhaustTrigger(ActHQDamage(1))))
+	r := s.Put(0, ZoneMainTheater, CardWithTrigger(s, "Stormbolt Ray", ExhaustTrigger(DamageOpposingHQ(1))))
 	s.SetPool(0, 0, 2)
 	places := 0
 	var onField, exhausted, returnBelow bool
 	var tac int
-	s.PtPlaceHook(func(int, StackItem) {
+	s.OnAbilityPlaced(func(int, StackItem) {
 		places++
 		if places != 2 {
 			return

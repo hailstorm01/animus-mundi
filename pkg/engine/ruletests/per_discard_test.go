@@ -47,7 +47,7 @@ func TestFR_TGT_001_PerDiscardSlotChoosesOncePerDiscard(t *testing.T) {
 		for i := range targets {
 			targets[i] = u1
 		}
-		PdScript(s, n, false, targets...)
+		ScriptDiscardsAndTargets(s, n, false, targets...)
 		s.Do(EnactAction(inst))
 		asks := s.Asked(0)
 		if n == 0 {
@@ -79,7 +79,7 @@ func TestFR_TGT_001_PerDiscardSameAssetEachTime(t *testing.T) {
 	s, inst, _ := perDiscardScene(t, ability.Filter{}, 3)
 	u1 := s.Put(1, ZoneMainTheater, Unit("Victim One", 1, 9, ability.Keywords{}))
 	u2 := s.Put(1, ZoneMainTheater, Unit("Victim Two", 1, 9, ability.Keywords{}))
-	PdScript(s, 3, false, u1, u1, u1)
+	ScriptDiscardsAndTargets(s, 3, false, u1, u1, u1)
 	s.Do(EnactAction(inst))
 	s.WantDamage(u1, 6)
 	s.WantDamage(u2, 0)
@@ -94,7 +94,7 @@ func TestFR_TGT_001_PerDiscardSplitAcrossAssets(t *testing.T) {
 	s, inst, _ := perDiscardScene(t, ability.Filter{}, 3)
 	a := s.Put(1, ZoneMainTheater, Unit("Victim A", 1, 9, ability.Keywords{}))
 	b := s.Put(1, ZoneMainTheater, Unit("Victim B", 1, 9, ability.Keywords{}))
-	PdScript(s, 3, false, a, b, a)
+	ScriptDiscardsAndTargets(s, 3, false, a, b, a)
 	s.Do(EnactAction(inst))
 	s.WantDamage(a, 4)
 	s.WantDamage(b, 2)
@@ -109,7 +109,7 @@ func TestFR_MOD_001_PerDiscardTimeoutConcentrates(t *testing.T) {
 	s, inst, _ := perDiscardScene(t, ability.Filter{}, 3)
 	u1 := s.Put(1, ZoneMainTheater, Unit("Victim One", 1, 9, ability.Keywords{}))
 	u2 := s.Put(1, ZoneMainTheater, Unit("Victim Two", 1, 9, ability.Keywords{}))
-	PdScript(s, 3, true)
+	ScriptDiscardsAndTargets(s, 3, true)
 	s.Do(EnactAction(inst))
 	first := s.G.Players[0].HQ
 	if first.Damage != 6 {
@@ -125,7 +125,7 @@ func TestFR_KWD_002h_PerDiscardSlotNeverOffersOpposingWard(t *testing.T) {
 	oppWard := s.Put(1, ZoneMainTheater, Unit("Warded Foe", 1, 9, ability.Keywords{Ward: true}))
 	oppPlain := s.Put(1, ZoneMainTheater, Unit("Plain Foe", 1, 9, ability.Keywords{}))
 	ownWard := s.Put(0, ZoneMainTheater, Unit("Warded Ally", 1, 9, ability.Keywords{Ward: true}))
-	PdScript(s, 2, false, oppPlain, ownWard)
+	ScriptDiscardsAndTargets(s, 2, false, oppPlain, ownWard)
 	s.Do(EnactAction(inst))
 	asks := s.Asked(0)
 	if len(asks) != 2 || asks[1].Kind != DecideTarget {
@@ -149,7 +149,7 @@ func TestFR_MNV_001_PerDiscardSlotNeverBlocksEnact(t *testing.T) {
 	if !OffersEnact(s.G, inst) {
 		t.Fatalf("the Maneuver is a legal action though no opposing unit exists: discarding none needs no target (SVY-R29)")
 	}
-	PdScript(s, 2, false)
+	ScriptDiscardsAndTargets(s, 2, false)
 	s.Do(EnactAction(inst))
 	for _, d := range s.Asked(0) {
 		if d.Kind == DecideTarget {

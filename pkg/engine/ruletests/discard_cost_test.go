@@ -21,7 +21,7 @@ import (
 func discardCostScene(t *testing.T, upTo, n int) (*Scene, *Instance, []*Instance) {
 	s := NewScene(t)
 	s.G.Players[0].Hand = nil
-	inst := s.Give(0, DiscardCostManeuver("Steel Rain", 1, 1, upTo, Steps(HqPing())))
+	inst := s.Give(0, DiscardCostManeuver("Steel Rain", 1, 1, upTo, Steps(DamageOpposingHQ(1))))
 	var others []*Instance
 	for i := 0; i < n; i++ {
 		others = append(others, s.Give(0, Unit(string(rune('A'+i)), 1, 1, ability.Keywords{})))

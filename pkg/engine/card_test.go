@@ -342,7 +342,7 @@ func TestLoadCards_IfDiscardedAfterAStepThatPutsNoCardIntoADiscardPileRejected(t
 	gated := ability.Step{Op: ability.OpDraw, Amount: ability.Value{N: 1}, IfDiscarded: &ability.Filter{}}
 	befores := map[string]ability.Step{
 		"discard step":     {Op: ability.OpDiscard, Amount: ability.Value{N: 1}},
-		"look, no discard": {Op: ability.OpLookTop, Amount: ability.Value{N: 2}, Look: []ability.LookPart{LpHandOne, LpBottom}},
+		"look, no discard": {Op: ability.OpLookTop, Amount: ability.Value{N: 2}, Look: []ability.LookPart{HandOnePart, BottomPart}},
 	}
 	for name, before := range befores {
 		ss := []ability.Step{before, gated}

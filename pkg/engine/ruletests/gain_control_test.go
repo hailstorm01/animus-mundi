@@ -214,7 +214,7 @@ func TestFR_ZON_002_GainControlStepCountsForIfDone(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			s := NewScene(t)
-			src := s.Put(0, ZoneMainTheater, ActUnit("Engine", nil, ActAbility(nil,
+			src := s.Put(0, ZoneMainTheater, ActivatedUnit("Engine", nil, ActivatedAbility(nil,
 				ability.Step{Op: ability.OpGainControl, Subject: ability.SubjectAll,
 					Filter: ability.Filter{Allegiance: c.allegiance, Kinds: ability.KindUnit}},
 				ability.Step{Op: ability.OpDraw, Amount: ability.Value{N: 1}, IfDone: true})))

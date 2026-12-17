@@ -32,7 +32,7 @@ func fsFieldSlot(kinds ability.Kinds, sc ability.ScratchCompany, subs ...string)
 func fsAsk(s *Scene, slot ability.Target, pick int) []int {
 	s.T.Helper()
 	s.Script(0, Answer{Picks: []int{pick}})
-	s.IydDeploy(IydTrigger(false, []ability.Target{slot}, PtStep(ability.OpReturnToHand, 0)))
+	s.DeploySource(DeployTriggerWith(false, []ability.Target{slot}, TargetStep(ability.OpReturnToHand, 0)))
 	asks := s.Asked(0)
 	if len(asks) != 1 {
 		s.T.Fatalf("one target question, got %d decisions", len(asks))
@@ -45,7 +45,7 @@ func fsAsk(s *Scene, slot ability.Target, pick int) []int {
 func fsKillAsk(s *Scene, slot ability.Target) []int {
 	s.T.Helper()
 	s.Script(0, Answer{Picks: []int{0}})
-	s.IydDeploy(IydTrigger(false, []ability.Target{slot}, ability.Step{Op: ability.OpKill, Subject: ability.SubjectTarget, Target: 0}))
+	s.DeploySource(DeployTriggerWith(false, []ability.Target{slot}, ability.Step{Op: ability.OpKill, Subject: ability.SubjectTarget, Target: 0}))
 	asks := s.Asked(0)
 	if len(asks) != 1 {
 		s.T.Fatalf("one target question, got %d decisions", len(asks))
@@ -69,10 +69,10 @@ func fsSorted(xs ...int) []int {
 // Plant card, a "Plant, Fungus" card, a card of another subtype and a card with none.
 func fsFivePile(s *Scene) []*Instance {
 	return s.InDiscard(0,
-		FsSub(Unit("Fungus", 1, 1, ability.Keywords{}), "Fungus"),
-		FsSub(Unit("Plant", 1, 1, ability.Keywords{}), "Plant"),
-		FsSub(Unit("Both", 1, 1, ability.Keywords{}), "Plant", "Fungus"),
-		FsSub(Unit("Other", 1, 1, ability.Keywords{}), "Insect"),
+		WithSubtypes(Unit("Fungus", 1, 1, ability.Keywords{}), "Fungus"),
+		WithSubtypes(Unit("Plant", 1, 1, ability.Keywords{}), "Plant"),
+		WithSubtypes(Unit("Both", 1, 1, ability.Keywords{}), "Plant", "Fungus"),
+		WithSubtypes(Unit("Other", 1, 1, ability.Keywords{}), "Insect"),
 		Unit("Bare", 1, 1, ability.Keywords{}))
 }
 
@@ -102,17 +102,17 @@ func TestFR_TGT_001_EmptySubtypesIsNoCriterion(t *testing.T) {
 func TestFR_TGT_001_SubtypesAndKindsAreAConjunction(t *testing.T) {
 	s := NewScene(t)
 	p := s.InDiscard(0,
-		FsSub(Unit("Fungus Unit", 1, 1, ability.Keywords{}), "Fungus"),
-		FsSub(Structure("Fungus Wall", 0, 3, ability.Keywords{}), "Fungus"),
-		FsSub(Unit("Fungus Unit 2", 1, 1, ability.Keywords{}), "Fungus"))
+		WithSubtypes(Unit("Fungus Unit", 1, 1, ability.Keywords{}), "Fungus"),
+		WithSubtypes(Structure("Fungus Wall", 0, 3, ability.Keywords{}), "Fungus"),
+		WithSubtypes(Unit("Fungus Unit 2", 1, 1, ability.Keywords{}), "Fungus"))
 	got := fsAsk(s, fsPileSlot(ability.KindUnit, "Fungus"), 0)
 	fsWantRefs(t, got, InstIDs(p[0], p[2]), "a Fungus structure fails the unit criterion, a Fungus unit passes both (FR-TGT-001)")
 }
 
 func TestFR_TGT_001_SubtypesAndAllegianceAreAConjunction(t *testing.T) {
 	s := NewScene(t)
-	mine := s.InDiscard(0, FsSub(Unit("Mine 1", 1, 1, ability.Keywords{}), "Fungus"), FsSub(Unit("Mine 2", 1, 1, ability.Keywords{}), "Fungus"))
-	s.InDiscard(1, FsSub(Unit("Theirs", 1, 1, ability.Keywords{}), "Fungus"))
+	mine := s.InDiscard(0, WithSubtypes(Unit("Mine 1", 1, 1, ability.Keywords{}), "Fungus"), WithSubtypes(Unit("Mine 2", 1, 1, ability.Keywords{}), "Fungus"))
+	s.InDiscard(1, WithSubtypes(Unit("Theirs", 1, 1, ability.Keywords{}), "Fungus"))
 	got := fsAsk(s, fsPileSlot(0, "Fungus"), 0)
 	fsWantRefs(t, got, InstIDs(mine...), "a Fungus card in the opponent's pile fails the allied criterion (FR-TGT-001)")
 }
@@ -127,11 +127,11 @@ func TestFR_TGT_001_SubtypesAndScratchAreAConjunction(t *testing.T) {
 		refused []*Card
 	}{
 		{"infantry and not Scratch", ability.ScratchExcluded, "Infantry",
-			[]*Card{FsSub(Unit("Inf A", 1, 1, ability.Keywords{}), "Infantry"), FsSub(Unit("Inf B", 1, 1, ability.Keywords{}), "Infantry")},
-			[]*Card{FsSub(Unit("Scratch Inf", 1, 1, ability.Keywords{}), "Infantry", sc), FsSub(Unit("Not Inf", 1, 1, ability.Keywords{}), "Fungus")}},
+			[]*Card{WithSubtypes(Unit("Inf A", 1, 1, ability.Keywords{}), "Infantry"), WithSubtypes(Unit("Inf B", 1, 1, ability.Keywords{}), "Infantry")},
+			[]*Card{WithSubtypes(Unit("Scratch Inf", 1, 1, ability.Keywords{}), "Infantry", sc), WithSubtypes(Unit("Not Inf", 1, 1, ability.Keywords{}), "Fungus")}},
 		{"fungus and Scratch", ability.ScratchOnly, "Fungus",
-			[]*Card{FsSub(Unit("Scratch Fungus A", 1, 1, ability.Keywords{}), sc, "Fungus"), FsSub(Unit("Scratch Fungus B", 1, 1, ability.Keywords{}), sc, "Fungus")},
-			[]*Card{FsSub(Unit("Scratch Bare", 1, 1, ability.Keywords{}), sc), FsSub(Unit("Fungus", 1, 1, ability.Keywords{}), "Fungus")}},
+			[]*Card{WithSubtypes(Unit("Scratch Fungus A", 1, 1, ability.Keywords{}), sc, "Fungus"), WithSubtypes(Unit("Scratch Fungus B", 1, 1, ability.Keywords{}), sc, "Fungus")},
+			[]*Card{WithSubtypes(Unit("Scratch Bare", 1, 1, ability.Keywords{}), sc), WithSubtypes(Unit("Fungus", 1, 1, ability.Keywords{}), "Fungus")}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -151,9 +151,9 @@ func TestFR_TGT_001_SubtypesAndScratchAreAConjunction(t *testing.T) {
 
 func TestFR_TGT_001_SubtypesReadABattlefieldAsset(t *testing.T) {
 	s := NewScene(t)
-	a := s.Put(1, ZoneMainTheater, FsSub(Unit("Fungus A", 1, 1, ability.Keywords{}), "Fungus"))
-	b := s.Put(1, ZoneReserves, FsSub(Unit("Fungus B", 1, 1, ability.Keywords{}), "Fungus"))
-	s.Put(1, ZoneMainTheater, FsSub(Unit("Other", 1, 1, ability.Keywords{}), "Insect"))
+	a := s.Put(1, ZoneMainTheater, WithSubtypes(Unit("Fungus A", 1, 1, ability.Keywords{}), "Fungus"))
+	b := s.Put(1, ZoneReserves, WithSubtypes(Unit("Fungus B", 1, 1, ability.Keywords{}), "Fungus"))
+	s.Put(1, ZoneMainTheater, WithSubtypes(Unit("Other", 1, 1, ability.Keywords{}), "Insect"))
 	got := fsKillAsk(s, fsFieldSlot(ability.KindUnit, ability.ScratchAny, "Fungus"))
 	fsWantRefs(t, fsSorted(got...), fsSorted(a.ID, b.ID), "a battlefield slot lists the units carrying the subtype and no other (FR-TGT-001)")
 }
@@ -161,9 +161,9 @@ func TestFR_TGT_001_SubtypesReadABattlefieldAsset(t *testing.T) {
 func TestFR_TGT_001_SubtypesReadAFaceDownAssetsFace(t *testing.T) {
 	// Covers: FR-ZON-005
 	s := NewScene(t)
-	a := s.Put(1, ZoneMainTheater, FsSub(Unit("Fungus A", 1, 1, ability.Keywords{}), "Fungus"))
-	b := s.Put(1, ZoneMainTheater, FsSub(Unit("Fungus B", 1, 1, ability.Keywords{}), "Fungus"))
-	down := s.Put(1, ZoneReserves, FsSub(Unit("Hidden Fungus", 1, 1, ability.Keywords{}), "Fungus"))
+	a := s.Put(1, ZoneMainTheater, WithSubtypes(Unit("Fungus A", 1, 1, ability.Keywords{}), "Fungus"))
+	b := s.Put(1, ZoneMainTheater, WithSubtypes(Unit("Fungus B", 1, 1, ability.Keywords{}), "Fungus"))
+	down := s.Put(1, ZoneReserves, WithSubtypes(Unit("Hidden Fungus", 1, 1, ability.Keywords{}), "Fungus"))
 	down.FaceDown = true
 	down.Exhausted = true
 	got := fsKillAsk(s, fsFieldSlot(ability.KindUnit, ability.ScratchAny, "Fungus"))
@@ -174,9 +174,9 @@ func TestFR_TGT_001_PilePickReadsSubtypes(t *testing.T) {
 	// Covers: SVY-R3
 	s := NewScene(t)
 	p := fsFivePile(s)
-	s.PpScript(Answer{Picks: []int{1}})
-	pick := PpPick(ability.OpReturnToHand, ability.Filter{Allegiance: ability.AllegianceAllied, Subtypes: []string{"Fungus"}, Zone: ability.ZoneDiscard}, 0)
-	s.IydDeploy(IydTrigger(false, nil, pick))
+	s.ScriptPicks(Answer{Picks: []int{1}})
+	pick := PickStep(ability.OpReturnToHand, ability.Filter{Allegiance: ability.AllegianceAllied, Subtypes: []string{"Fungus"}, Zone: ability.ZoneDiscard}, 0)
+	s.DeploySource(DeployTriggerWith(false, nil, pick))
 	asks := AskedKind(s, 0, DecidePick)
 	if len(asks) != 1 {
 		t.Fatalf("one pick question, got %d", len(asks))
@@ -205,7 +205,7 @@ func TestFR_TGT_001_ManeuverKindListsOnlyManeuverCards(t *testing.T) {
 	p := fsManeuverPile(s)
 	// The Maneuver is the only legal card, so nothing is asked and it is chosen.
 	s.Script(0)
-	s.IydDeploy(IydTrigger(false, []ability.Target{fsPileSlot(ability.KindManeuver)}, PtStep(ability.OpReturnToHand, 0)))
+	s.DeploySource(DeployTriggerWith(false, []ability.Target{fsPileSlot(ability.KindManeuver)}, TargetStep(ability.OpReturnToHand, 0)))
 	if n := len(s.Asked(0)); n != 0 {
 		t.Errorf("only the Maneuver is a legal card, so nothing is asked: %d decisions (FR-MOD-001 sec. 1)", n)
 	}
@@ -253,11 +253,11 @@ func TestFR_TGT_001_ManeuverKindMatchesNoAsset(t *testing.T) {
 	s.Script(0)
 	slot := ability.Target{Filter: ability.Filter{Kinds: ability.KindManeuver}}
 	kill := ability.Step{Op: ability.OpKill, Subject: ability.SubjectTarget, Target: 0}
-	s.IydDeploy(IydTrigger(false, []ability.Target{slot}, kill, ScratchN(1)))
+	s.DeploySource(DeployTriggerWith(false, []ability.Target{slot}, kill, ScratchN(1)))
 	if n := len(s.Asked(0)); n != 0 {
 		t.Errorf("no asset is a Maneuver, so the slot has no legal entity and nothing is asked: %d decisions", n)
 	}
-	s.IydWantAlive("a Maneuver slot matches no asset, so its clause does nothing (FR-TGT-003)", mine, theirs, wall)
+	s.WantAlive("a Maneuver slot matches no asset, so its clause does nothing (FR-TGT-003)", mine, theirs, wall)
 	if n := FaceDownCount(s.G.Players[0]); n != 1 {
 		t.Errorf("the rest of the ability still resolves, so Scratch happens: %d Scratch Companies, want 1", n)
 	}

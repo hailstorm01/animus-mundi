@@ -34,10 +34,10 @@ func TestFR_TGT_001_UntargetedPickIsMadeOnResolutionFromWhatMatchesThen(t *testi
 	v := s.Put(1, ZoneMainTheater, Unit("Victim", 0, 5, ability.Keywords{}))
 	// Target 0 is Y's (one opposing unit, so no question); target 1 is the
 	// ally that a first kill step removes before the pick resolves.
-	targets := []ability.Target{{Filter: IydEnemy}, {Filter: IydAlly}}
+	targets := []ability.Target{{Filter: OpposingUnit}, {Filter: OtherAlliedUnits}}
 	kill1 := ability.Step{Op: ability.OpKill, Subject: ability.SubjectTarget, Target: 1}
 	s.ScriptPlan(0, nil, []Answer{Yes}, Pick(a), Pick(b))
-	s.IydDeploy(IydTrigger(true, targets, kill1, IydPick(IydAlly, 0), IydIfDone(DmgTo(2, 0))))
+	s.DeploySource(DeployTriggerWith(true, targets, kill1, KillPicked(OtherAlliedUnits, 0), IfYouDo(DmgTo(2, 0))))
 	asks := s.Asked(0)
 	want := []DecisionKind{DecideOptional, DecideTarget, DecidePick}
 	if got := KindsOf(asks); !slices.Equal(got, want) {
@@ -54,7 +54,7 @@ func TestFR_TGT_001_UntargetedPickIsMadeOnResolutionFromWhatMatchesThen(t *testi
 		t.Errorf("the controller picks exactly one: %+v", pk)
 	}
 	iydWantDead(s, "A was chosen and B was picked", a, b)
-	s.IydWantAlive("C was not picked", c)
+	s.WantAlive("C was not picked", c)
 	s.WantDamage(v, 2)
 }
 
@@ -64,7 +64,7 @@ func TestFR_TGT_001_UntargetedPickIgnoresWard(t *testing.T) {
 	w := s.Put(1, ZoneMainTheater, Unit("Warded", 0, 5, ability.Keywords{Ward: true}))
 	p := s.Put(1, ZoneMainTheater, Unit("Plain", 0, 5, ability.Keywords{}))
 	s.ScriptPlan(0, nil, nil, Pick(w))
-	s.IydDeploy(IydTrigger(false, nil, IydPick(IydEnemy, 0)))
+	s.DeploySource(DeployTriggerWith(false, nil, KillPicked(OpposingUnit, 0)))
 	asks := s.Asked(0)
 	if len(asks) != 1 {
 		t.Fatalf("one pick question, got %d decisions", len(asks))
@@ -73,7 +73,7 @@ func TestFR_TGT_001_UntargetedPickIgnoresWard(t *testing.T) {
 		t.Errorf("Ward does not apply to an untargeted selection: options %v, want %v", got, Ids(w, p))
 	}
 	iydWantDead(s, "the Ward unit was picked and killed", w)
-	s.IydWantAlive("only the picked unit dies", p)
+	s.WantAlive("only the picked unit dies", p)
 }
 
 func TestFR_TGT_001_UntargetedPickMayPickTheSource(t *testing.T) {
@@ -91,7 +91,7 @@ func TestFR_TGT_001_UntargetedPickMayPickTheSource(t *testing.T) {
 		}
 		return Answer{Picks: []int{len(d.Options) - 1}} // options are oldest first
 	})
-	s.IydDeploy(IydTrigger(true, IydOneOpp, IydPick(allies, 0), IydIfDone(DmgTo(2, 0))))
+	s.DeploySource(DeployTriggerWith(true, OneOpposingUnit, KillPicked(allies, 0), IfYouDo(DmgTo(2, 0))))
 	asks := s.Asked(0)
 	if len(asks) != 2 || len(asks[1].Options) != 2 {
 		t.Fatalf("'you may' then a pick between the other ally and the source: got %v", asks)
@@ -103,7 +103,7 @@ func TestFR_TGT_001_UntargetedPickMayPickTheSource(t *testing.T) {
 	if s.G.Asset(srcID) != nil {
 		t.Errorf("the source picked itself and is destroyed")
 	}
-	s.IydWantAlive("the other ally was not picked", other)
+	s.WantAlive("the other ally was not picked", other)
 	dmg := DamageTo(s.G.Log, v)
 	if len(dmg) != 1 || dmg[0].Amount != 2 || dmg[0].Source != srcID {
 		t.Errorf("Y still resolves after its source was killed, and its damage event names the source (asset %d): %+v (SVY-R14)", srcID, dmg)
@@ -115,7 +115,7 @@ func TestFR_MOD_001_SinglePickWithOneMatchIsNotAsked(t *testing.T) {
 	s := NewScene(t)
 	v := s.Put(1, ZoneMainTheater, Unit("Victim", 0, 5, ability.Keywords{}))
 	s.Script(0)
-	s.IydDeploy(IydTrigger(false, nil, IydPick(IydEnemy, 0)))
+	s.DeploySource(DeployTriggerWith(false, nil, KillPicked(OpposingUnit, 0)))
 	if n := len(s.Asked(0)); n != 0 {
 		t.Errorf("a single pick with one match is made without a question (FR-MOD-001 sec. 1): %d decisions", n)
 	}
@@ -128,12 +128,12 @@ func TestFR_MOD_001_SinglePickTimeoutPicksFirstInFixedOrder(t *testing.T) {
 	older := s.Put(0, ZoneMainTheater, Unit("Older Theater", 0, 5, ability.Keywords{}))
 	newer := s.Put(0, ZoneReserves, Unit("Newer Reserves", 0, 5, ability.Keywords{}))
 	s.Script(0, Answer{Timeout: true})
-	s.IydDeploy(IydTrigger(false, nil, IydPick(IydAlly, 0)))
+	s.DeploySource(DeployTriggerWith(false, nil, KillPicked(OtherAlliedUnits, 0)))
 	if n := len(s.Asked(0)); n != 1 {
 		t.Fatalf("two matches are asked once: %d", n)
 	}
 	iydWantDead(s, "on a timeout the first in fixed order is picked: Reserves before the Main Theater (SVY-R16)", newer)
-	s.IydWantAlive("the older Main Theater unit comes later in fixed order", older)
+	s.WantAlive("the older Main Theater unit comes later in fixed order", older)
 }
 
 func TestFR_MOD_001_UpToPickTimeoutPicksNone(t *testing.T) {
@@ -141,7 +141,7 @@ func TestFR_MOD_001_UpToPickTimeoutPicksNone(t *testing.T) {
 	s := NewScene(t)
 	v := s.Put(1, ZoneMainTheater, Unit("Victim", 0, 5, ability.Keywords{}))
 	s.Script(0, Answer{Timeout: true})
-	s.IydDeploy(IydTrigger(false, nil, IydPick(IydEnemy, 1)))
+	s.DeploySource(DeployTriggerWith(false, nil, KillPicked(OpposingUnit, 1)))
 	asks := s.Asked(0)
 	if len(asks) != 1 {
 		t.Fatalf("an 'up to' pick is asked even with one option: %d decisions", len(asks))
@@ -149,14 +149,14 @@ func TestFR_MOD_001_UpToPickTimeoutPicksNone(t *testing.T) {
 	if asks[0].Min != 0 || asks[0].Max != 1 {
 		t.Errorf("'up to 1' may pick none: Min %d Max %d, want 0 and 1", asks[0].Min, asks[0].Max)
 	}
-	s.IydWantAlive("an 'up to' selection selects none on a timeout (FR-MOD-001 sec. 6)", v)
+	s.WantAlive("an 'up to' selection selects none on a timeout (FR-MOD-001 sec. 6)", v)
 }
 
 func TestFR_TGT_001_UntargetedPickWithNoMatchDoesNothing(t *testing.T) {
 	// Covers: SVY-R3
 	s := NewScene(t) // player 1 has only a Headquarters
 	s.Script(0)
-	s.IydDeploy(IydTrigger(false, nil, IydPick(IydEnemy, 0), ScratchN(1)))
+	s.DeploySource(DeployTriggerWith(false, nil, KillPicked(OpposingUnit, 0), ScratchN(1)))
 	if n := len(s.Asked(0)); n != 0 {
 		t.Errorf("nothing is asked when nothing matches: %d decisions", n)
 	}
@@ -172,9 +172,9 @@ func TestFR_LAY_002_KillDestroysAtOnceDuringResolution(t *testing.T) {
 	v := s.Put(1, ZoneMainTheater, Unit("Victim", 0, 5, ability.Keywords{}))
 	o := s.Put(1, ZoneMainTheater, Unit("Other", 0, 5, ability.Keywords{}))
 	kill := ability.Step{Op: ability.OpKill, Subject: ability.SubjectTarget}
-	all := ability.Step{Op: ability.OpDealDamage, Amount: ability.Value{N: 2}, Subject: ability.SubjectAll, Filter: IydEnemy}
+	all := ability.Step{Op: ability.OpDealDamage, Amount: ability.Value{N: 2}, Subject: ability.SubjectAll, Filter: OpposingUnit}
 	s.ScriptPlan(0, nil, nil, Pick(v))
-	s.IydDeploy(IydTrigger(false, IydOneOpp, kill, all))
+	s.DeploySource(DeployTriggerWith(false, OneOpposingUnit, kill, all))
 	iydWantDead(s, "a kill destroys at once", v)
 	if !InDiscardPile(s.G.Players[1], v.Inst) {
 		t.Errorf("the killed unit is in its owner's discard pile (FR-ZON-002)")
@@ -198,7 +198,7 @@ func TestFR_LAY_002_KilledScratchCompanyGoesFaceUpToItsOwnersDiscard(t *testing.
 	// Covers: FR-ZON-002
 	s := NewScene(t)
 	sc := s.PutScratch(1)
-	s.IydDeploy(IydTrigger(false, nil, IydPick(IydEnemy, 0)))
+	s.DeploySource(DeployTriggerWith(false, nil, KillPicked(OpposingUnit, 0)))
 	iydWantDead(s, "the face-down Scratch Company is a unit and was the only match", sc)
 	if !InDiscardPile(s.G.Players[1], sc.Inst) {
 		t.Errorf("a killed Scratch Company is revealed into its owner's discard pile (FR-ZON-002)")
@@ -211,7 +211,7 @@ func TestFR_LAY_002_KillSkipsAHeadquarters(t *testing.T) {
 	u := s.Put(0, ZoneMainTheater, Unit("Ally", 0, 5, ability.Keywords{}))
 	killAll := ability.Step{Op: ability.OpKill, Subject: ability.SubjectAll,
 		Filter: ability.Filter{Allegiance: ability.AllegianceAllied}}
-	c := s.IydDeploy(IydTrigger(false, nil, killAll))
+	c := s.DeploySource(DeployTriggerWith(false, nil, killAll))
 	iydWantDead(s, "kill reaches every allied asset except a Headquarters", u)
 	if AssetOf(s.G, c) != nil {
 		t.Errorf("the source is an allied asset and is killed too")
@@ -229,7 +229,7 @@ func TestFR_TRG_005_IfYouDoRunsYWhenXWasDone(t *testing.T) {
 	a := s.Put(0, ZoneMainTheater, Unit("Ally", 0, 5, ability.Keywords{}))
 	v := s.Put(1, ZoneMainTheater, Unit("Victim", 0, 5, ability.Keywords{}))
 	s.ScriptPlan(0, nil, []Answer{Yes})
-	s.IydDeploy(IydTrigger(true, IydOneOpp, IydPick(IydAlly, 0), IydIfDone(DmgTo(2, 0))))
+	s.DeploySource(DeployTriggerWith(true, OneOpposingUnit, KillPicked(OtherAlliedUnits, 0), IfYouDo(DmgTo(2, 0))))
 	iydWantDead(s, "X killed the ally", a)
 	s.WantDamage(v, 2)
 }
@@ -240,8 +240,8 @@ func TestFR_TRG_005_IfYouDoSkipsYWhenXPickedNothing(t *testing.T) {
 	a := s.Put(0, ZoneMainTheater, Unit("Ally", 0, 5, ability.Keywords{}))
 	v := s.Put(1, ZoneMainTheater, Unit("Victim", 0, 5, ability.Keywords{}))
 	s.ScriptPlan(0, nil, []Answer{Yes}, TimeoutPick)
-	s.IydDeploy(IydTrigger(true, IydOneOpp, IydPick(IydAlly, 1), IydIfDone(DmgTo(2, 0))))
-	s.IydWantAlive("X picked nothing on a timeout", a)
+	s.DeploySource(DeployTriggerWith(true, OneOpposingUnit, KillPicked(OtherAlliedUnits, 1), IfYouDo(DmgTo(2, 0))))
+	s.WantAlive("X picked nothing on a timeout", a)
 	s.WantDamage(v, 0)
 }
 
@@ -250,18 +250,18 @@ func TestFR_TRG_005_IfYouDoSkipsYWhenNothingMatchesX(t *testing.T) {
 	s := NewScene(t)
 	v := s.Put(1, ZoneMainTheater, Unit("Victim", 0, 5, ability.Keywords{}))
 	s.ScriptPlan(0, nil, []Answer{Yes})
-	s.IydDeploy(IydTrigger(true, IydOneOpp, IydPick(IydAlly, 0), IydIfDone(DmgTo(2, 0))))
+	s.DeploySource(DeployTriggerWith(true, OneOpposingUnit, KillPicked(OtherAlliedUnits, 0), IfYouDo(DmgTo(2, 0))))
 	s.WantDamage(v, 0)
 }
 
 func TestFR_TRG_004_DeathTriggersOfAnXKillArePlacedAfterTheTriggerFinishes(t *testing.T) {
 	// Covers: SVY-R14
 	s := NewScene(t)
-	hit := ability.Step{Op: ability.OpDealDamage, Amount: ability.Value{N: 3}, Subject: ability.SubjectAll, Filter: IydEnemy}
+	hit := ability.Step{Op: ability.OpDealDamage, Amount: ability.Value{N: 3}, Subject: ability.SubjectAll, Filter: OpposingUnit}
 	d := s.Put(0, ZoneMainTheater, Mortal("Doomed", 0, 1, KilledTrigger(hit)))
 	v := s.Put(1, ZoneMainTheater, Unit("Victim", 0, 10, ability.Keywords{}))
 	s.ScriptPlan(0, nil, []Answer{Yes})
-	s.IydDeploy(IydTrigger(true, IydOneOpp, IydPick(IydAlly, 0), IydIfDone(DmgTo(2, 0))))
+	s.DeploySource(DeployTriggerWith(true, OneOpposingUnit, KillPicked(OtherAlliedUnits, 0), IfYouDo(DmgTo(2, 0))))
 	iydWantDead(s, "X killed it", d)
 	ev := DamageTo(s.G.Log, v)
 	if len(ev) != 2 || ev[0].Amount != 2 || ev[1].Amount != 3 {
@@ -276,7 +276,7 @@ func TestFR_TRG_005_IfYouDoFollowsADiscardCount(t *testing.T) {
 		s, insts := DiscardScene(t, []string{"Card"})
 		v := s.Put(1, ZoneMainTheater, Unit("Victim", 0, 5, ability.Keywords{}))
 		s.ScriptPlan(0, nil, []Answer{Yes})
-		s.IydDeploy(IydTrigger(true, IydOneOpp, disc, IydIfDone(DmgTo(2, 0))))
+		s.DeploySource(DeployTriggerWith(true, OneOpposingUnit, disc, IfYouDo(DmgTo(2, 0))))
 		if !InDiscardPile(s.G.Players[0], insts[0]) {
 			t.Fatalf("X discarded the card")
 		}
@@ -286,7 +286,7 @@ func TestFR_TRG_005_IfYouDoFollowsADiscardCount(t *testing.T) {
 		s, _ := DiscardScene(t, nil)
 		v := s.Put(1, ZoneMainTheater, Unit("Victim", 0, 5, ability.Keywords{}))
 		s.ScriptPlan(0, nil, nil)
-		s.IydDeploy(IydTrigger(true, IydOneOpp, disc, IydIfDone(DmgTo(2, 0))))
+		s.DeploySource(DeployTriggerWith(true, OneOpposingUnit, disc, IfYouDo(DmgTo(2, 0))))
 		if n := len(s.Asked(0)); n != 0 {
 			t.Errorf("a discard 1 X from an empty hand could do nothing, so nothing is asked: %d (SVY-R63)", n)
 		}

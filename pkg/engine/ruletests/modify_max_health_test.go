@@ -28,9 +28,9 @@ func TestFR_LAY_002_ModifyStepLowersMaxHealth(t *testing.T) {
 	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 2, 5, ability.Keywords{}))
 	from := len(s.G.Log)
 	EnactOn(s, ability.AllegianceOpposing, mhStep(-3, ability.UntilEndOfTurn))
-	MhWant(t, s, foe, 2, 2, 0, "after -3 Maximum Health")
+	WantHealth(t, s, foe, 2, 2, 0, "after -3 Maximum Health")
 	s.WantPower(foe, 2, "a Maximum Health change leaves power alone")
-	if n := MhEventsNaming(s, from, EventPower, foe) + MhEventsNaming(s, from, EventDamage, foe); n != 0 {
+	if n := CountEventsTargeting(s, from, EventPower, foe) + CountEventsTargeting(s, from, EventDamage, foe); n != 0 {
 		t.Errorf("%d power or damage events name the unit, want none (a Maximum Health change is not power or damage)", n)
 	}
 }
@@ -40,7 +40,7 @@ func TestFR_LAY_002_ModifyStepRaisesMaxHealth(t *testing.T) {
 	ally := s.Put(0, ZoneMainTheater, Unit("Ally", 1, 3, ability.Keywords{}))
 	ally.Damage = 2
 	EnactOn(s, ability.AllegianceAllied, mhStep(2, ability.UntilEndOfTurn))
-	MhWant(t, s, ally, 5, 3, 2, "after +2 Maximum Health on a unit with 2 damage")
+	WantHealth(t, s, ally, 5, 3, 2, "after +2 Maximum Health on a unit with 2 damage")
 }
 
 func TestFR_LAY_002_ModifyStepToZeroMaxHealthDestroysAtTheSweep(t *testing.T) {
@@ -55,7 +55,7 @@ func TestFR_LAY_002_ModifyStepToZeroMaxHealthDestroysAtTheSweep(t *testing.T) {
 	if p := s.G.Players[1]; !slices.Contains(p.Discard, foe.Inst) {
 		t.Errorf("the destroyed unit's card is in its owner's discard pile (FR-LAY-002)")
 	}
-	if n := MhEventsNaming(s, from, EventDamage, foe); n != 0 {
+	if n := CountEventsTargeting(s, from, EventDamage, foe); n != 0 {
 		t.Errorf("%d damage events name the unit, want none: Maximum Health 0 is lethal with no damage (FR-LAY-002)", n)
 	}
 
@@ -65,7 +65,7 @@ func TestFR_LAY_002_ModifyStepToZeroMaxHealthDestroysAtTheSweep(t *testing.T) {
 	if !s2.Alive(tough) {
 		t.Fatalf("a Health 4 unit given -3 Maximum Health survives (Current Health 1, FR-LAY-002)")
 	}
-	MhWant(t, s2, tough, 1, 1, 0, "Health 4 unit after -3")
+	WantHealth(t, s2, tough, 1, 1, 0, "Health 4 unit after -3")
 }
 
 func TestFR_LAY_002_ModifyStepMaxHealthExpiresAndRestores(t *testing.T) {
@@ -77,33 +77,33 @@ func TestFR_LAY_002_ModifyStepMaxHealthExpiresAndRestores(t *testing.T) {
 	if !s.Alive(ally) {
 		t.Fatalf("Health 5 with 2 damage given -2 Maximum Health has Current Health 1 and lives (FR-LAY-002)")
 	}
-	MhWant(t, s, ally, 3, 1, 2, "after -2")
+	WantHealth(t, s, ally, 3, 1, 2, "after -2")
 	s.EndTurn()
 	if !s.Alive(ally) {
 		t.Fatalf("the unit survives the end of the turn when the modifier expires (FR-LAY-003)")
 	}
-	MhWant(t, s, ally, 5, 3, 2, "after the turn ended: the modifier expired and the damage stays")
+	WantHealth(t, s, ally, 5, 3, 2, "after the turn ended: the modifier expired and the damage stays")
 }
 
 func TestFR_LAY_003_ModifyStepMaxHealthUntilEndOfOpponentTurn(t *testing.T) {
 	s := NewScene(t)
 	ally := s.Put(0, ZoneMainTheater, Unit("Ally", 1, 3, ability.Keywords{}))
 	EnactOn(s, ability.AllegianceAllied, mhStep(2, ability.UntilEndOfOpponentTurn))
-	MhWant(t, s, ally, 5, 5, 0, "right after resolution")
+	WantHealth(t, s, ally, 5, 5, 0, "right after resolution")
 	s.EndTurn()
 	if s.G.Active != 1 {
 		t.Fatalf("precondition: player 1's turn, got active %d", s.G.Active)
 	}
-	MhWant(t, s, ally, 5, 5, 0, "through the opponent's turn start (FR-LAY-003)")
+	WantHealth(t, s, ally, 5, 5, 0, "through the opponent's turn start (FR-LAY-003)")
 	s.EndTurn()
-	MhWant(t, s, ally, 3, 3, 0, "after the opponent's turn ended (FR-LAY-003)")
+	WantHealth(t, s, ally, 3, 3, 0, "after the opponent's turn ended (FR-LAY-003)")
 
 	s2 := NewScene(t)
 	a2 := s2.Put(0, ZoneMainTheater, Unit("Ally", 1, 3, ability.Keywords{}))
 	EnactOn(s2, ability.AllegianceAllied, mhStep(2, ability.UntilEndOfTurn))
-	MhWant(t, s2, a2, 5, 5, 0, "zero Until, right after resolution")
+	WantHealth(t, s2, a2, 5, 5, 0, "zero Until, right after resolution")
 	s2.EndTurn()
-	MhWant(t, s2, a2, 3, 3, 0, "zero Until means until end of turn (FR-LAY-003)")
+	WantHealth(t, s2, a2, 3, 3, 0, "zero Until means until end of turn (FR-LAY-003)")
 }
 
 func TestEffectEvents_MaxHealthLogsTheChange(t *testing.T) {
@@ -170,7 +170,7 @@ func TestFR_LAY_001_ModifyStepStatPowerIsPower(t *testing.T) {
 	if got := len(EffectEvents(s.G, from, EventMaxHealth)); got != 0 {
 		t.Errorf("%d max-health events, want none for a power step", got)
 	}
-	MhWant(t, s, foe, 4, 4, 0, "power step leaves Maximum Health at printed")
+	WantHealth(t, s, foe, 4, 4, 0, "power step leaves Maximum Health at printed")
 }
 
 // mhMax3 is "with Maximum Health 3 or less".
@@ -192,7 +192,7 @@ func TestFR_TGT_001_MaxHealthAtMostReadsEffectiveMaxHealthOnTheBattlefield(t *te
 	hurt4.Damage = 3 // Maximum Health 4, Current Health 1
 	slot := ability.Target{Filter: mhMax3(ability.Filter{Kinds: ability.KindUnit, Other: true})}
 	s.Script(0, Answer{Picks: []int{0}})
-	s.IydDeploy(IydTrigger(false, []ability.Target{slot}, ArmorStep(1, 0)))
+	s.DeploySource(DeployTriggerWith(false, []ability.Target{slot}, ArmorStep(1, 0)))
 	d := TargetAsk(t, s)
 	want := Ids(lowered, hurt3)
 	if got := Refs(d); !slices.Equal(SortedCopy(got), SortedCopy(want)) {
@@ -204,9 +204,9 @@ func TestFR_TGT_001_MaxHealthAtMostOffersPileCardsByPrintedHealth(t *testing.T) 
 	// Covers: FR-LAY-001, FR-ZON-004
 	s := NewScene(t)
 	mine := s.InDiscard(0, Unit("H2", 1, 2, ability.Keywords{}), Unit("H3", 1, 3, ability.Keywords{}), Unit("H4", 1, 4, ability.Keywords{}))
-	pile := ability.Target{Filter: mhMax3(PpAllyUnitCards)}
+	pile := ability.Target{Filter: mhMax3(UnitInDiscard)}
 	s.Script(0, Answer{Picks: []int{0}})
-	s.IydDeploy(IydTrigger(false, []ability.Target{pile}, PtStep(ability.OpReturnToHand, 0)))
+	s.DeploySource(DeployTriggerWith(false, []ability.Target{pile}, TargetStep(ability.OpReturnToHand, 0)))
 	d := TargetAsk(t, s)
 	want := InstIDs(mine[0], mine[1])
 	if got := Refs(d); !slices.Equal(SortedCopy(got), SortedCopy(want)) {

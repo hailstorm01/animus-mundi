@@ -36,7 +36,7 @@ func moveTargetFree(s *Scene, w *Asset, z ability.Zone, extra ...ability.Step) {
 	s.ChoosesAssets(0, w.ID)
 	steps := append([]ability.Step{MoveStep(ability.SubjectTarget, 0, ability.Filter{}, z)}, extra...)
 	s.EnactFree(ability.Effect{
-		Targets: []ability.Target{{Filter: MzAlliedUnits}},
+		Targets: []ability.Target{{Filter: AlliedUnitFilter}},
 		Steps:   steps,
 	})
 }

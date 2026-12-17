@@ -185,7 +185,7 @@ func TestFR_DEK_001_SearchShufflesTheRest(t *testing.T) {
 }
 
 func TestFR_DEK_001_SearchCountsTheCardItFound(t *testing.T) {
-	follow := ActHQDamage(1)
+	follow := DamageOpposingHQ(1)
 	follow.IfDone = true
 	for _, tc := range []struct {
 		name   string

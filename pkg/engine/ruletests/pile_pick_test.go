@@ -12,7 +12,7 @@ import (
 // Tests for T-0077: an untargeted pick from your discard pile (SVY-R3, SVY-R14,
 // SVY-R16), the card steps that move the picked card, and the top-down timeout
 // for cards in a pile (FR-MOD-001 sec. 6, board directive #59 (1)). Cards are
-// synthetic. Scenes deploy a unit "Source" from player 0's hand (see IydDeploy);
+// synthetic. Scenes deploy a unit "Source" from player 0's hand (see DeploySource);
 // its deploy trigger runs the steps under test. Player 1 is the opponent.
 
 func TestFR_TGT_001_PilePickOffersMatchingCardsInYourDiscardPile(t *testing.T) {
@@ -21,8 +21,8 @@ func TestFR_TGT_001_PilePickOffersMatchingCardsInYourDiscardPile(t *testing.T) {
 	mine := s.InDiscard(0, Unit("A", 1, 1, ability.Keywords{}), Structure("Wall", 0, 3, ability.Keywords{}), Unit("B", 1, 1, ability.Keywords{}))
 	s.InDiscard(1, Unit("Theirs", 1, 1, ability.Keywords{}))
 	s.Put(0, ZoneMainTheater, Unit("On Field", 1, 1, ability.Keywords{}))
-	s.PpScript(Answer{Picks: []int{0}})
-	s.IydDeploy(IydTrigger(false, nil, PpPick(ability.OpReturnToHand, PpAllyUnitCards, 0)))
+	s.ScriptPicks(Answer{Picks: []int{0}})
+	s.DeploySource(DeployTriggerWith(false, nil, PickStep(ability.OpReturnToHand, UnitInDiscard, 0)))
 	asks := AskedKind(s, 0, DecidePick)
 	if len(asks) != 1 {
 		t.Fatalf("one pick question, got %d", len(asks))
@@ -42,9 +42,9 @@ func TestFR_TGT_001_PilePickIsMadeOnResolutionFromWhatMatchesThen(t *testing.T) 
 	old := s.InDiscard(0, Unit("Old", 1, 1, ability.Keywords{}))
 	ally := s.Put(0, ZoneMainTheater, Unit("Doomed", 1, 5, ability.Keywords{}))
 	kill := ability.Step{Op: ability.OpKill, Subject: ability.SubjectTarget}
-	targets := []ability.Target{{Filter: IydAlly}}
-	s.PpScript(Answer{Picks: []int{0}})
-	s.IydDeploy(IydTrigger(false, targets, kill, PpPick(ability.OpReturnToHand, PpAllyUnitCards, 0)))
+	targets := []ability.Target{{Filter: OtherAlliedUnits}}
+	s.ScriptPicks(Answer{Picks: []int{0}})
+	s.DeploySource(DeployTriggerWith(false, targets, kill, PickStep(ability.OpReturnToHand, UnitInDiscard, 0)))
 	if s.Alive(ally) {
 		t.Fatalf("the kill step destroyed the chosen ally")
 	}
@@ -62,8 +62,8 @@ func TestFR_TGT_001_PilePickPutsTheCardOnTheBottomOfItsOwnersDeck(t *testing.T) 
 	// Covers: SVY-R14
 	s := NewScene(t)
 	cards := s.InDiscard(0, Unit("A", 1, 1, ability.Keywords{}), Unit("B", 1, 1, ability.Keywords{}))
-	s.PpScript(Answer{Picks: []int{1}})
-	s.IydDeploy(IydTrigger(false, nil, PpPick(ability.OpPutOnDeck, PpAllyUnitCards, 0)))
+	s.ScriptPicks(Answer{Picks: []int{1}})
+	s.DeploySource(DeployTriggerWith(false, nil, PickStep(ability.OpPutOnDeck, UnitInDiscard, 0)))
 	p := s.G.Players[0]
 	if InDiscardPile(p, cards[1]) {
 		t.Errorf("the picked card leaves the discard pile")
@@ -79,8 +79,8 @@ func TestFR_TGT_001_PilePickPutsTheCardOnTheBottomOfItsOwnersDeck(t *testing.T) 
 func TestFR_TGT_001_PilePickCanReturnTheCardToHand(t *testing.T) {
 	s := NewScene(t)
 	cards := s.InDiscard(0, Unit("A", 1, 1, ability.Keywords{}), Unit("B", 1, 1, ability.Keywords{}))
-	s.PpScript(Answer{Picks: []int{0}})
-	s.IydDeploy(IydTrigger(false, nil, PpPick(ability.OpReturnToHand, PpAllyUnitCards, 0)))
+	s.ScriptPicks(Answer{Picks: []int{0}})
+	s.DeploySource(DeployTriggerWith(false, nil, PickStep(ability.OpReturnToHand, UnitInDiscard, 0)))
 	p := s.G.Players[0]
 	if !InHand(p, cards[0]) {
 		t.Errorf("the picked card goes to its owner's hand")
@@ -99,7 +99,7 @@ func TestFR_TGT_001_PilePickWithNoMatchDoesNothing(t *testing.T) {
 	s.InDiscard(0, Structure("Wall", 0, 3, ability.Keywords{}))
 	s.InDiscard(1, Unit("Theirs", 1, 1, ability.Keywords{}))
 	s.Script(0)
-	s.IydDeploy(IydTrigger(false, nil, PpPick(ability.OpReturnToHand, PpAllyUnitCards, 0), ScratchN(1)))
+	s.DeploySource(DeployTriggerWith(false, nil, PickStep(ability.OpReturnToHand, UnitInDiscard, 0), ScratchN(1)))
 	if n := len(s.Asked(0)); n != 0 {
 		t.Errorf("nothing is asked when nothing matches: %d decisions", n)
 	}
@@ -115,7 +115,7 @@ func TestFR_MOD_001_SinglePilePickWithOneMatchIsNotAsked(t *testing.T) {
 	s := NewScene(t)
 	cards := s.InDiscard(0, Unit("Only", 1, 1, ability.Keywords{}), Structure("Wall", 0, 3, ability.Keywords{}))
 	s.Script(0)
-	s.IydDeploy(IydTrigger(false, nil, PpPick(ability.OpReturnToHand, PpAllyUnitCards, 0)))
+	s.DeploySource(DeployTriggerWith(false, nil, PickStep(ability.OpReturnToHand, UnitInDiscard, 0)))
 	if n := len(s.Asked(0)); n != 0 {
 		t.Errorf("a single pick with one match is made without a question (FR-MOD-001 sec. 1): %d decisions", n)
 	}
@@ -139,7 +139,7 @@ func TestFR_MOD_001_PilePickTimeoutPicksTheTopCard(t *testing.T) {
 		t.Fatalf("setup: the discard pile should be A, C, B from the bottom")
 	}
 	s.Script(0, Answer{Timeout: true})
-	s.IydDeploy(IydTrigger(false, nil, PpPick(ability.OpReturnToHand, PpAllyUnitCards, 0)))
+	s.DeploySource(DeployTriggerWith(false, nil, PickStep(ability.OpReturnToHand, UnitInDiscard, 0)))
 	if n := len(s.Asked(0)); n != 1 {
 		t.Fatalf("three matches are asked once: %d", n)
 	}
@@ -155,8 +155,8 @@ func TestFR_TRG_005_IfYouDoRunsYAfterAPilePick(t *testing.T) {
 	// Covers: SVY-R14
 	s := NewScene(t)
 	cards := s.InDiscard(0, Unit("A", 1, 1, ability.Keywords{}), Unit("B", 1, 1, ability.Keywords{}))
-	s.PpScript(Answer{Picks: []int{0}})
-	s.IydDeploy(IydTrigger(true, PpOppHQ, PpPick(ability.OpPutOnDeck, PpAllyUnitCards, 0), IydIfDone(DmgTo(3, 0))))
+	s.ScriptPicks(Answer{Picks: []int{0}})
+	s.DeploySource(DeployTriggerWith(true, OneOpposingHQ, PickStep(ability.OpPutOnDeck, UnitInDiscard, 0), IfYouDo(DmgTo(3, 0))))
 	p := s.G.Players[0]
 	if n := len(p.Deck); n == 0 || p.Deck[n-1] != cards[0] {
 		t.Errorf("X put the picked card on the bottom of the deck")
@@ -168,8 +168,8 @@ func TestFR_TRG_005_IfYouDoSkipsYWhenThePilePickPicksNothing(t *testing.T) {
 	// Covers: SVY-R14, SVY-R16
 	s := NewScene(t)
 	cards := s.InDiscard(0, Unit("A", 1, 1, ability.Keywords{}))
-	s.PpScript(Answer{Timeout: true})
-	s.IydDeploy(IydTrigger(true, PpOppHQ, PpPick(ability.OpPutOnDeck, PpAllyUnitCards, 1), IydIfDone(DmgTo(3, 0))))
+	s.ScriptPicks(Answer{Timeout: true})
+	s.DeploySource(DeployTriggerWith(true, OneOpposingHQ, PickStep(ability.OpPutOnDeck, UnitInDiscard, 1), IfYouDo(DmgTo(3, 0))))
 	if n := len(AskedKind(s, 0, DecidePick)); n != 1 {
 		t.Fatalf("an 'up to' pick is asked even with one option: %d", n)
 	}

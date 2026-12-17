@@ -29,7 +29,7 @@ func TestFR_TGT_001_OptionsAreExactlyTheEntitiesMeetingEveryCriterion(t *testing
 		structK  = ability.KindStructure
 		hqK      = ability.KindHeadquarters
 	)
-	type want func(b Tboard, src *Asset, s *Scene) []*Asset
+	type want func(b TargetBoard, src *Asset, s *Scene) []*Asset
 	cases := []struct {
 		name       string
 		a          ability.Allegiance
@@ -37,33 +37,33 @@ func TestFR_TGT_001_OptionsAreExactlyTheEntitiesMeetingEveryCriterion(t *testing
 		nonScratch bool
 		want       want
 	}{
-		{"allied unit", allied, unitK, false, func(b Tboard, src *Asset, s *Scene) []*Asset { return []*Asset{b.U0, b.C0, src} }},
-		{"opposing unit", opposing, unitK, false, func(b Tboard, src *Asset, s *Scene) []*Asset { return []*Asset{b.U1, b.C1} }},
-		{"allied non-Scratch unit", allied, unitK, true, func(b Tboard, src *Asset, s *Scene) []*Asset { return []*Asset{b.U0, src} }},
-		{"opposing non-Scratch unit", opposing, unitK, true, func(b Tboard, src *Asset, s *Scene) []*Asset { return []*Asset{b.U1} }},
-		{"allied structure", allied, structK, false, func(b Tboard, src *Asset, s *Scene) []*Asset { return []*Asset{b.S0} }},
-		{"opposing structure", opposing, structK, false, func(b Tboard, src *Asset, s *Scene) []*Asset { return []*Asset{b.S1} }},
-		{"allied Headquarters", allied, hqK, false, func(b Tboard, src *Asset, s *Scene) []*Asset { return []*Asset{s.G.Players[0].HQ} }},
-		{"opposing Headquarters", opposing, hqK, false, func(b Tboard, src *Asset, s *Scene) []*Asset { return []*Asset{s.G.Players[1].HQ} }},
-		{"opposing structure or Headquarters", opposing, structK | hqK, false, func(b Tboard, src *Asset, s *Scene) []*Asset {
+		{"allied unit", allied, unitK, false, func(b TargetBoard, src *Asset, s *Scene) []*Asset { return []*Asset{b.U0, b.C0, src} }},
+		{"opposing unit", opposing, unitK, false, func(b TargetBoard, src *Asset, s *Scene) []*Asset { return []*Asset{b.U1, b.C1} }},
+		{"allied non-Scratch unit", allied, unitK, true, func(b TargetBoard, src *Asset, s *Scene) []*Asset { return []*Asset{b.U0, src} }},
+		{"opposing non-Scratch unit", opposing, unitK, true, func(b TargetBoard, src *Asset, s *Scene) []*Asset { return []*Asset{b.U1} }},
+		{"allied structure", allied, structK, false, func(b TargetBoard, src *Asset, s *Scene) []*Asset { return []*Asset{b.S0} }},
+		{"opposing structure", opposing, structK, false, func(b TargetBoard, src *Asset, s *Scene) []*Asset { return []*Asset{b.S1} }},
+		{"allied Headquarters", allied, hqK, false, func(b TargetBoard, src *Asset, s *Scene) []*Asset { return []*Asset{s.G.Players[0].HQ} }},
+		{"opposing Headquarters", opposing, hqK, false, func(b TargetBoard, src *Asset, s *Scene) []*Asset { return []*Asset{s.G.Players[1].HQ} }},
+		{"opposing structure or Headquarters", opposing, structK | hqK, false, func(b TargetBoard, src *Asset, s *Scene) []*Asset {
 			return []*Asset{b.S1, s.G.Players[1].HQ}
 		}},
-		{"allied structure or Headquarters", allied, structK | hqK, false, func(b Tboard, src *Asset, s *Scene) []*Asset {
+		{"allied structure or Headquarters", allied, structK | hqK, false, func(b TargetBoard, src *Asset, s *Scene) []*Asset {
 			return []*Asset{b.S0, s.G.Players[0].HQ}
 		}},
-		{"opposing asset (no kind set)", opposing, 0, false, func(b Tboard, src *Asset, s *Scene) []*Asset {
+		{"opposing asset (no kind set)", opposing, 0, false, func(b TargetBoard, src *Asset, s *Scene) []*Asset {
 			return []*Asset{b.U1, b.C1, b.S1, s.G.Players[1].HQ}
 		}},
-		{"opposing non-Scratch asset", opposing, 0, true, func(b Tboard, src *Asset, s *Scene) []*Asset {
+		{"opposing non-Scratch asset", opposing, 0, true, func(b TargetBoard, src *Asset, s *Scene) []*Asset {
 			return []*Asset{b.U1, b.S1, s.G.Players[1].HQ}
 		}},
-		{"any unit", anyone, unitK, false, func(b Tboard, src *Asset, s *Scene) []*Asset {
+		{"any unit", anyone, unitK, false, func(b TargetBoard, src *Asset, s *Scene) []*Asset {
 			return []*Asset{b.U0, b.C0, b.U1, b.C1, src}
 		}},
-		{"any non-Scratch unit", anyone, unitK, true, func(b Tboard, src *Asset, s *Scene) []*Asset {
+		{"any non-Scratch unit", anyone, unitK, true, func(b TargetBoard, src *Asset, s *Scene) []*Asset {
 			return []*Asset{b.U0, b.U1, src}
 		}},
-		{"any structure or Headquarters", anyone, structK | hqK, false, func(b Tboard, src *Asset, s *Scene) []*Asset {
+		{"any structure or Headquarters", anyone, structK | hqK, false, func(b TargetBoard, src *Asset, s *Scene) []*Asset {
 			return []*Asset{b.S0, b.S1, s.G.Players[0].HQ, s.G.Players[1].HQ}
 		}},
 	}

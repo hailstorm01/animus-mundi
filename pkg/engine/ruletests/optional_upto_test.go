@@ -200,12 +200,12 @@ func TestFR_TGT_002_UpToTwoAcceptsZeroOneOrTwoDistinctTargets(t *testing.T) {
 	// Covers: SVY-R11
 	for _, tc := range []struct {
 		name string
-		pick func(a *Arena) Tpick
+		pick func(a *Arena) AssetPick
 		hit  func(a *Arena) []*Asset
 	}{
-		{"none", func(a *Arena) Tpick { return Pick() }, func(a *Arena) []*Asset { return nil }},
-		{"one", func(a *Arena) Tpick { return Pick(a.E2) }, func(a *Arena) []*Asset { return []*Asset{a.E2} }},
-		{"two", func(a *Arena) Tpick { return Pick(a.E2, a.Dummy) }, func(a *Arena) []*Asset { return []*Asset{a.E2, a.Dummy} }},
+		{"none", func(a *Arena) AssetPick { return Pick() }, func(a *Arena) []*Asset { return nil }},
+		{"one", func(a *Arena) AssetPick { return Pick(a.E2) }, func(a *Arena) []*Asset { return []*Asset{a.E2} }},
+		{"two", func(a *Arena) AssetPick { return Pick(a.E2, a.Dummy) }, func(a *Arena) []*Asset { return []*Asset{a.E2, a.Dummy} }},
 	} {
 		a := upToArena(t)
 		a.S.ScriptPlan(0, nil, nil, tc.pick(a))

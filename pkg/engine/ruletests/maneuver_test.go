@@ -345,8 +345,8 @@ func TestFR_MNV_001_PileTargetNeededToEnact(t *testing.T) {
 	// Covers: SVY-R29, FR-TGT-001
 	s := NewScene(t)
 	inst := s.Give(0, Maneuver("Reclaim", 0, 0, ability.Effect{
-		Targets: []ability.Target{PtSlot(0)},
-		Steps:   []ability.Step{PtStep(ability.OpReturnToHand, 0)},
+		Targets: []ability.Target{UnitInDiscardTarget(0)},
+		Steps:   []ability.Step{TargetStep(ability.OpReturnToHand, 0)},
 	}))
 	if OffersEnact(s.G, inst) {
 		t.Errorf("with an empty discard pile, \"a unit card in your discard pile\" has no legal entity (SVY-R29)")
