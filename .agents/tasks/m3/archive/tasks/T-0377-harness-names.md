@@ -4,7 +4,7 @@ title: "Harness names say what they do, with a doc comment each (#221, harness, 
 kind: harness
 tier: sonnet
 wave: D.2
-status: review
+status: done
 branch: m3/autoloop-wave-d.2/T-0377-harness-names
 depends_on: [T-0376]
 claims: [enginetest:names, enginetest:doc-comments]
@@ -73,13 +73,13 @@ Rewrap a comment only where a rename pushed it well past its neighbors' width. C
 More than four non-test files, because it is a rename (Runbook D2.4).
 
 ## Done When
-- [ ] This finds nothing: `git grep -nwE "(Rr|Pt|Fs|Mh|Act|Dc|Dd|Df|Kc|Pd|Lp|Lt|Pp|Sct|Md|Mz|Rl|Tz|Ed|Ifd|Iyd|Pk|Pa|Cr|Vr|Hq)[A-Z][A-Za-z]*|Tpick|Tboard|tzField|ltDeck|ddPermission|alliedUnitsOnly|OpposingUnits|AlliedUnits" -- pkg/engine/enginetest`, except for `HqScene` and the engine's own `Act…` action kinds (`engine.ActDeploy` and so on)
-- [ ] No deleted or renamed name of cases 1 and 2 is left in `pkg`
-- [ ] No exported declaration in `pkg/engine/enginetest` is without a doc comment (check with a throwaway `go/ast` program outside the repository, names in `var` and `const` blocks and methods included)
-- [ ] `go test -list ".*" ./pkg/engine/...` lists the same 1956 test names
-- [ ] `go run ./cmd/cardtown lint fences` passes
-- [ ] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
-- [ ] `go tool task sim-compare -- autoloop/m3-wave-d.2` passes (starter and stress sims byte-identical to the run branch)
+- [x] This finds nothing: `git grep -nwE "(Rr|Pt|Fs|Mh|Act|Dc|Dd|Df|Kc|Pd|Lp|Lt|Pp|Sct|Md|Mz|Rl|Tz|Ed|Ifd|Iyd|Pk|Pa|Cr|Vr|Hq)[A-Z][A-Za-z]*|Tpick|Tboard|tzField|ltDeck|ddPermission|alliedUnitsOnly|OpposingUnits|AlliedUnits" -- pkg/engine/enginetest`, except for `HqScene` and the engine's own `Act…` action kinds (`engine.ActDeploy` and so on)
+- [x] No deleted or renamed name of cases 1 and 2 is left in `pkg`
+- [x] No exported declaration in `pkg/engine/enginetest` is without a doc comment (check with a throwaway `go/ast` program outside the repository, names in `var` and `const` blocks and methods included)
+- [x] `go test -list ".*" ./pkg/engine/...` lists the same 1956 test names
+- [x] `go run ./cmd/cardtown lint fences` passes
+- [x] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
+- [x] `go tool task sim-compare -- autoloop/m3-wave-d.2` passes (starter and stress sims byte-identical to the run branch)
 
 `go tool task check` and `sim-compare` take several minutes each: use a timeout above the two-minute default, and wait for each in the foreground.
 
@@ -91,3 +91,4 @@ More than four non-test files, because it is a rename (Runbook D2.4).
 - 2026-12-16 lead-architect (D5, round 1): **Changes.** The rest is right: comments aside, every other file equals the lead's dry run, the doc comments agree with their bodies, 320 exported declarations and none without a comment, and `go tool task check` passes. One note:
   1. `pkg/engine/ruletests/source_power_test.go`: the script also renamed the parameter `hqDamage [2]int` of `newAllBoard`, which is the starting damage of the two Headquarters and not the closure of case 2, to `DamageOpposingHQ`, where it shadows the helper under a wrong name. Case 2 names three files, and this isn't one of them. Put the file back exactly as it is on `autoloop/m3-wave-d.2` (`git diff autoloop/m3-wave-d.2 -- pkg/engine/ruletests/source_power_test.go` is then empty), in one `feat(engine): … (T-0377)` commit. Then run `go test ./pkg/engine/...` and `gofmt -l pkg`; the long gates are the lead's to re-run.
 - 2026-12-16 kernel-engineer (sonnet, round 1): Note 1 answered. `pkg/engine/ruletests/source_power_test.go` restored exactly to its `autoloop/m3-wave-d.2` version (`git checkout autoloop/m3-wave-d.2 -- <file>`; the `newAllBoard` parameter `hqDamage` is back, 3 lines changed). `git diff autoloop/m3-wave-d.2 -- pkg/engine/ruletests/source_power_test.go` is empty. Nothing else in `pkg` changed. Ran `go test ./pkg/engine/...` (all ok) and `gofmt -l pkg` (no output). The long gates are the lead's to re-run.
+- 2026-12-16 lead-architect (D5, round 2): Approved, merged into `autoloop/m3-wave-d.2` as b8959613. Note 1 is fixed (65174b09): `source_power_test.go` is the run branch's again. Scope: the nine `enginetest` files, 91 test files and this file, no test commit, as the task said. Verified against the diff, not the Log: with comments left out, all 326 Go files in `pkg` equal the lead's dry run, so no body changed beyond cases 1 and 2. Both greps find nothing but `HqScene` and the engine's action kinds; 320 exported declarations, none without a doc comment, and the lead read each new one. Gates re-run in a review worktree: the same 1956 test names; `go tool task check` exit 0 (`lint fences` included); `lint rules` 59 of 62, unchanged; `go tool task sim` exit 0 (P0 61.0%, P1 38.0%, draws 1.0%, no monitor violation); `go tool task sim-compare -- autoloop/m3-wave-d.2` `[PASS]`. The engineer's two pairs get no directive: #220's row says test setup isn't duplication under D2.0, `Mortal` is `Striker` without the keywords argument, and `AnyUnitSlot` is a one-slot list for an effect's targets. #221 applied.
