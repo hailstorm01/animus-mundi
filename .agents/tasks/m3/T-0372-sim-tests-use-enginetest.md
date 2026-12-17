@@ -4,7 +4,7 @@ title: "pkg/sim's tests use enginetest, and their copy of the engine harness goe
 kind: harness
 tier: flash
 wave: D.2
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-d.2/T-0372-sim-tests-use-enginetest
 depends_on: [T-0369]
 claims: [file:pkg/sim/helpers_test.go]
