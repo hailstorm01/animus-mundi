@@ -47,7 +47,7 @@ func TestCard_TempestCityRay_EntersMainTheaterAsZeroEight(t *testing.T) {
 	// Covers: FR-TRN-003
 	s := NewScene(t)
 	c := s.Card("Tempest City Ray")
-	s.DeployPaid(0, c, ZoneMainTheater, 5, 0)
+	DeployPaid(s, 0, c, ZoneMainTheater, 5, 0)
 	a := AssetOf(s.G, c)
 	if a == nil || a.Zone != ZoneMainTheater {
 		t.Fatalf("the Ray is on the battlefield in the Main Theater after deploying (FR-TRN-003)")
@@ -302,7 +302,7 @@ func TestCard_TempestCityRay_MayActivateTheTurnItDeploys(t *testing.T) {
 	s := NewScene(t)
 	s.Put(1, ZoneMainTheater, Unit("Foe", 1, 5, ability.Keywords{}))
 	c := s.Card("Tempest City Ray")
-	s.DeployPaid(0, c, ZoneMainTheater, 5, 2)
+	DeployPaid(s, 0, c, ZoneMainTheater, 5, 2)
 	ray := AssetOf(s.G, c)
 	if ray == nil {
 		t.Fatalf("the Ray is deployed")
@@ -315,7 +315,7 @@ func TestCard_TempestCityRay_MayActivateTheTurnItDeploys(t *testing.T) {
 func TestCard_TempestCityRay_TargetGoneMovesNothing(t *testing.T) {
 	// Covers: FR-TGT-003
 	s := NewScene(t)
-	r := s.Put(0, ZoneMainTheater, s.CardWithTrigger("Tempest City Ray", ExhaustTrigger(ability.Step{Op: ability.OpReturnToHand, Subject: ability.SubjectAll, Filter: trayOpposingUnits})))
+	r := s.Put(0, ZoneMainTheater, CardWithTrigger(s, "Tempest City Ray", ExhaustTrigger(ability.Step{Op: ability.OpReturnToHand, Subject: ability.SubjectAll, Filter: trayOpposingUnits})))
 	s.SetPool(0, 0, 2)
 	foe := s.Put(1, ZoneMainTheater, Unit("Fleeting", 1, 5, ability.Keywords{}))
 	s.Script(0, Answer{Picks: []int{0}})
@@ -335,7 +335,7 @@ func TestCard_TempestCityRay_TargetGoneMovesNothing(t *testing.T) {
 func TestCard_TempestCityRay_TargetNowAlliedMovesNothing(t *testing.T) {
 	// Covers: FR-TGT-003, FR-ZON-002
 	s := NewScene(t)
-	r := s.Put(0, ZoneMainTheater, s.CardWithTrigger("Tempest City Ray", ExhaustTrigger(ability.Step{Op: ability.OpGainControl, Subject: ability.SubjectAll, Filter: trayOpposingUnits})))
+	r := s.Put(0, ZoneMainTheater, CardWithTrigger(s, "Tempest City Ray", ExhaustTrigger(ability.Step{Op: ability.OpGainControl, Subject: ability.SubjectAll, Filter: trayOpposingUnits})))
 	s.SetPool(0, 0, 2)
 	foe := s.Put(1, ZoneMainTheater, Unit("Turncoat", 1, 5, ability.Keywords{}))
 	s.Script(0, Answer{Picks: []int{0}})
@@ -355,7 +355,7 @@ func TestCard_TempestCityRay_TargetNowAlliedMovesNothing(t *testing.T) {
 func TestCard_TempestCityRay_SourceGoneStillMoves(t *testing.T) {
 	// Covers: FR-TGT-003, FR-ZON-004
 	s := NewScene(t)
-	r := s.Put(0, ZoneMainTheater, s.CardWithTrigger("Tempest City Ray", ExhaustTrigger(ability.Step{Op: ability.OpKill, Subject: ability.SubjectSelf})))
+	r := s.Put(0, ZoneMainTheater, CardWithTrigger(s, "Tempest City Ray", ExhaustTrigger(ability.Step{Op: ability.OpKill, Subject: ability.SubjectSelf})))
 	s.SetPool(0, 0, 2)
 	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 1, 5, ability.Keywords{}))
 	s.Script(0, Answer{Picks: []int{0}})

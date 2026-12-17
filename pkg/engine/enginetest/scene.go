@@ -106,25 +106,6 @@ func (s *Scene) Give(p engine.PlayerID, c *engine.Card) *engine.Instance {
 	return inst
 }
 
-// GivePaid gives p the card c, sets p's pool to req Requisition and tac
-// Tactics, and returns its hand instance. It doesn't enact or deploy, so a test
-// can script its choices first.
-func (s *Scene) GivePaid(p engine.PlayerID, c *engine.Card, req, tac int) *engine.Instance {
-	s.T.Helper()
-	inst := s.Give(p, c)
-	s.SetPool(p, req, tac)
-	return inst
-}
-
-// DeployPaid gives p the card c, sets p's pool to req Requisition and tac
-// Tactics, deploys it from hand to zone z, and returns its hand instance.
-func (s *Scene) DeployPaid(p engine.PlayerID, c *engine.Card, z engine.Zone, req, tac int) *engine.Instance {
-	s.T.Helper()
-	inst := s.GivePaid(p, c, req, tac)
-	s.Do(engine.Action{Kind: engine.ActDeploy, Player: p, Card: inst.ID, Zone: z})
-	return inst
-}
-
 // HandOf empties p's hand and gives p n known vanilla cards.
 func (s *Scene) HandOf(p engine.PlayerID, n int) []*engine.Instance {
 	s.G.Players[p].Hand = nil
@@ -221,22 +202,6 @@ func (s *Scene) Card(name string) *engine.Card {
 	return c
 }
 
-// CardWithTrigger returns a copy of the real named card whose definition's
-// triggers also hold trig. The shared definition is not changed. With an
-// ExhaustTrigger, paying the card's exhaust cost fires trig, so it is placed on
-// top of the ability and resolves first (FR-TRN-003a, SVY-R17).
-func (s *Scene) CardWithTrigger(name string, trig ability.Trigger) *engine.Card {
-	s.T.Helper()
-	c := s.Card(name)
-	if c.Ability == nil {
-		s.T.Fatalf("%s has no executable definition", name)
-	}
-	d := *c.Ability
-	d.Triggers = append(append([]ability.Trigger(nil), d.Triggers...), trig)
-	c.Ability = &d
-	return c
-}
-
 // Script installs a chooser for seat p that returns answers in order and
 // records every Decision it is asked. Asked past the end of the script, it
 // reports an error naming the prompt and returns a timeout.
@@ -259,3 +224,120 @@ func (s *Scene) Script(p engine.PlayerID, answers ...engine.Answer) {
 
 // Asked returns the decisions seat p's scripted chooser was asked, in order.
 func (s *Scene) Asked(p engine.PlayerID) []engine.Decision { return s.Asks[p] }
+
+// CaptainBoard is player 1's Captain in the Main Theater facing player 0 (the
+// active player), with units, structures and Reserves assets of both sides.
+type CaptainBoard struct {
+	Cap                                      *engine.Asset
+	U0, S0, U1, S1, Ward0, Rs0, Rs1, Scratch *engine.Asset
+}
+
+// NewCaptainBoard puts the Captain named captain and the other CaptainBoard
+// assets on the board of s.
+func NewCaptainBoard(s *Scene, captain string) CaptainBoard {
+	return CaptainBoard{
+		Cap:     s.Put(1, engine.ZoneMainTheater, s.Card(captain)),
+		U0:      s.Put(0, engine.ZoneMainTheater, Unit("Enemy Unit", 1, 5, ability.Keywords{})),
+		S0:      s.Put(0, engine.ZoneMainTheater, Structure("Enemy Structure", 0, 5, ability.Keywords{})),
+		U1:      s.Put(1, engine.ZoneMainTheater, Unit("Ally Unit", 1, 5, ability.Keywords{})),
+		S1:      s.Put(1, engine.ZoneMainTheater, Structure("Ally Structure", 0, 5, ability.Keywords{})),
+		Ward0:   s.Put(0, engine.ZoneMainTheater, Unit("Warded Enemy", 1, 5, ability.Keywords{Ward: true})),
+		Rs0:     s.Put(0, engine.ZoneReserves, Unit("Enemy Reserves Unit", 1, 5, ability.Keywords{})),
+		Rs1:     s.Put(1, engine.ZoneReserves, Unit("Ally Reserves Unit", 1, 5, ability.Keywords{})),
+		Scratch: s.PutScratch(0),
+	}
+}
+
+// RrScene gives player 0 the real card named rush with exactly R0 T3.
+func RrScene(t *testing.T, rush string) (*Scene, *engine.Instance) {
+	t.Helper()
+	s := NewScene(t)
+	inst := s.Give(0, s.Card(rush))
+	s.SetPool(0, 0, 3)
+	return s, inst
+}
+
+// RrGuerrillas sets up the real card named guerrillas in player 0's pile and an
+// opposing unit in the Main Theater, answers the one DecideZone with ans, and
+// enacts the card named rush. It returns the scene, the guerrillas card and the
+// opposing unit.
+func RrGuerrillas(t *testing.T, rush, guerrillas string, ans engine.Answer) (*Scene, *engine.Card, *engine.Asset) {
+	t.Helper()
+	s, r := RrScene(t, rush)
+	g := s.Card(guerrillas)
+	s.InDiscard(0, g)
+	foe := s.Put(1, engine.ZoneMainTheater, Unit("Foe", 1, 9, ability.Keywords{}))
+	s.Script(0, ans)
+	s.Do(EnactAction(r))
+	if n := len(s.Asked(0)); n != 1 || len(RrZoneAsks(s)) != 1 {
+		t.Fatalf("the one decision player 0 is asked is a DecideZone: %v (FR-TRN-003a 1)", KindsOf(s.Asked(0)))
+	}
+	return s, g, foe
+}
+
+// DeployPath gives player 0 the real card with req Requisition and declares its
+// deploy into Reserves. It returns the card; find the asset with AssetOf.
+func DeployPath(s *Scene, name string, req int) *engine.Card {
+	s.T.Helper()
+	c := s.Card(name)
+	inst := s.Give(0, c)
+	s.G.Players[0].Req = req
+	s.Do(engine.Action{Kind: engine.ActDeploy, Player: 0, Card: inst.ID, Zone: engine.ZoneReserves})
+	return c
+}
+
+// HqScene starts a match like NewScene, but with the named real
+// Headquarters cards in seats 0 and 1. It sets state and asserts nothing.
+func HqScene(t *testing.T, hq0, hq1 string) *Scene {
+	t.Helper()
+	var hqs [2]*engine.Card
+	for i, name := range []string{hq0, hq1} {
+		c, err := RealCard(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		hqs[i] = c
+	}
+	g, err := engine.NewGame(engine.Config{
+		Seed:      1,
+		Decks:     [2]engine.DeckList{{HQ: hqs[0], Main: Filler(20)}, {HQ: hqs[1], Main: Filler(20)}},
+		PlayFirst: func(decider engine.PlayerID) bool { return decider == 0 },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &Scene{T: t, G: g, Fx: g.Fixture(access.Key{})}
+}
+
+// WantSettled fails unless the stack is empty and the invariants hold.
+func (s *Scene) WantSettled(why string) {
+	s.T.Helper()
+	if n := len(s.G.Stack); n != 0 {
+		s.T.Errorf("stack has %d items, want 0: %s", n, why)
+	}
+	if err := s.G.CheckInvariants(); err != nil {
+		s.T.Errorf("invariants after %s: %v", why, err)
+	}
+}
+
+// DeployApostle gives player 0 the real card named apostle with enough
+// Requisition and declares its deploy into Reserves. It returns the card's
+// instance.
+func DeployApostle(s *Scene, apostle string) *engine.Instance {
+	s.T.Helper()
+	inst := s.Give(0, s.Card(apostle))
+	s.G.Players[0].Req = 4
+	s.Do(engine.Action{Kind: engine.ActDeploy, Player: 0, Card: inst.ID, Zone: engine.ZoneReserves})
+	return inst
+}
+
+// CliffScene is a scene with the card named cliff on player 0's Main Theater,
+// an n-card named deck for player 0 and R3 T2 in the pool.
+func CliffScene(t *testing.T, cliff string, n int) (*Scene, *engine.Asset, []*engine.Instance) {
+	t.Helper()
+	s := NewScene(t)
+	a := s.Put(0, engine.ZoneMainTheater, s.Card(cliff))
+	insts := s.NamedDeck(0, n)
+	s.SetPool(0, 3, 2)
+	return s, a, insts
+}

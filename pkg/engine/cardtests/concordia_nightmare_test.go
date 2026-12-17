@@ -39,7 +39,7 @@ func TestCard_EchoingNightmare_EntersReservesAsSixTwo(t *testing.T) {
 	s.Put(0, ZoneMainTheater, Unit("Ally", 1, 5, ability.Keywords{}))
 	s.Script(0)
 	c := s.Card("Echoing Nightmare")
-	s.DeployPaid(0, c, ZoneReserves, 5, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 5, 0)
 	a := AssetOf(s.G, c)
 	if a == nil || a.Zone != ZoneReserves || !InAssets(s.G.Players[0].Reserves, a) {
 		t.Fatalf("the Nightmare is in player 0's Reserves after deploying (FR-TRN-003)")
@@ -85,7 +85,7 @@ func TestCard_EchoingNightmare_ReturnsTheUnitAndMoves(t *testing.T) {
 	inst := foe.Inst
 	s.Script(0)
 	c := s.Card("Echoing Nightmare")
-	s.DeployPaid(0, c, ZoneReserves, 5, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 5, 0)
 	if s.Alive(foe) || InAssets(s.G.Theater, foe) {
 		t.Errorf("the returned unit is off the battlefield (FR-ZON-002)")
 	}
@@ -117,7 +117,7 @@ func TestCard_EchoingNightmare_MovedNightmareMayAttack(t *testing.T) {
 	s.Put(1, ZoneMainTheater, Unit("Foe", 1, 5, ability.Keywords{}))
 	s.Script(0)
 	c := s.Card("Echoing Nightmare")
-	s.DeployPaid(0, c, ZoneReserves, 5, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 5, 0)
 	nm := AssetOf(s.G, c)
 	if nm == nil || nm.Zone != ZoneMainTheater {
 		t.Fatalf("setup: the Nightmare moved to the Main Theater")
@@ -136,7 +136,7 @@ func TestCard_EchoingNightmare_OnlyOpposingMainTheaterUnitsOffered(t *testing.T)
 	ally := s.Put(0, ZoneMainTheater, Unit("Ally", 1, 5, ability.Keywords{}))
 	StormChoose(s, func() *Asset { return foeB })
 	c := s.Card("Echoing Nightmare")
-	s.DeployPaid(0, c, ZoneReserves, 5, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 5, 0)
 	asked := s.Asked(0)
 	if len(asked) != 1 {
 		t.Fatalf("one chosen target is one question: asked %d times (FR-TGT-001)", len(asked))
@@ -164,7 +164,7 @@ func TestCard_EchoingNightmare_NoTargetStaysInReserves(t *testing.T) {
 	ally := s.Put(0, ZoneMainTheater, Unit("Ally", 1, 5, ability.Keywords{}))
 	s.Script(0)
 	c := s.Card("Echoing Nightmare")
-	s.DeployPaid(0, c, ZoneReserves, 5, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 5, 0)
 	ecnStays(t, s, c, "no opposing unit is in the Main Theater (FR-TGT-003, Deployment Triggers Without Legal Targets)")
 	if !s.Alive(foeRes) || foeRes.Zone != ZoneReserves || !s.Alive(ally) || ally.Zone != ZoneMainTheater {
 		t.Errorf("nothing returns or moves (FR-TGT-003)")
@@ -180,7 +180,7 @@ func TestCard_EchoingNightmare_WardedUnitNotOffered(t *testing.T) {
 	ward := s.Put(1, ZoneMainTheater, Unit("FoeWard", 1, 5, ability.Keywords{Ward: true}))
 	s.Script(0)
 	c := s.Card("Echoing Nightmare")
-	s.DeployPaid(0, c, ZoneReserves, 5, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 5, 0)
 	if !s.Alive(ward) || ward.Zone != ZoneMainTheater {
 		t.Errorf("a Ward unit cannot be chosen by an opposing effect and stays on the battlefield (FR-KWD-002h)")
 	}
@@ -191,7 +191,7 @@ func TestCard_EchoingNightmare_WardedUnitNotOffered(t *testing.T) {
 	plain := s2.Put(1, ZoneMainTheater, Unit("FoePlain", 1, 5, ability.Keywords{}))
 	s2.Script(0)
 	c2 := s2.Card("Echoing Nightmare")
-	s2.DeployPaid(0, c2, ZoneReserves, 5, 0)
+	DeployPaid(s2, 0, c2, ZoneReserves, 5, 0)
 	if s2.Alive(plain) || !InHand(s2.G.Players[1], plain.Inst) {
 		t.Errorf("the unit without Ward is the only legal target and returns (FR-KWD-002h)")
 	}
@@ -215,7 +215,7 @@ func TestCard_EchoingNightmare_TargetGoneNoMove(t *testing.T) {
 		}
 	})
 	c := s.Card("Echoing Nightmare")
-	s.DeployPaid(0, c, ZoneReserves, 5, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 5, 0)
 	if s.Alive(foe) {
 		t.Fatalf("setup: the chosen unit should have died before resolution")
 	}
@@ -240,7 +240,7 @@ func TestCard_EchoingNightmare_TargetLeftTheMainTheaterNoMove(t *testing.T) {
 		}
 	})
 	c := s.Card("Echoing Nightmare")
-	s.DeployPaid(0, c, ZoneReserves, 5, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 5, 0)
 	if foe.Zone != ZoneReserves {
 		t.Fatalf("setup: the chosen unit should have moved to Reserves before resolution")
 	}
@@ -261,7 +261,7 @@ func TestCard_EchoingNightmare_SourceGoneStillReturns(t *testing.T) {
 			StormKill(s, nm)
 		}
 	})
-	inst := s.DeployPaid(0, c, ZoneReserves, 5, 0)
+	inst := DeployPaid(s, 0, c, ZoneReserves, 5, 0)
 	if AssetOf(s.G, c) != nil {
 		t.Fatalf("setup: the Nightmare should have left before resolution")
 	}
@@ -294,7 +294,7 @@ func TestCard_EchoingNightmare_ControlledUnitGoesToItsOwnersHand(t *testing.T) {
 	}
 	s.Script(0)
 	c := s.Card("Echoing Nightmare")
-	s.DeployPaid(0, c, ZoneReserves, 5, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 5, 0)
 	if s.Alive(mine) {
 		t.Fatalf("the controlled unit is a legal target and leaves the battlefield (FR-TGT-001)")
 	}
@@ -314,8 +314,8 @@ func TestCard_EchoingNightmare_MoveFiresMovesHooks(t *testing.T) {
 	s := NewScene(t)
 	s.Put(1, ZoneMainTheater, Unit("Foe", 1, 5, ability.Keywords{}))
 	s.Script(0)
-	c := s.CardWithTrigger("Echoing Nightmare", ability.Trigger{Hook: ability.HookMoves, Effect: Steps(ArmorSelf(1))})
-	s.DeployPaid(0, c, ZoneReserves, 5, 0)
+	c := CardWithTrigger(s, "Echoing Nightmare", ability.Trigger{Hook: ability.HookMoves, Effect: Steps(ArmorSelf(1))})
+	DeployPaid(s, 0, c, ZoneReserves, 5, 0)
 	nm := AssetOf(s.G, c)
 	if nm == nil || nm.Zone != ZoneMainTheater {
 		t.Fatalf("setup: the Nightmare moved to the Main Theater")
@@ -326,8 +326,8 @@ func TestCard_EchoingNightmare_MoveFiresMovesHooks(t *testing.T) {
 
 	s2 := NewScene(t)
 	s2.Script(0)
-	c2 := s2.CardWithTrigger("Echoing Nightmare", ability.Trigger{Hook: ability.HookMoves, Effect: Steps(ArmorSelf(1))})
-	s2.DeployPaid(0, c2, ZoneReserves, 5, 0)
+	c2 := CardWithTrigger(s2, "Echoing Nightmare", ability.Trigger{Hook: ability.HookMoves, Effect: Steps(ArmorSelf(1))})
+	DeployPaid(s2, 0, c2, ZoneReserves, 5, 0)
 	if nm := AssetOf(s2.G, c2); nm == nil || nm.Zone != ZoneReserves || nm.Armor != 0 {
 		t.Errorf("with no target the Nightmare does not move and gains no Armor (SVY-R1)")
 	}
@@ -339,7 +339,7 @@ func TestCard_EchoingNightmare_FaceDownScratchDoesNothing(t *testing.T) {
 	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 1, 5, ability.Keywords{}))
 	top := s.OnTop(0, s.Card("Echoing Nightmare"))
 	s.Script(0)
-	inst := s.GivePaid(0, s.Card("Growing Legion"), 0, 1)
+	inst := GivePaid(s, 0, s.Card("Growing Legion"), 0, 1)
 	s.Do(EnactAction(inst))
 	p := s.G.Players[0]
 	if !Scratched(p, top[0]) || FaceDownCount(p) != 1 {

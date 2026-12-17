@@ -23,7 +23,7 @@ func aowScene(t *testing.T, n int) (s *Scene, m *Instance, hand []*Instance) {
 	t.Helper()
 	s = NewScene(t)
 	hand = s.HandOf(0, n)
-	m = s.GivePaid(0, s.Card(aowName), 3, 3)
+	m = GivePaid(s, 0, s.Card(aowName), 3, 3)
 	return s, m, hand
 }
 

@@ -39,7 +39,7 @@ func TestCard_VisionarysEye_EntersReservesAsOneOne(t *testing.T) {
 	// Covers: FR-TRN-003, FR-CAP-001, FR-SET-004
 	s := NewScene(t)
 	c := s.Card(eyeName)
-	s.DeployPaid(0, c, ZoneReserves, 1, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 1, 0)
 	a := AssetOf(s.G, c)
 	if a == nil || a.Zone != ZoneReserves || a.Controller != 0 {
 		t.Fatalf("the Eye is on the battlefield in player 0's Reserves after deploying (FR-TRN-003)")
@@ -89,7 +89,7 @@ func TestCard_VisionarysEye_MarchesThenAttacksAndDraws(t *testing.T) {
 	// Covers: FR-SET-004, FR-CAP-001
 	s := NewScene(t)
 	c := s.Card(eyeName)
-	s.DeployPaid(0, c, ZoneReserves, 1, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 1, 0)
 	eye := AssetOf(s.G, c)
 	mh, md := eyeCounts(s, 0)
 	s.Do(Action{Kind: ActMarch, Player: 0, Asset: eye.ID})

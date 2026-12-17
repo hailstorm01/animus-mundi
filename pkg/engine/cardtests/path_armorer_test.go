@@ -17,7 +17,7 @@ import (
 // (a target is checked on placement and before resolving), FR-ZON-004 (the
 // source leaving does not change the locked zone), FR-TRG-004, FR-LAY-002.
 // The helpers TzScript, TzWantOffered, TzWantArmor (enginetest) and
-// PhalanxChooser (enginetest) are reused.
+// PhalanxChooser (helpers_test.go) are reused.
 
 // Covers: FR-ZON-002, SVY-R45, FR-TGT-001, FR-LAY-002
 func TestCard_BrokenHornArmorer_MarchToMainTheaterArmorsChosenAsset(t *testing.T) {
@@ -78,7 +78,7 @@ func TestCard_BrokenHornArmorer_MovedByEffectFires(t *testing.T) {
 	a := s.Put(0, ZoneReserves, s.Card("Broken Horn Armorer"))
 	// First question (Phalanx): only the Armorer is an allied Reserves unit.
 	// Second question (Armorer, Main Theater): prefer the Phalanx.
-	s.PhalanxChooser(Yes, p, a)
+	PhalanxChooser(s, Yes, p, a)
 	s.Do(Action{Kind: ActMarch, Player: 0, Asset: p.ID})
 	if got := s.G.Asset(a.ID); got == nil || got.Zone != ZoneMainTheater {
 		t.Fatalf("precondition: the Phalanx's trigger moves the Armorer to the Main Theater, got %v", got)

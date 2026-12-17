@@ -18,7 +18,7 @@ import (
 func stormDeploy(s *Scene, req, tac int, zone Zone) (*Card, *Instance) {
 	s.T.Helper()
 	c := s.Card("Stormbolt Ray")
-	return c, s.DeployPaid(0, c, zone, req, tac)
+	return c, DeployPaid(s, 0, c, zone, req, tac)
 }
 
 // stormRay is a scene with a Readied Ray put in player 0's Main Theater, pool R0 T2.
@@ -117,7 +117,7 @@ func TestCard_StormboltRay_DealsThreeToEachKind(t *testing.T) {
 				}
 				return AssetOf(s.G, c)
 			})
-			s.DeployPaid(0, c, ZoneMainTheater, 3, 0)
+			DeployPaid(s, 0, c, ZoneMainTheater, 3, 0)
 			want := tc.pick(s, b, res)
 			if want == nil {
 				want = AssetOf(s.G, c)
@@ -264,7 +264,7 @@ func TestCard_StormboltRay_SourceGoneStillDeals(t *testing.T) {
 			StormKill(s, ray)
 		}
 	})
-	s.DeployPaid(0, c, ZoneMainTheater, 3, 0)
+	DeployPaid(s, 0, c, ZoneMainTheater, 3, 0)
 	if AssetOf(s.G, c) != nil {
 		t.Fatalf("setup: the Ray should have left before resolution")
 	}
@@ -308,7 +308,7 @@ func TestCard_StormboltRay_ReturnsToOwnersHand(t *testing.T) {
 func TestCard_StormboltRay_CostsPaidBeforeItResolves(t *testing.T) {
 	// Covers: FR-ACT-001
 	s := NewScene(t)
-	r := s.Put(0, ZoneMainTheater, s.CardWithTrigger("Stormbolt Ray", ExhaustTrigger(ActHQDamage(1))))
+	r := s.Put(0, ZoneMainTheater, CardWithTrigger(s, "Stormbolt Ray", ExhaustTrigger(ActHQDamage(1))))
 	s.SetPool(0, 0, 2)
 	places := 0
 	var onField, exhausted, returnBelow bool
@@ -432,7 +432,7 @@ func TestCard_StormboltRay_NotOfferedWhileExhausted(t *testing.T) {
 func TestCard_StormboltRay_GoneBeforeResolutionStaysGone(t *testing.T) {
 	// Covers: FR-ZON-004, FR-TGT-003
 	s := NewScene(t)
-	r := s.Put(0, ZoneMainTheater, s.CardWithTrigger("Stormbolt Ray", ExhaustTrigger(ability.Step{Op: ability.OpKill, Subject: ability.SubjectSelf})))
+	r := s.Put(0, ZoneMainTheater, CardWithTrigger(s, "Stormbolt Ray", ExhaustTrigger(ability.Step{Op: ability.OpKill, Subject: ability.SubjectSelf})))
 	s.SetPool(0, 0, 2)
 	s.Do(Activate(r, 0))
 	p := s.G.Players[0]

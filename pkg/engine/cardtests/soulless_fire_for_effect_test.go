@@ -19,7 +19,7 @@ import (
 // ffeResolve enacts Fire for Effect choosing target.
 func ffeResolve(s *Scene, target *Asset) *Instance {
 	s.T.Helper()
-	inst := s.GivePaid(0, s.Card("Fire for Effect"), 0, 4)
+	inst := GivePaid(s, 0, s.Card("Fire for Effect"), 0, 4)
 	ChooseAsset(s, target)
 	s.Do(EnactAction(inst))
 	return inst
@@ -211,7 +211,7 @@ func TestCard_FireForEffect_OneLegalTargetAsksNothing(t *testing.T) {
 	// Covers: FR-MOD-001
 	s := NewScene(t)
 	foe := s.Put(1, ZoneMainTheater, Unit("Only", 1, 9, ability.Keywords{}))
-	inst := s.GivePaid(0, s.Card("Fire for Effect"), 0, 4)
+	inst := GivePaid(s, 0, s.Card("Fire for Effect"), 0, 4)
 	s.Script(0)
 	s.Do(EnactAction(inst))
 	if n := len(s.Asked(0)); n != 0 {
@@ -225,7 +225,7 @@ func TestCard_FireForEffect_TimeoutTakesTheFirstOption(t *testing.T) {
 	s := NewScene(t)
 	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 1, 9, ability.Keywords{}))
 	ally := s.Put(0, ZoneMainTheater, Unit("Ally", 1, 9, ability.Keywords{}))
-	inst := s.GivePaid(0, s.Card("Fire for Effect"), 0, 4)
+	inst := GivePaid(s, 0, s.Card("Fire for Effect"), 0, 4)
 	s.Script(0, Answer{Timeout: true})
 	s.Do(EnactAction(inst))
 	s.WantDamage(ally, 1)
@@ -240,7 +240,7 @@ func TestCard_FireForEffect_NotEnactableWithAnEmptyMainTheater(t *testing.T) {
 	s := NewScene(t)
 	s.Put(0, ZoneReserves, Unit("AllyRes", 1, 9, ability.Keywords{}))
 	s.Put(1, ZoneReserves, Unit("FoeRes", 1, 9, ability.Keywords{}))
-	inst := s.GivePaid(0, s.Card("Fire for Effect"), 0, 4)
+	inst := GivePaid(s, 0, s.Card("Fire for Effect"), 0, 4)
 	if OffersEnact(s.G, inst) {
 		t.Errorf("with no asset in the Main Theater there is no legal target, so the Enact is not offered (SVY-R29)")
 	}
@@ -255,7 +255,7 @@ func TestCard_FireForEffect_TargetGoneStillGrants(t *testing.T) {
 	s := NewScene(t)
 	foe := s.Put(1, ZoneMainTheater, Unit("Fleeting", 1, 9, ability.Keywords{}))
 	other := s.Put(1, ZoneMainTheater, Unit("Other", 1, 9, ability.Keywords{}))
-	inst := s.GivePaid(0, s.Card("Fire for Effect"), 0, 4)
+	inst := GivePaid(s, 0, s.Card("Fire for Effect"), 0, 4)
 	ChooseAsset(s, foe)
 	s.AtPlace(func(e Event) bool { return e.Card == "Fire for Effect" }, func() { StormKill(s, foe) })
 	s.Do(EnactAction(inst))

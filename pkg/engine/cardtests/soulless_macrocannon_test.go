@@ -28,7 +28,7 @@ func TestCard_DolusMacrocannon_EntersMainTheaterAsTwoSix(t *testing.T) {
 	// Covers: FR-TRN-003, FR-SET-004
 	s := NewScene(t)
 	c := s.Card("Dolus Macrocannon")
-	s.DeployPaid(0, c, ZoneMainTheater, 4, 0)
+	DeployPaid(s, 0, c, ZoneMainTheater, 4, 0)
 	a := AssetOf(s.G, c)
 	if a == nil || a.Zone != ZoneMainTheater || a.Controller != 0 {
 		t.Fatalf("the Macrocannon is on the battlefield in player 0's Main Theater after deploying (FR-TRN-003)")
@@ -246,7 +246,7 @@ func TestCard_DolusMacrocannon_MayActivateTheTurnItDeploys(t *testing.T) {
 	s := NewScene(t)
 	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 1, 5, ability.Keywords{}))
 	c := s.Card("Dolus Macrocannon")
-	s.DeployPaid(0, c, ZoneMainTheater, 5, 0)
+	DeployPaid(s, 0, c, ZoneMainTheater, 5, 0)
 	m := AssetOf(s.G, c)
 	if m == nil {
 		t.Fatalf("the Macrocannon is deployed")
@@ -277,7 +277,7 @@ func TestCard_DolusMacrocannon_TargetGoneDealsNothing(t *testing.T) {
 	// Covers: FR-TGT-003
 	s := NewScene(t)
 	opposingUnits := ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindUnit}
-	m := s.Put(0, ZoneMainTheater, s.CardWithTrigger("Dolus Macrocannon", ExhaustTrigger(ability.Step{Op: ability.OpReturnToHand, Subject: ability.SubjectAll, Filter: opposingUnits})))
+	m := s.Put(0, ZoneMainTheater, CardWithTrigger(s, "Dolus Macrocannon", ExhaustTrigger(ability.Step{Op: ability.OpReturnToHand, Subject: ability.SubjectAll, Filter: opposingUnits})))
 	s.SetPool(0, 1, 0)
 	foe := s.Put(1, ZoneMainTheater, Unit("Fleeting", 1, 5, ability.Keywords{}))
 	ActivateChoosing(s, m, foe)
@@ -301,7 +301,7 @@ func TestCard_DolusMacrocannon_TargetGoneDealsNothing(t *testing.T) {
 func TestCard_DolusMacrocannon_TargetGainsWardDealsNothing(t *testing.T) {
 	// Covers: FR-TGT-003, FR-KWD-002h
 	s := NewScene(t)
-	m := s.Put(0, ZoneMainTheater, s.CardWithTrigger("Dolus Macrocannon", ExhaustTrigger(ability.Step{Op: ability.OpAddArmor, Amount: ability.Value{N: 0}, Subject: ability.SubjectSelf})))
+	m := s.Put(0, ZoneMainTheater, CardWithTrigger(s, "Dolus Macrocannon", ExhaustTrigger(ability.Step{Op: ability.OpAddArmor, Amount: ability.Value{N: 0}, Subject: ability.SubjectSelf})))
 	s.SetPool(0, 1, 0)
 	foe := s.Put(1, ZoneMainTheater, Unit("Warding", 1, 5, ability.Keywords{}))
 	ChooseAsset(s, foe)
@@ -334,7 +334,7 @@ func TestCard_DolusMacrocannon_TargetGainsWardDealsNothing(t *testing.T) {
 func TestCard_DolusMacrocannon_SourceGoneStillDeals(t *testing.T) {
 	// Covers: FR-ZON-004, FR-TGT-003
 	s := NewScene(t)
-	m := s.Put(0, ZoneMainTheater, s.CardWithTrigger("Dolus Macrocannon", ExhaustTrigger(ability.Step{Op: ability.OpKill, Subject: ability.SubjectSelf})))
+	m := s.Put(0, ZoneMainTheater, CardWithTrigger(s, "Dolus Macrocannon", ExhaustTrigger(ability.Step{Op: ability.OpKill, Subject: ability.SubjectSelf})))
 	s.SetPool(0, 1, 0)
 	foe := s.Put(1, ZoneMainTheater, Unit("Foe", 1, 5, ability.Keywords{}))
 	ActivateChoosing(s, m, foe)

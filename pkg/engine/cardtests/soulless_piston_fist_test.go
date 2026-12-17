@@ -35,7 +35,7 @@ func TestCard_PistonFistPrototype_DeploysToReservesAsOneNine(t *testing.T) {
 	// Covers: FR-TRN-003, FR-SET-004, FR-KWD-002f
 	s := NewScene(t)
 	c := s.Card(pistonName)
-	s.DeployPaid(0, c, ZoneReserves, 3, 3)
+	DeployPaid(s, 0, c, ZoneReserves, 3, 3)
 	a := AssetOf(s.G, c)
 	if a == nil || a.Zone != ZoneReserves || a.Controller != 0 || !InAssets(s.G.Players[0].Reserves, a) {
 		t.Fatalf("the Prototype is in player 0's Reserves after deploying (FR-TRN-003)")
@@ -55,7 +55,7 @@ func TestCard_PistonFistPrototype_DeploysToReservesAsOneNine(t *testing.T) {
 
 	s2 := NewScene(t)
 	c2 := s2.Card(pistonName)
-	inst2 := s2.GivePaid(0, c2, 3, 3)
+	inst2 := GivePaid(s2, 0, c2, 3, 3)
 	s2.Reject(Action{Kind: ActDeploy, Player: 0, Card: inst2.ID, Zone: ZoneMainTheater})
 	if !InHand(s2.G.Players[0], inst2) || AssetOf(s2.G, c2) != nil {
 		t.Errorf("deploying the Prototype to the Main Theater is rejected and the card stays in hand (FR-TRN-003)")

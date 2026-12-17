@@ -26,7 +26,7 @@ func TestCard_TempestRunner_DeploysToEitherZone(t *testing.T) {
 	for _, z := range []Zone{ZoneMainTheater, ZoneReserves} {
 		s := NewScene(t)
 		c := s.Card("Tempest Runner")
-		s.DeployPaid(0, c, z, 3, 0)
+		DeployPaid(s, 0, c, z, 3, 0)
 		a := AssetOf(s.G, c)
 		if a == nil || a.Zone != z {
 			t.Fatalf("the Runner is on the battlefield in %v after deploying there (FR-TRN-003)", z)
@@ -190,7 +190,7 @@ func TestCard_TempestRunner_MayActivateTheTurnItDeploys(t *testing.T) {
 	s := NewScene(t)
 	Exhausted(s.Put(0, ZoneMainTheater, Unit("Ally", 1, 5, ability.Keywords{})))
 	c := s.Card("Tempest Runner")
-	s.DeployPaid(0, c, ZoneMainTheater, 3, 0)
+	DeployPaid(s, 0, c, ZoneMainTheater, 3, 0)
 	r := AssetOf(s.G, c)
 	if r == nil {
 		t.Fatalf("the Runner did not deploy")
@@ -268,8 +268,9 @@ func TestCard_TempestRunner_TwoRunnersReadyEachOther(t *testing.T) {
 func TestCard_TempestRunner_ZoneLockedWhenTheRunnerMoves(t *testing.T) {
 	// Covers: SVY-R44, FR-TGT-003
 	s := NewScene(t)
-	c := s.CardWithTrigger("Tempest Runner", ExhaustTrigger(
+	c := CardWithTrigger(s, "Tempest Runner", ExhaustTrigger(
 		ability.Step{Op: ability.OpMoveZone, To: ability.ZoneReserves, Subject: ability.SubjectSelf}))
+
 	r := s.Put(0, ZoneMainTheater, c)
 	u := Exhausted(s.Put(0, ZoneMainTheater, Unit("Ally", 1, 5, ability.Keywords{})))
 	s.Script(0)
@@ -285,9 +286,10 @@ func TestCard_TempestRunner_ZoneLockedWhenTheRunnerMoves(t *testing.T) {
 func TestCard_TempestRunner_TargetThatLeftTheZoneIsNotReadied(t *testing.T) {
 	// Covers: SVY-R44, FR-TGT-003
 	s := NewScene(t)
-	c := s.CardWithTrigger("Tempest Runner", ExhaustTrigger(ability.Step{Op: ability.OpMoveZone,
+	c := CardWithTrigger(s, "Tempest Runner", ExhaustTrigger(ability.Step{Op: ability.OpMoveZone,
 		To: ability.ZoneReserves, Subject: ability.SubjectAll,
 		Filter: ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, Other: true}}))
+
 	r := s.Put(0, ZoneMainTheater, c)
 	u := Exhausted(s.Put(0, ZoneMainTheater, Unit("Ally", 1, 5, ability.Keywords{})))
 	s.Script(0)
@@ -307,8 +309,9 @@ func TestCard_TempestRunner_TargetThatLeftTheZoneIsNotReadied(t *testing.T) {
 func TestCard_TempestRunner_SourceGoneStillRegroups(t *testing.T) {
 	// Covers: FR-TGT-003, FR-ZON-004, SVY-R44
 	s := NewScene(t)
-	c := s.CardWithTrigger("Tempest Runner", ExhaustTrigger(
+	c := CardWithTrigger(s, "Tempest Runner", ExhaustTrigger(
 		ability.Step{Op: ability.OpKill, Subject: ability.SubjectSelf}))
+
 	r := s.Put(0, ZoneMainTheater, c)
 	u := Exhausted(s.Put(0, ZoneMainTheater, Unit("Ally", 1, 5, ability.Keywords{})))
 	s.Script(0)

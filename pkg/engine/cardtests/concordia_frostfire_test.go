@@ -21,7 +21,7 @@ func fbScene(t *testing.T) (s *Scene, m, top *Instance) {
 	t.Helper()
 	s = NewScene(t)
 	top = s.OnTop(0, Unit("Top Card", 1, 1, ability.Keywords{}))[0]
-	m = s.GivePaid(0, s.Card(fbName), 0, 2)
+	m = GivePaid(s, 0, s.Card(fbName), 0, 2)
 	return s, m, top
 }
 

@@ -67,7 +67,7 @@ func TestCard_InspiredSalvage_ReturnsTwoChosenMechanizedCards(t *testing.T) {
 	s := NewScene(t)
 	piles := s.InDiscard(0, s.Card("Brass Adjutant"), s.Card("Shrike Scout Suits"), s.Card("Sentinel Warsuit Core"))
 	a, b, rest := piles[0], piles[2], piles[1]
-	inst := s.GivePaid(0, s.Card("Inspired Salvage"), 2, 2)
+	inst := GivePaid(s, 0, s.Card("Inspired Salvage"), 2, 2)
 	isChoose(s, a, b)
 	before := append([]*Instance(nil), s.G.Players[0].Hand...)
 	s.Do(EnactAction(inst))
@@ -102,7 +102,7 @@ func TestCard_InspiredSalvage_ChoosingOneReturnsOne(t *testing.T) {
 	// Covers: FR-TGT-002
 	s := NewScene(t)
 	piles := s.InDiscard(0, s.Card("Brass Adjutant"), s.Card("Shrike Scout Suits"))
-	inst := s.GivePaid(0, s.Card("Inspired Salvage"), 2, 2)
+	inst := GivePaid(s, 0, s.Card("Inspired Salvage"), 2, 2)
 	isChoose(s, piles[1])
 	s.Do(EnactAction(inst))
 	p := s.G.Players[0]
@@ -127,7 +127,7 @@ func TestCard_InspiredSalvage_ChoosingNoneReturnsNothing(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			s := NewScene(t)
 			piles := s.InDiscard(0, s.Card("Brass Adjutant"), s.Card("Shrike Scout Suits"))
-			inst := s.GivePaid(0, s.Card("Inspired Salvage"), 2, 2)
+			inst := GivePaid(s, 0, s.Card("Inspired Salvage"), 2, 2)
 			s.Script(0, c.ans)
 			s.Do(EnactAction(inst))
 			p := s.G.Players[0]
@@ -151,7 +151,7 @@ func TestCard_InspiredSalvage_OnlyOwnMechanizedCardsOffered(t *testing.T) {
 	s.InDiscard(1, s.Card("Shrike Scout Suits"))
 	s.Put(0, ZoneMainTheater, s.Card("Sentinel Warsuit Core"))
 	s.Put(1, ZoneMainTheater, s.Card("Sentinel Warsuit Core"))
-	inst := s.GivePaid(0, s.Card("Inspired Salvage"), 2, 2)
+	inst := GivePaid(s, 0, s.Card("Inspired Salvage"), 2, 2)
 	s.Script(0, Answer{Picks: []int{}})
 	s.Do(EnactAction(inst))
 	asks := s.Asked(0)
@@ -172,7 +172,7 @@ func TestCard_InspiredSalvage_SameCardCannotBeChosenTwice(t *testing.T) {
 	// Covers: SVY-R11, FR-TGT-002
 	s := NewScene(t)
 	piles := s.InDiscard(0, s.Card("Brass Adjutant"), s.Card("Shrike Scout Suits"))
-	inst := s.GivePaid(0, s.Card("Inspired Salvage"), 2, 2)
+	inst := GivePaid(s, 0, s.Card("Inspired Salvage"), 2, 2)
 	isChoose(s, piles[0], piles[0])
 	before := append([]*Instance(nil), s.G.Players[0].Hand...)
 	s.Do(EnactAction(inst))
@@ -199,7 +199,7 @@ func TestCard_InspiredSalvage_EnactableWithNoMechanizedCard(t *testing.T) {
 	// Covers: SVY-R29, FR-TGT-002
 	check := func(t *testing.T, s *Scene) {
 		t.Helper()
-		inst := s.GivePaid(0, s.Card("Inspired Salvage"), 2, 2)
+		inst := GivePaid(s, 0, s.Card("Inspired Salvage"), 2, 2)
 		if !OffersEnact(s.G, inst) {
 			t.Fatalf("an up-to slot never stops an Enact, even with no Mechanized card to choose (SVY-R29)")
 		}
@@ -233,7 +233,7 @@ func TestCard_InspiredSalvage_OneTargetLeftThePileTheOtherStillReturns(t *testin
 	s := NewScene(t)
 	piles := s.InDiscard(0, s.Card("Brass Adjutant"), s.Card("Shrike Scout Suits"))
 	leaves, stays := piles[0], piles[1]
-	inst := s.GivePaid(0, s.Card("Inspired Salvage"), 2, 2)
+	inst := GivePaid(s, 0, s.Card("Inspired Salvage"), 2, 2)
 	isChoose(s, leaves, stays)
 	moved := false
 	s.AtPlace(nil, func() {

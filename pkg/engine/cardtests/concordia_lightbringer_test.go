@@ -29,7 +29,7 @@ func TestCard_SandstormLightbringer_DeploysToReservesAsOneFour(t *testing.T) {
 	// Covers: FR-TRN-003, FR-SET-004
 	s := NewScene(t)
 	c := s.Card(slName)
-	s.DeployPaid(0, c, ZoneReserves, 1, 1)
+	DeployPaid(s, 0, c, ZoneReserves, 1, 1)
 	a := AssetOf(s.G, c)
 	if a == nil || a.Zone != ZoneReserves || a.Controller != 0 {
 		t.Fatalf("the Lightbringer is on the battlefield in player 0's Reserves after deploying there (FR-TRN-003): %v", a)
@@ -50,7 +50,7 @@ func TestCard_SandstormLightbringer_DeploysToReservesAsOneFour(t *testing.T) {
 	// It deploys to Reserves only.
 	s2 := NewScene(t)
 	c2 := s2.Card(slName)
-	inst := s2.GivePaid(0, c2, 1, 1)
+	inst := GivePaid(s2, 0, c2, 1, 1)
 	s2.Reject(Action{Kind: ActDeploy, Player: 0, Card: inst.ID, Zone: ZoneMainTheater})
 	if AssetOf(s2.G, c2) != nil || !InHand(s2.G.Players[0], inst) {
 		t.Errorf("a deploy to the Main Theater is rejected and the card stays in hand (FR-TRN-003)")

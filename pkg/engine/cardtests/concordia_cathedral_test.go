@@ -40,7 +40,7 @@ func TestCard_CathedralOfSelf_DeploysToTheMainTheaterAsZeroSeven(t *testing.T) {
 	// Covers: FR-TRN-003
 	s := NewScene(t)
 	c := s.Card(cathName)
-	s.DeployPaid(0, c, ZoneMainTheater, 4, 0)
+	DeployPaid(s, 0, c, ZoneMainTheater, 4, 0)
 	a := AssetOf(s.G, c)
 	if a == nil || a.Zone != ZoneMainTheater {
 		t.Fatalf("the Cathedral is on the battlefield in the Main Theater after deploying (FR-TRN-003)")

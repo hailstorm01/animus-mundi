@@ -335,3 +335,155 @@ func InstIDs(xs []*engine.Instance) []int {
 	}
 	return out
 }
+
+func InDiscard(p *engine.Player, inst *engine.Instance) bool {
+	for _, d := range p.Discard {
+		if d == inst {
+			return true
+		}
+	}
+	return false
+}
+
+func InDiscardPile(p *engine.Player, inst *engine.Instance) bool {
+	for _, d := range p.Discard {
+		if d == inst {
+			return true
+		}
+	}
+	return false
+}
+
+// RemnantChooser installs a chooser for seat p that records every decision.
+// A hand question is answered with the pick (the first option when pick is
+// nil), an optional question with opt, a target question with the option
+// naming target (when set), and anything else times out.
+func RemnantChooser(s *Scene, p engine.PlayerID, pick *engine.Instance, opt engine.Answer, target *engine.Asset) {
+	s.ByKind(p, func(d engine.Decision) engine.Answer {
+		switch d.Kind {
+		case engine.DecideHand:
+			if pick == nil {
+				return engine.Answer{Picks: []int{0}}
+			}
+			for i, o := range d.Options {
+				if o.Ref == pick.ID {
+					return engine.Answer{Picks: []int{i}}
+				}
+			}
+		case engine.DecideOptional:
+			return opt
+		case engine.DecideTarget:
+			if target != nil {
+				for i, o := range d.Options {
+					if o.Ref == target.ID {
+						return engine.Answer{Picks: []int{i}}
+					}
+				}
+			}
+		}
+		return engine.Answer{Timeout: true}
+	})
+}
+
+// RemnantOrdersScene gives player 0 a hand of the cards named orders and
+// remnant, a pool of R0 T2 and three vanilla cards on top of the deck, then
+// enacts the orders, discarding the remnant and answering the optional question
+// with opt. It returns the scene, the orders, the remnant and the drawn cards.
+func RemnantOrdersScene(t *testing.T, orders, remnant string, opt engine.Answer) (*Scene, *engine.Instance, *engine.Instance, []*engine.Instance) {
+	t.Helper()
+	s := NewScene(t)
+	g0 := s.G.Players[0]
+	g0.Hand = nil
+	ord := s.Give(0, s.Card(orders))
+	rem := s.Give(0, s.Card(remnant))
+	g0.Req, g0.Tac = 0, 2
+	deck := s.OnTop(0, Vanilla("D1", "D2", "D3")...)
+	RemnantChooser(s, 0, rem, opt, nil)
+	s.Script(1)
+	s.Do(EnactAction(ord))
+	return s, ord, rem, deck
+}
+
+// RemnantExhaustedInReserves reports whether inst is an Exhausted asset in p's
+// Reserves, under p, and not in p's discard pile.
+func RemnantExhaustedInReserves(s *Scene, p engine.PlayerID, inst *engine.Instance) bool {
+	a := OnField(s.G, inst)
+	return a != nil && a.Controller == p && a.Zone == engine.ZoneReserves && a.Exhausted &&
+		!InZone(s.G.Players[p].Discard, inst)
+}
+
+func SctLabels(d engine.Decision) []string {
+	var out []string
+	for _, o := range d.Options {
+		out = append(out, o.Label)
+	}
+	return out
+}
+
+// SctScript scripts seat 0: a DecideLook is answered with the options labelled
+// look, each picked in the order given (a timeout when look is empty); any other
+// decision picks its first option.
+func SctScript(s *Scene, look []string) {
+	if s.Asks == nil {
+		s.Asks = map[engine.PlayerID][]engine.Decision{}
+	}
+	s.Asks[0] = nil
+	s.Fx.SetChooser(0, func(_ *engine.Game, d engine.Decision) engine.Answer {
+		s.Asks[0] = append(s.Asks[0], d)
+		if d.Kind != engine.DecideLook {
+			return engine.Answer{Picks: []int{0}}
+		}
+		if len(look) == 0 {
+			return engine.Answer{Timeout: true}
+		}
+		var picks []int
+		for _, l := range look {
+			found := false
+			for i, o := range d.Options {
+				if o.Label == l {
+					picks = append(picks, i)
+					found = true
+					break
+				}
+			}
+			if !found {
+				s.T.Errorf("no DecideLook option is labelled %q; options: %v", l, SctLabels(d))
+				return engine.Answer{Timeout: true}
+			}
+		}
+		return engine.Answer{Picks: picks}
+	})
+}
+
+// SctScene gives player 0 exactly the deck deckOf returns (first card on top)
+// and the card named party with exactly R0 T2, scripts the look, and enacts the
+// card. setup, if any, runs before the enactment.
+func SctScene(t *testing.T, party string, deckOf func(s *Scene) []*engine.Card, look []string, setup func(s *Scene)) (*Scene, []*engine.Instance, *engine.Instance) {
+	t.Helper()
+	s := NewScene(t)
+	s.G.Players[0].Deck = nil
+	insts := s.OnTop(0, deckOf(s)...)
+	if setup != nil {
+		setup(s)
+	}
+	man := s.Give(0, s.Card(party))
+	s.SetPool(0, 0, 2)
+	SctScript(s, look)
+	s.Do(EnactAction(man))
+	return s, insts, man
+}
+
+// SctReal builds a deck of real cards by name; "X" is a filler Maneuver.
+func SctReal(names ...string) func(s *Scene) []*engine.Card {
+	return func(s *Scene) []*engine.Card {
+		var cs []*engine.Card
+		for _, n := range names {
+			if n == "X" {
+				cs = append(cs, LtOther("X"))
+			} else {
+				cs = append(cs, s.Card(n))
+			}
+		}
+		return cs
+	}
+}

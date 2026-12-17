@@ -51,7 +51,7 @@ func ecAttackScene(t *testing.T) *ecAttacker {
 	e.pick = e.hq1
 	StormChoose(s, func() *Asset { return e.pick })
 	c := s.Card("Earthshaker Colossus")
-	s.DeployPaid(0, c, ZoneReserves, 6, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 6, 0)
 	e.col = AssetOf(s.G, c)
 	if e.col == nil {
 		t.Fatalf("precondition: the Colossus is on the battlefield")
@@ -66,7 +66,7 @@ func TestCard_EarthshakerColossus_EntersReservesAsSixSeven(t *testing.T) {
 	s := NewScene(t)
 	s.Script(0, Answer{Picks: []int{0}})
 	c := s.Card("Earthshaker Colossus")
-	s.DeployPaid(0, c, ZoneReserves, 6, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 6, 0)
 	a := AssetOf(s.G, c)
 	if a == nil || a.Zone != ZoneReserves || a.Controller != 0 {
 		t.Fatalf("the Colossus is on the battlefield in player 0's Reserves after deploying (FR-TRN-003)")
@@ -108,7 +108,7 @@ func TestCard_EarthshakerColossus_DeployDealsTwoToTheChosenAsset(t *testing.T) {
 	ally := s.Put(0, ZoneMainTheater, Unit("Ally", 1, 5, ability.Keywords{}))
 	ChooseAsset(s, hit)
 	c := s.Card("Earthshaker Colossus")
-	s.DeployPaid(0, c, ZoneReserves, 6, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 6, 0)
 	col := AssetOf(s.G, c)
 	s.WantDamage(hit, 2)
 	evs := DamageTo(s.G.Log, hit)
@@ -132,7 +132,7 @@ func TestCard_EarthshakerColossus_DeployOffersEveryNonScratchAsset(t *testing.T)
 	offered := ecBoard(s)
 	ChooseAsset(s, s.G.Players[1].HQ)
 	c := s.Card("Earthshaker Colossus")
-	s.DeployPaid(0, c, ZoneReserves, 6, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 6, 0)
 	d := TargetAsk(t, s)
 	if d.Player != 0 || d.Min != 1 || d.Max != 1 {
 		t.Errorf("the question is a mandatory single target decision for player 0: %+v", d)
@@ -152,7 +152,7 @@ func TestCard_EarthshakerColossus_UnitTurnedFaceDownNotOffered(t *testing.T) {
 	up := s.Put(1, ZoneMainTheater, Unit("FaceUp", 1, 5, ability.Keywords{}))
 	ChooseAsset(s, up)
 	c := s.Card("Earthshaker Colossus")
-	s.DeployPaid(0, c, ZoneReserves, 6, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 6, 0)
 	WantOptions(t, TargetAsk(t, s), "a face-down unit is a Scratch Company and not offered; the face-up unit, both Headquarters and the Colossus are",
 		up, s.G.Players[0].HQ, s.G.Players[1].HQ, AssetOf(s.G, c))
 }
@@ -162,7 +162,7 @@ func TestCard_EarthshakerColossus_AloneStillAsks(t *testing.T) {
 	s := NewScene(t)
 	c := s.Card("Earthshaker Colossus")
 	StormChoose(s, func() *Asset { return AssetOf(s.G, c) })
-	s.DeployPaid(0, c, ZoneReserves, 6, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 6, 0)
 	col := AssetOf(s.G, c)
 	WantOptions(t, TargetAsk(t, s), "both Headquarters are always legal, so the target is asked: the two Headquarters and the Colossus",
 		s.G.Players[0].HQ, s.G.Players[1].HQ, col)
@@ -178,7 +178,7 @@ func TestCard_EarthshakerColossus_DeployDamagesTheOpposingHeadquarters(t *testin
 	hq1 := s.G.Players[1].HQ
 	before := s.G.CurrentHealth(hq1)
 	ChooseAsset(s, hq1)
-	s.DeployPaid(0, s.Card("Earthshaker Colossus"), ZoneReserves, 6, 0)
+	DeployPaid(s, 0, s.Card("Earthshaker Colossus"), ZoneReserves, 6, 0)
 	if got := s.G.CurrentHealth(hq1); got != before-2 {
 		t.Errorf("the opposing Headquarters remaining Health drops by 2: got %d, want %d (FR-CBT-003)", got, before-2)
 	}
@@ -192,7 +192,7 @@ func TestCard_EarthshakerColossus_TimeoutTakesTheFirstOption(t *testing.T) {
 	s := NewScene(t)
 	s.TargetBoard()
 	s.Script(0, Answer{Timeout: true})
-	s.DeployPaid(0, s.Card("Earthshaker Colossus"), ZoneReserves, 6, 0)
+	DeployPaid(s, 0, s.Card("Earthshaker Colossus"), ZoneReserves, 6, 0)
 	if n := len(s.Asked(0)); n != 1 {
 		t.Fatalf("asked %d times, want 1", n)
 	}
@@ -207,7 +207,7 @@ func TestCard_EarthshakerColossus_LethalDamageKills(t *testing.T) {
 	s := NewScene(t)
 	foe := s.Put(1, ZoneMainTheater, Unit("Frail", 1, 2, ability.Keywords{}))
 	ChooseAsset(s, foe)
-	s.DeployPaid(0, s.Card("Earthshaker Colossus"), ZoneReserves, 6, 0)
+	DeployPaid(s, 0, s.Card("Earthshaker Colossus"), ZoneReserves, 6, 0)
 	if s.Alive(foe) || !InDiscardPile(s.G.Players[1], foe.Inst) {
 		t.Errorf("a Health 2 unit taking 2 dies and its card is in its owner's discard pile (FR-LAY-002)")
 	}
@@ -218,7 +218,7 @@ func TestCard_EarthshakerColossus_ArmorAbsorbs(t *testing.T) {
 	s := NewScene(t)
 	arm := s.Put(1, ZoneMainTheater, Unit("Armored", 1, 5, ability.Keywords{Armor: 1}))
 	ChooseAsset(s, arm)
-	s.DeployPaid(0, s.Card("Earthshaker Colossus"), ZoneReserves, 6, 0)
+	DeployPaid(s, 0, s.Card("Earthshaker Colossus"), ZoneReserves, 6, 0)
 	if arm.Armor != 0 {
 		t.Errorf("the first point of damage removes the 1 Armor: Armor %d, want 0 (FR-KWD-002k)", arm.Armor)
 	}
@@ -236,7 +236,7 @@ func TestCard_EarthshakerColossus_TargetGoneDealsNothing(t *testing.T) {
 		}
 	})
 	c := s.Card("Earthshaker Colossus")
-	s.DeployPaid(0, c, ZoneReserves, 6, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 6, 0)
 	if s.Alive(foe) {
 		t.Fatalf("setup: the target should have left before the trigger resolves")
 	}
@@ -262,7 +262,7 @@ func TestCard_EarthshakerColossus_SourceGoneStillDeals(t *testing.T) {
 			StormKill(s, col)
 		}
 	})
-	inst := s.DeployPaid(0, c, ZoneReserves, 6, 0)
+	inst := DeployPaid(s, 0, c, ZoneReserves, 6, 0)
 	if AssetOf(s.G, c) != nil {
 		t.Fatalf("setup: the Colossus should have left before the trigger resolves")
 	}
@@ -362,7 +362,7 @@ func TestCard_EarthshakerColossus_DefendingDoesNotTrigger(t *testing.T) {
 	hq1 := s.G.Players[1].HQ
 	ChooseAsset(s, hq1)
 	c := s.Card("Earthshaker Colossus")
-	s.DeployPaid(0, c, ZoneReserves, 6, 0)
+	DeployPaid(s, 0, c, ZoneReserves, 6, 0)
 	col := AssetOf(s.G, c)
 	s.Do(Action{Kind: ActMarch, Player: 0, Asset: col.ID})
 	s.EndTurn()

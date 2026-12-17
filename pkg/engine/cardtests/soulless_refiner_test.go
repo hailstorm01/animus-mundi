@@ -53,7 +53,7 @@ func TestCard_DolusRefiner_EntersMainTheaterAsZeroNine(t *testing.T) {
 	// Covers: FR-TRN-003, FR-SET-004
 	s := NewScene(t)
 	c := s.Card("Dolus Refiner")
-	s.DeployPaid(0, c, ZoneMainTheater, 4, 0)
+	DeployPaid(s, 0, c, ZoneMainTheater, 4, 0)
 	a := AssetOf(s.G, c)
 	if a == nil || a.Zone != ZoneMainTheater || a.Controller != 0 {
 		t.Fatalf("the Refiner is on the battlefield in player 0's Main Theater after deploying (FR-TRN-003)")
@@ -291,7 +291,7 @@ func TestCard_DolusRefiner_MayActivateTheTurnItDeploys(t *testing.T) {
 	hand := drfHand(s)
 	deck := s.OnTop(0, Vanilla("D1", "D2", "D3")...)
 	c := s.Card("Dolus Refiner")
-	s.DeployPaid(0, c, ZoneMainTheater, 4, 0)
+	DeployPaid(s, 0, c, ZoneMainTheater, 4, 0)
 	a := AssetOf(s.G, c)
 	if a == nil {
 		t.Fatalf("the Refiner is deployed")
@@ -313,7 +313,7 @@ func TestCard_DolusRefiner_SourceGoneStillDrawsAndDiscards(t *testing.T) {
 	p := s.G.Players[0]
 	hand := drfHand(s)
 	deck := s.OnTop(0, Vanilla("D1", "D2", "D3")...)
-	r := s.Put(0, ZoneMainTheater, s.CardWithTrigger("Dolus Refiner", ExhaustTrigger(ability.Step{Op: ability.OpKill, Subject: ability.SubjectSelf})))
+	r := s.Put(0, ZoneMainTheater, CardWithTrigger(s, "Dolus Refiner", ExhaustTrigger(ability.Step{Op: ability.OpKill, Subject: ability.SubjectSelf})))
 	s.SetPool(0, 0, 0)
 	// When the discard is asked, the ability's steps are already under way,
 	// so the Refiner must already be off the battlefield and in the pile.

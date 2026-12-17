@@ -76,7 +76,7 @@ func TestCard_Samsara_DeploysToTheMainTheaterAsSixSeven(t *testing.T) {
 	// Covers: FR-TRN-003
 	s := NewScene(t)
 	c := s.Card("Samsara, Living Tempest")
-	s.DeployPaid(0, c, ZoneMainTheater, 6, 0)
+	DeployPaid(s, 0, c, ZoneMainTheater, 6, 0)
 	a := AssetOf(s.G, c)
 	if a == nil || a.Zone != ZoneMainTheater || a.Controller != 0 {
 		t.Fatalf("Samsara is on the battlefield in player 0's Main Theater after deploying (FR-TRN-003)")
