@@ -4,7 +4,7 @@ title: "Harness names say what they do, with a doc comment each (#221, harness, 
 kind: harness
 tier: sonnet
 wave: D.2
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-d.2/T-0377-harness-names
 depends_on: [T-0376]
 claims: [enginetest:names, enginetest:doc-comments]
