@@ -88,6 +88,11 @@ func (g *Game) LeaveBattlefield(a *Asset, eff EffectiveState) {
 	g.leaveBattlefield(a, eff)
 }
 
+// MoveOnBattlefield reaches Game.moveOnBattlefield.
+func (g *Game) MoveOnBattlefield(a *Asset, to Zone) {
+	g.moveOnBattlefield(a, to)
+}
+
 // Push reaches Game.push.
 func (g *Game) Push(item *StackItem) {
 	g.push(item)

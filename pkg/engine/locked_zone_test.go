@@ -20,7 +20,7 @@ func TestFR_TGT_001_MoveLocksMainTheater(t *testing.T) {
 	// Covers: SVY-R45
 	s := NewScene(t)
 	w := s.Put(0, ZoneReserves, MoveWatcher("Watcher"))
-	s.Fx.Move(w, ZoneMainTheater)
+	s.G.MoveOnBattlefield(w, ZoneMainTheater)
 	items := flushedItems(s)
 	if len(items) != 1 {
 		t.Fatalf("expected the move trigger placed once, got %d items", len(items))
@@ -32,7 +32,7 @@ func TestFR_TGT_001_MoveLocksOwnReserves(t *testing.T) {
 	// Covers: SVY-R45, FR-ZON-001
 	s := NewScene(t)
 	w := s.Put(1, ZoneMainTheater, MoveWatcher("Watcher"))
-	s.Fx.Move(w, ZoneReserves)
+	s.G.MoveOnBattlefield(w, ZoneReserves)
 	items := flushedItems(s)
 	if len(items) != 1 {
 		t.Fatalf("expected the move trigger placed once, got %d items", len(items))
@@ -44,8 +44,8 @@ func TestFR_TGT_001_EachMoveLocksItsDestination(t *testing.T) {
 	// Covers: SVY-R45
 	s := NewScene(t)
 	w := s.Put(0, ZoneReserves, MoveWatcher("Watcher"))
-	s.Fx.Move(w, ZoneMainTheater)
-	s.Fx.Move(w, ZoneReserves)
+	s.G.MoveOnBattlefield(w, ZoneMainTheater)
+	s.G.MoveOnBattlefield(w, ZoneReserves)
 	items := flushedItems(s)
 	if len(items) != 2 {
 		t.Fatalf("expected one trigger per move, got %d items", len(items))
@@ -75,7 +75,7 @@ func TestFR_TGT_001_LockedZoneOutlivesSource(t *testing.T) {
 	t.Run("source leaves before the flush", func(t *testing.T) {
 		s := NewScene(t)
 		w := s.Put(0, ZoneReserves, MoveWatcher("Watcher"))
-		s.Fx.Move(w, ZoneMainTheater)
+		s.G.MoveOnBattlefield(w, ZoneMainTheater)
 		s.G.LeaveBattlefield(w, s.G.EffectiveState(w))
 		items := flushedItems(s)
 		if len(items) != 1 {
@@ -86,7 +86,7 @@ func TestFR_TGT_001_LockedZoneOutlivesSource(t *testing.T) {
 	t.Run("source moves again after the flush", func(t *testing.T) {
 		s := NewScene(t)
 		w := s.Put(0, ZoneReserves, MoveWatcher("Watcher"))
-		s.Fx.Move(w, ZoneMainTheater)
+		s.G.MoveOnBattlefield(w, ZoneMainTheater)
 		items := flushedItems(s)
 		if len(items) != 1 {
 			t.Fatalf("expected the move trigger placed once, got %d items", len(items))

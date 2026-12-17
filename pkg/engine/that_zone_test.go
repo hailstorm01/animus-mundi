@@ -46,7 +46,7 @@ func TestFR_TGT_001_ThatZoneOffersLockedZoneOnly(t *testing.T) {
 	t.Run("Main Theater lock", func(t *testing.T) {
 		f := TzScene(t, tzTargetWatcher(), ZoneReserves)
 		TzScript(f.S, f.Main0.ID)
-		f.S.Fx.Move(f.W, ZoneMainTheater)
+		f.S.G.MoveOnBattlefield(f.W, ZoneMainTheater)
 		f.S.G.FlushTriggers()
 		TzWantOffered(t, f.S, DecideTarget, "a move to the Main Theater locks it; \"in that zone\" offers the Main Theater units, both players', and no Reserves unit (SVY-R45, FR-ZON-001)",
 			f.W, f.Main0, f.Main1)
@@ -54,7 +54,7 @@ func TestFR_TGT_001_ThatZoneOffersLockedZoneOnly(t *testing.T) {
 	t.Run("Reserves lock", func(t *testing.T) {
 		f := TzScene(t, tzTargetWatcher(), ZoneMainTheater)
 		TzScript(f.S, f.Res0.ID)
-		f.S.Fx.Move(f.W, ZoneReserves)
+		f.S.G.MoveOnBattlefield(f.W, ZoneReserves)
 		f.S.G.FlushTriggers()
 		TzWantOffered(t, f.S, DecideTarget, "a move to Reserves locks that player's own Reserves; \"in that zone\" offers it, not the other player's Reserves nor the Main Theater (SVY-R45, FR-ZON-001)",
 			f.W, f.Res0)
@@ -65,7 +65,7 @@ func TestFR_TGT_003_ThatZoneTargetLeftZoneIsIllegal(t *testing.T) {
 	// Covers: SVY-R45
 	f := TzScene(t, tzTargetWatcher(), ZoneReserves)
 	TzScript(f.S, f.Main1.ID)
-	f.S.Fx.Move(f.W, ZoneMainTheater)
+	f.S.G.MoveOnBattlefield(f.W, ZoneMainTheater)
 	f.S.G.FlushTriggers()
 	f.S.MoveTo(f.Main1, ZoneReserves)
 	f.S.G.ResolveStack()
@@ -77,7 +77,7 @@ func TestFR_TGT_003_ThatZoneTargetOutlivesSource(t *testing.T) {
 	t.Run("source moves back to Reserves", func(t *testing.T) {
 		f := TzScene(t, tzTargetWatcher(), ZoneReserves)
 		TzScript(f.S, f.Main1.ID)
-		f.S.Fx.Move(f.W, ZoneMainTheater)
+		f.S.G.MoveOnBattlefield(f.W, ZoneMainTheater)
 		f.S.G.FlushTriggers()
 		f.S.MoveTo(f.W, ZoneReserves)
 		f.S.G.ResolveStack()
@@ -86,7 +86,7 @@ func TestFR_TGT_003_ThatZoneTargetOutlivesSource(t *testing.T) {
 	t.Run("source leaves the battlefield", func(t *testing.T) {
 		f := TzScene(t, tzTargetWatcher(), ZoneReserves)
 		TzScript(f.S, f.Main1.ID)
-		f.S.Fx.Move(f.W, ZoneMainTheater)
+		f.S.G.MoveOnBattlefield(f.W, ZoneMainTheater)
 		f.S.G.FlushTriggers()
 		f.S.G.LeaveBattlefield(f.W, f.S.G.EffectiveState(f.W))
 		f.S.G.ResolveStack()
@@ -99,7 +99,7 @@ func TestFR_TGT_001_ThatZoneAllStepActsOnLockedZone(t *testing.T) {
 	t.Run("Main Theater lock", func(t *testing.T) {
 		f := TzScene(t, tzAllWatcher(), ZoneReserves)
 		TzScript(f.S)
-		f.S.Fx.Move(f.W, ZoneMainTheater)
+		f.S.G.MoveOnBattlefield(f.W, ZoneMainTheater)
 		f.S.G.FlushTriggers()
 		f.S.G.ResolveStack()
 		why := "an untargeted step with \"in that zone\" acts on every asset in the locked Main Theater and nothing else (SVY-R45)"
@@ -112,7 +112,7 @@ func TestFR_TGT_001_ThatZoneAllStepActsOnLockedZone(t *testing.T) {
 	t.Run("Reserves lock", func(t *testing.T) {
 		f := TzScene(t, tzAllWatcher(), ZoneMainTheater)
 		TzScript(f.S)
-		f.S.Fx.Move(f.W, ZoneReserves)
+		f.S.G.MoveOnBattlefield(f.W, ZoneReserves)
 		f.S.G.FlushTriggers()
 		f.S.G.ResolveStack()
 		why := "an untargeted step with \"in that zone\" acts on the locked player's own Reserves only (SVY-R45, FR-ZON-001)"
@@ -128,7 +128,7 @@ func TestFR_TGT_001_ThatZonePickOffersLockedZone(t *testing.T) {
 	// Covers: SVY-R45, SVY-R14
 	f := TzScene(t, tzPickWatcher(), ZoneReserves)
 	TzScript(f.S)
-	f.S.Fx.Move(f.W, ZoneMainTheater)
+	f.S.G.MoveOnBattlefield(f.W, ZoneMainTheater)
 	f.S.G.FlushTriggers()
 	f.S.MoveTo(f.Res1, ZoneMainTheater) // enters the locked zone after the flush
 	f.S.MoveTo(f.Main0, ZoneReserves)   // leaves the locked zone after the flush
