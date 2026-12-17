@@ -83,3 +83,4 @@ Completed task rows moved from [`../../BOARD.md`](../../BOARD.md). Each task's f
 | T-0371 | Rule scenario tests move to pkg/engine/ruletests, and the docs follow (#214; wave D.1 harness, sonnet) | done |
 | T-0372 | `pkg/sim`'s tests use `enginetest`, and their copy of the engine harness goes (#216; wave D.2 harness, flash) | done |
 | T-0373 | `Fixture.Move` goes: a move that fires triggers is a rule step (#217; wave D.2 harness, flash) | done |
+| T-0374 | The `takeCard` and `putCard` unit tests go back to `pkg/engine` (#218; wave D.2 harness, sonnet) | done |
