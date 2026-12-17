@@ -4,7 +4,7 @@ title: "Card-only helpers leave enginetest, path.go and factions.go split by top
 kind: harness
 tier: sonnet
 wave: D.2
-status: review
+status: done
 branch: m3/autoloop-wave-d.2/T-0375-card-only-helpers
 depends_on: [T-0374]
 claims: [file:pkg/engine/enginetest/path.go, file:pkg/engine/enginetest/factions.go, file:pkg/engine/cardtests/helpers_test.go, file:pkg/engine/enginetest/doc.go]
@@ -71,16 +71,17 @@ Every helper keeps its name, its doc comment and its body, except as a case says
 More than four non-test files, because it is a move (Runbook D2.4): only `doc.go` gets new text.
 
 ## Done When
-- [ ] `git ls-files "pkg/engine/enginetest/path.go" "pkg/engine/enginetest/factions.go"` lists nothing
-- [ ] `git grep -nE "\.(PhalanxChooser|GivePaid|DeployPaid|CardWithTrigger)\(" -- pkg` finds nothing
-- [ ] `go doc ./pkg/engine/enginetest` no longer says it asserts nothing
-- [ ] `go test ./pkg/engine/...` passes
-- [ ] `go run ./cmd/cardtown lint fences` passes
-- [ ] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
-- [ ] `go tool task sim-compare -- autoloop/m3-wave-d.2` passes (starter and stress sims byte-identical to the run branch)
+- [x] `git ls-files "pkg/engine/enginetest/path.go" "pkg/engine/enginetest/factions.go"` lists nothing
+- [x] `git grep -nE "\.(PhalanxChooser|GivePaid|DeployPaid|CardWithTrigger)\(" -- pkg` finds nothing
+- [x] `go doc ./pkg/engine/enginetest` no longer says it asserts nothing
+- [x] `go test ./pkg/engine/...` passes
+- [x] `go run ./cmd/cardtown lint fences` passes
+- [x] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
+- [x] `go tool task sim-compare -- autoloop/m3-wave-d.2` passes (starter and stress sims byte-identical to the run branch)
 
 `go tool task check` and `sim-compare` take several minutes each: use a timeout above the two-minute default. The lead compares the sorted test names (1956 under `pkg/engine/...`) and lists `enginetest`'s users at review.
 
 ## Log
 - 2026-12-16 lead-architect (wave D.2 run, session 4): Written from directive #219, first in board order after #218, with #222, whose row allows it in any of these tasks and whose paragraph #219 changes anyway; `ready` (a harness task skips `tests`). Sonnet: it deletes files and edits 32 test files, which a headless Flash run isn't allowed or suited to. The lead listed every user of every `enginetest` declaration with the type checker, not by name, and dry-ran all the cases in a scratch worktree, not committed: `go vet`, `go test ./pkg/...`, `lint fences` and the same 1956 names pass. How the list differs from the directive's 22 names: (a) its acceptance covers all of `enginetest`, so five helpers outside the two files go too (`GivePaid`, `DeployPaid`, `CardWithTrigger`, `TargetAsks`, `PicksOf`); (b) `RemnantChooser`, `SctLabels` and `TargetAsk` stay, because an `enginetest` helper that rule tests use calls each (`RemnantOrdersScene`, `SctScript`, `EnactAsk`), which the directive's "and that no `enginetest` declaration calls" keeps; `RrScene` and `CountKind` stay for the same reason. This commit also makes the ADR 0011 edit that #219 (1) gives the lead (approved by the user, 2026-12-14): the card-only rule under "Where a new test goes", with the same words in the layout table's `enginetest` row and the M3 design note's Boundaries row. #222's note for `workflow-steward` needs nothing: the skills already say `enginetest` holds setup and the shared assertion helpers (`kernel-engineer` §2).
 - 2026-12-16 kernel-engineer (sonnet): Moved with a script (scratch, removed) that cut each declaration with its doc comment and appended it as the task lists: 23 helpers to cardtests/helpers_test.go (engine. qualifier dropped, four Scene methods turned into functions, DeployPaid calls GivePaid(s, ...)), the rest of path.go and factions.go to scene/targeting/piles/combat, then git rm of both files. Calls rewritten with the three gofmt -r commands and sed for PhalanxChooser (8 calls); path_armorer_test.go line 20 and doc.go as written. Reuse: none needed, a pure move. Results: git grep of the four method calls finds nothing; go doc no longer says it asserts nothing; go test -list finds 1956 tests under pkg/engine/...; go test ./pkg/engine/... passes; go tool task check passes; go tool task sim-compare -- autoloop/m3-wave-d.2 passes. Reviewer: the 39-file diff is mostly moved text; check helpers_test.go imports and that no body changed beyond engine. and the four receivers.
+- 2026-12-16 lead-architect (D5, round 1): Approved, merged into `autoloop/m3-wave-d.2` as 2853508e. Scope: only Allowed Files changed, in one `feat(engine)` commit (7dd98a47), with no test commit, as the task said. Verified against the diff, not the Log: everything under `pkg` is identical to the lead's dry run, so no body, assertion or test name changed beyond the `engine.` qualifier, the four receivers and their calls. Reuse: no old name or wrapper is left (`git grep` for the four method calls finds nothing). The lead's typed listing of `enginetest`'s users: the only declarations whose outside users are all in `cardtests` are the five that an `enginetest` helper calls (`RemnantChooser`, `SctLabels`, `RrScene`, `TargetAsk`, `CountKind`). Gates re-run in a review worktree: the same 1956 test names; `go tool task check` exit 0 (`lint fences` included); `lint rules` 59 of 62, unchanged; `go tool task sim` exit 0 (P0 61.0%, P1 38.0%, draws 1.0%, no monitor violation); `go tool task sim-compare -- autoloop/m3-wave-d.2` `[PASS]`. #219 and #222 applied.

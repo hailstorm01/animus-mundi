@@ -84,3 +84,4 @@ Completed task rows moved from [`../../BOARD.md`](../../BOARD.md). Each task's f
 | T-0372 | `pkg/sim`'s tests use `enginetest`, and their copy of the engine harness goes (#216; wave D.2 harness, flash) | done |
 | T-0373 | `Fixture.Move` goes: a move that fires triggers is a rule step (#217; wave D.2 harness, flash) | done |
 | T-0374 | The `takeCard` and `putCard` unit tests go back to `pkg/engine` (#218; wave D.2 harness, sonnet) | done |
+| T-0375 | Card-only helpers leave `enginetest`, `path.go` and `factions.go` split by topic, and the package doc says what is true (#219, #222; wave D.2 harness, sonnet) | done |
