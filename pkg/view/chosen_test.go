@@ -14,17 +14,17 @@ import (
 // still in a discard pile. A slot with nothing left stays, empty.
 func TestStackView_ChosenOmitsAssetsThatLeft(t *testing.T) {
 	s := newScene(t)
-	src := s.put(0, engine.ZoneMainTheater, testUnit("Chooser", 1, 1, ability.Keywords{}))
-	stays := s.put(1, engine.ZoneMainTheater, testUnit("Still Here", 1, 1, ability.Keywords{}))
-	gone := s.put(1, engine.ZoneReserves, testUnit("Gone Away", 1, 1, ability.Keywords{}))
-	s.g.Stack = []*engine.StackItem{{
+	src := s.Put(0, engine.ZoneMainTheater, testUnit("Chooser", 1, 1, ability.Keywords{}))
+	stays := s.Put(1, engine.ZoneMainTheater, testUnit("Still Here", 1, 1, ability.Keywords{}))
+	gone := s.Put(1, engine.ZoneReserves, testUnit("Gone Away", 1, 1, ability.Keywords{}))
+	s.G.Stack = []*engine.StackItem{{
 		Kind: engine.StackAbility, Controller: 0, Source: src.ID, Inst: src.Inst,
 		Chosen: [][]int{{gone.ID, stays.ID}, {gone.ID}},
 	}}
-	s.g.Players[1].Reserves = nil // gone leaves the battlefield before the view is taken
+	s.G.Players[1].Reserves = nil // gone leaves the battlefield before the view is taken
 
 	for seat := engine.PlayerID(0); seat < 2; seat++ {
-		v := view.PlayerView(s.g, seat)
+		v := view.PlayerView(s.G, seat)
 		if len(v.Stack) != 1 {
 			t.Fatalf("seat %d: stack = %+v", seat, v.Stack)
 		}
