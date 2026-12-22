@@ -4,7 +4,7 @@ title: "pkg/view's tests use enginetest's scene, and their copy of it goes (#224
 kind: harness
 tier: flash
 wave: D.2
-status: review
+status: done
 branch: m3/autoloop-wave-d.2/T-0379-view-tests-use-enginetest
 depends_on: [T-0372, T-0378]
 claims: [file:pkg/view/view_test.go, helper:enginetest.SceneOf]
@@ -76,14 +76,15 @@ No new test: the existing tests are the check, and this task edits them only as 
 - This task file (status and Log)
 
 ## Done When
-- [ ] `git grep -n -F -e nextID -e 'Theater = append' -e 'type scene struct' -e 'func (s *scene)' -- pkg/view` finds nothing
-- [ ] `git grep -n -w -F -e 's.g' -e 's.put' -e 's.inst' -e 's.id' -- pkg/view` finds nothing
-- [ ] `go test -list '.*' ./pkg/view` lists the same 31 test names as the run branch
-- [ ] `go test ./pkg/view` passes
-- [ ] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
+- [x] `git grep -n -F -e nextID -e 'Theater = append' -e 'type scene struct' -e 'func (s *scene)' -- pkg/view` finds nothing
+- [x] `git grep -n -w -F -e 's.g' -e 's.put' -e 's.inst' -e 's.id' -- pkg/view` finds nothing
+- [x] `go test -list '.*' ./pkg/view` lists the same 31 test names as the run branch
+- [x] `go test ./pkg/view` passes
+- [x] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
 
 The lead checks in review that a view which leaks an instance ID still fails the tests (the directive's mutant). The engineer doesn't edit `view.go` for that.
 
 ## Log
 - 2026-12-21 lead-architect (wave D.2 run, session 8): Written from directive #224, the last directive of the wave; `ready` (a harness task skips `tests`). Flash: the edits are listed one by one. The lead dry-ran them in a scratch worktree (not committed): `go vet` and `go test ./pkg/view` pass, with the same 31 names, and three mutants of `view.go` (an opponent's hand instance ID, an asset's instance ID, an opponent's discard instance ID) each fail. Beyond the directive's text, with the same intent: cards go into hands, decks and discard piles through `Give`, `OnTop` and `InDiscard`, not by hand, and the two checks that already matched whole numbers share `hasNumber` with the three that now must. Nothing equivalent to `SceneOf` exists: `sceneWith` is the only place that builds a `Scene`, and it now calls it.
 - 2026-12-21 kernel-engineer: Reuse search across `pkg/engine/enginetest/*.go` confirmed `sceneWith` in `scene.go` was the only `Scene` constructor and no `SceneOf` equivalent existed; reused `Scene.Put`, `Give`, `OnTop`, `InDiscard`, `Fx.NewID` and `Fx.Place`. In commit `048bdbf5` (`feat(view): use enginetest scene in view tests (T-0379)`): (1) added `enginetest.SceneOf(t, g)` in `pkg/engine/enginetest/scene.go` and had `sceneWith` delegate to it; (2) in `pkg/view/view_test.go`, imported `animus-mundi/pkg/engine/enginetest`, deleted `type scene` and `id`/`inst`/`put`, updated `newScene` and the two `&scene{…}` literals to call `enginetest.SceneOf`, embedded `*enginetest.Scene` in `contentScene`, added `loose` and `hasNumber`, migrated pile setup to `Give`/`OnTop`/`InDiscard`, unzoned instances to `loose`, face-down placement to `s.Fx.NewID`+`s.Fx.Place` (`TestView_Case2_FaceDown`) and `s.Put`+`FaceDown = true` (`TestView_FaceDownAssetHidesItsText`), and the five instance-ID JSON checks to `hasNumber`; (3) renamed `s.g`/`s.put` to `s.G`/`s.Put` across `view_test.go`, `chosen_test.go`, `stack_label_test.go` and `yield_test.go`, and replaced `yield_test.go`'s manual face-down append with `s.Put`+`fd.FaceDown = true`. Verification: both `Done When` `git grep` checks returned no matches (exit 1); `go test -list '.*' ./pkg/view` listed the same 31 test names; `go test ./pkg/view` passed (`5.530s`); `go tool task check` passed (`fmt-check`, `vet`, all tests including `pkg/sim`, and `cardtown lint --all`). Reviewer note: `TestView_Case2_FaceDown` keeps `Inst.ID: 424242` and its `"424242"` substring checks as specified, and `pkg/view/view.go` is untouched; setting `status: review`.
+- 2026-12-21 lead-architect (D5, round 1): Approved, merged into `autoloop/m3-wave-d.2` as b36b26e4. Scope: only Allowed Files changed, in one `feat(view)` commit (048bdbf5), with no test commit, as the task said. Verified against the diff, not the Log: the five files are identical to the lead's dry run except for one line break in `TestView_SearchInAGameStaysPrivate`. Reuse: `SceneOf` is now the only place that builds a `Scene`, and no old name survives (ADR 0007). Re-run on the committed branch: both greps find nothing; the same 31 `pkg/view` test names; the three mutants of `view.go` (an opponent's hand instance ID, an asset's instance ID, an opponent's discard instance ID) each fail; `go tool task check` exit 0; `lint rules` 59 of 62, unchanged; `go tool task sim` exit 0 (P0 61.0%, P1 38.0%, draws 1.0%, no monitor violation). `sim-compare` not run: #224 doesn't ask for it, and no code a sim builds changed. #224 applied.
