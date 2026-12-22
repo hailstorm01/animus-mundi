@@ -12,6 +12,7 @@ import (
 
 	"animus-mundi/pkg/engine"
 	"animus-mundi/pkg/engine/ability"
+	"animus-mundi/pkg/engine/enginetest"
 	"animus-mundi/pkg/eventlog"
 	"animus-mundi/pkg/sim"
 	"animus-mundi/pkg/view"
@@ -34,16 +35,9 @@ func testUnit(name string, power, health int, kw ability.Keywords) *engine.Card 
 		DeployZones: []engine.Zone{engine.ZoneReserves, engine.ZoneMainTheater}}
 }
 
-// scene is a game from NewGame whose exported state a test then sets by hand.
-// Instance and asset IDs start above the range NewGame uses.
-type scene struct {
-	g      *engine.Game
-	nextID int
-}
-
 // newScene starts a match where player 0 takes Turn 1, with HQs "Alpha HQ"
 // and "Beta HQ", then empties both hands, decks and discard piles.
-func newScene(t *testing.T) *scene {
+func newScene(t *testing.T) *enginetest.Scene {
 	t.Helper()
 	filler := func(name string) []*engine.Card {
 		out := make([]*engine.Card, 10)
@@ -66,28 +60,18 @@ func newScene(t *testing.T) *scene {
 	for _, p := range g.Players {
 		p.Hand, p.Deck, p.Discard = nil, nil, nil
 	}
-	return &scene{g: g, nextID: 100000}
+	return enginetest.SceneOf(t, g)
 }
 
-func (s *scene) id() int {
-	s.nextID++
-	return s.nextID
+// loose is a new instance of c, owned by p, that is in no zone.
+func loose(s *enginetest.Scene, p engine.PlayerID, c *engine.Card) *engine.Instance {
+	return &engine.Instance{ID: s.Fx.NewID(), Card: c, Owner: p}
 }
 
-func (s *scene) inst(p engine.PlayerID, c *engine.Card) *engine.Instance {
-	return &engine.Instance{ID: s.id(), Card: c, Owner: p}
-}
-
-// put places a Readied, face-up asset onto the battlefield.
-func (s *scene) put(p engine.PlayerID, zone engine.Zone, c *engine.Card) *engine.Asset {
-	a := &engine.Asset{ID: s.id(), Inst: s.inst(p, c), Controller: p, Zone: zone, Armor: c.Keywords.Armor}
-	switch zone {
-	case engine.ZoneMainTheater:
-		s.g.Theater = append(s.g.Theater, a)
-	case engine.ZoneReserves:
-		s.g.Players[p].Reserves = append(s.g.Players[p].Reserves, a)
-	}
-	return a
+// hasNumber reports whether js contains n as a whole number. The IDs in a scene
+// are small, so a plain substring search would find one inside another number.
+func hasNumber(js string, n int) bool {
+	return regexp.MustCompile(fmt.Sprintf(`\b%d\b`, n)).MatchString(js)
 }
 
 func mustJSON(t *testing.T, v any) string {
@@ -109,7 +93,7 @@ func cardNames(cs []view.CardView) []string {
 
 // contentScene is the Case 1 scene, also used by Case 3.
 type contentScene struct {
-	*scene
+	*enginetest.Scene
 	p0Hand                 *engine.Instance
 	p1Hand                 [2]*engine.Instance
 	sentry, lancer, raider *engine.Asset
@@ -118,33 +102,31 @@ type contentScene struct {
 
 func newContentScene(t *testing.T) *contentScene {
 	t.Helper()
-	s := &contentScene{scene: newScene(t)}
-	g := s.g
+	s := &contentScene{Scene: newScene(t)}
+	g := s.G
 	p0, p1 := g.Players[0], g.Players[1]
 
-	s.p0Hand = s.inst(0, testUnit("Alpha Courier", 2, 3, ability.Keywords{Ward: true}))
-	p0.Hand = []*engine.Instance{s.p0Hand}
+	s.p0Hand = s.Give(0, testUnit("Alpha Courier", 2, 3, ability.Keywords{Ward: true}))
 	s.p1Hand = [2]*engine.Instance{
-		s.inst(1, testUnit("Beta Secret Plan", 4, 4, ability.Keywords{})),
-		s.inst(1, testUnit("Beta Hidden Edge", 1, 5, ability.Keywords{Stalwart: true})),
+		s.Give(1, testUnit("Beta Secret Plan", 4, 4, ability.Keywords{})),
+		s.Give(1, testUnit("Beta Hidden Edge", 1, 5, ability.Keywords{Stalwart: true})),
 	}
-	p1.Hand = s.p1Hand[:]
 	for range 4 {
-		p0.Deck = append(p0.Deck, s.inst(0, testUnit("Alpha Reserve Stock", 1, 1, ability.Keywords{})))
+		s.OnTop(0, testUnit("Alpha Reserve Stock", 1, 1, ability.Keywords{}))
 	}
 	for range 3 {
-		p1.Deck = append(p1.Deck, s.inst(1, testUnit("Beta Deck Card", 1, 1, ability.Keywords{})))
+		s.OnTop(1, testUnit("Beta Deck Card", 1, 1, ability.Keywords{}))
 	}
-	p0.Discard = []*engine.Instance{s.inst(0, testUnit("Alpha Fallen", 1, 1, ability.Keywords{}))}
-	p1.Discard = []*engine.Instance{s.inst(1, testUnit("Beta Fallen", 1, 1, ability.Keywords{}))}
+	s.InDiscard(0, testUnit("Alpha Fallen", 1, 1, ability.Keywords{}))
+	s.InDiscard(1, testUnit("Beta Fallen", 1, 1, ability.Keywords{}))
 
 	p0.HQ.Damage = 4
-	s.sentry = s.put(0, engine.ZoneReserves, testUnit("Alpha Sentry", 2, 4, ability.Keywords{}))
+	s.sentry = s.Put(0, engine.ZoneReserves, testUnit("Alpha Sentry", 2, 4, ability.Keywords{}))
 	s.sentry.Damage, s.sentry.Armor, s.sentry.Exhausted, s.sentry.Modifiers = 1, 2, true, []engine.Modifier{{Layer: 5, Power: 3}}
-	s.lancer = s.put(0, engine.ZoneMainTheater, testUnit("Alpha Lancer", 3, 2, ability.Keywords{Aggressive: 2}))
-	s.raider = s.put(1, engine.ZoneMainTheater, testUnit("Beta Raider", 3, 3, ability.Keywords{Guardian: true}))
+	s.lancer = s.Put(0, engine.ZoneMainTheater, testUnit("Alpha Lancer", 3, 2, ability.Keywords{Aggressive: 2}))
+	s.raider = s.Put(1, engine.ZoneMainTheater, testUnit("Beta Raider", 3, 3, ability.Keywords{Guardian: true}))
 
-	s.incoming = s.inst(1, testUnit("Beta Incoming", 2, 2, ability.Keywords{}))
+	s.incoming = loose(s.Scene, 1, testUnit("Beta Incoming", 2, 2, ability.Keywords{}))
 	g.Stack = []*engine.StackItem{
 		{Kind: engine.StackDeploy, Controller: 1, Inst: s.incoming, Zone: engine.ZoneReserves},
 		{Kind: engine.StackAttack, Controller: 0, Source: s.lancer.ID, Target: s.raider.ID},
@@ -160,7 +142,7 @@ func newContentScene(t *testing.T) *contentScene {
 
 func TestView_Case1_Contents(t *testing.T) {
 	s := newContentScene(t)
-	g := s.g
+	g := s.G
 
 	v := view.PlayerView(g, 0)
 	js := mustJSON(t, v)
@@ -192,7 +174,7 @@ func TestView_Case1_Contents(t *testing.T) {
 		}
 	}
 	for _, inst := range s.p1Hand {
-		if strings.Contains(js, fmt.Sprint(inst.ID)) {
+		if hasNumber(js, inst.ID) {
 			t.Errorf("seat 0's view contains the opponent's hand instance ID %d", inst.ID)
 		}
 	}
@@ -250,7 +232,7 @@ func TestView_Case1_Contents(t *testing.T) {
 	}
 	for _, a := range append(append(slices.Clone(v.Theater), v.You.Reserves...), *v.You.HQ, *v.Opponent.HQ) {
 		for _, inst := range []*engine.Instance{s.sentry.Inst, s.lancer.Inst, s.raider.Inst} {
-			if strings.Contains(mustJSON(t, a), fmt.Sprint(inst.ID)) {
+			if hasNumber(mustJSON(t, a), inst.ID) {
 				t.Errorf("asset view %+v contains instance ID %d", a, inst.ID)
 			}
 		}
@@ -292,7 +274,7 @@ func TestView_Case1_Contents(t *testing.T) {
 			t.Errorf("seat 1's view names %q, a hidden card", name)
 		}
 	}
-	if strings.Contains(wjs, fmt.Sprint(s.p0Hand.ID)) {
+	if hasNumber(wjs, s.p0Hand.ID) {
 		t.Errorf("seat 1's view contains the opponent's hand instance ID %d", s.p0Hand.ID)
 	}
 	if w.You.HQ == nil || w.You.HQ.Card != "Beta HQ" || w.Opponent.HQ == nil || w.Opponent.HQ.Card != "Alpha HQ" ||
@@ -315,12 +297,11 @@ func TestView_Case1_Contents(t *testing.T) {
 
 func TestView_Case2_FaceDown(t *testing.T) {
 	s := newScene(t)
-	g := s.g
+	g := s.G
 	hidden := testUnit("Alpha Hidden Gem", 5, 7, ability.Keywords{Ward: true, Armor: 2})
-	fd := &engine.Asset{ID: s.id(), Inst: &engine.Instance{ID: 424242, Card: hidden, Owner: 0}, Controller: 0,
-		Zone: engine.ZoneMainTheater, FaceDown: true}
-	g.Theater = append(g.Theater, fd)
-	raider := s.put(1, engine.ZoneMainTheater, testUnit("Beta Raider", 3, 3, ability.Keywords{}))
+	fd := &engine.Asset{ID: s.Fx.NewID(), Inst: &engine.Instance{ID: 424242, Card: hidden, Owner: 0}, Controller: 0, FaceDown: true}
+	s.Fx.Place(fd, engine.ZoneMainTheater)
+	raider := s.Put(1, engine.ZoneMainTheater, testUnit("Beta Raider", 3, 3, ability.Keywords{}))
 
 	for seat := range engine.PlayerID(2) {
 		v := view.PlayerView(g, seat)
@@ -439,7 +420,7 @@ func stackCopy(st []*engine.StackItem) []engine.StackItem {
 
 func TestView_Case3_DeepCopy(t *testing.T) {
 	s := newContentScene(t)
-	g := s.g
+	g := s.G
 	for seat := range engine.PlayerID(2) {
 		ref := view.PlayerView(g, seat)
 		snap := g.Snapshot()
@@ -703,11 +684,11 @@ func TestView_Case5_LogLines(t *testing.T) {
 // T-0074: an Aggressive trigger is an Ability item whose Label names its keyword.
 func TestView_AbilityItemShowsItsKeyword(t *testing.T) {
 	s := newContentScene(t)
-	s.g.Stack = []*engine.StackItem{
+	s.G.Stack = []*engine.StackItem{
 		{Kind: engine.StackAbility, Controller: 0, Source: s.lancer.ID, Inst: s.lancer.Inst, FromKeyword: ability.KeywordTriggerAggressive},
 		{Kind: engine.StackAbility, Controller: 0, Source: s.sentry.ID, Inst: s.sentry.Inst},
 	}
-	v := view.PlayerView(s.g, 0)
+	v := view.PlayerView(s.G, 0)
 	if len(v.Stack) != 2 {
 		t.Fatalf("stack = %+v", v.Stack)
 	}
@@ -722,21 +703,20 @@ func TestView_AbilityItemShowsItsKeyword(t *testing.T) {
 // T-0081: a chosen card in a discard pile is shown by name, never by instance ID.
 func TestView_PileTargetShowsCardNamesNotInstanceIDs(t *testing.T) {
 	s := newScene(t)
-	src := s.put(0, engine.ZoneMainTheater, testUnit("Pile Source", 1, 1, ability.Keywords{}))
-	victim := s.put(1, engine.ZoneMainTheater, testUnit("Asset Target", 1, 1, ability.Keywords{}))
-	inPile := s.inst(0, testUnit("Card In Pile", 1, 1, ability.Keywords{}))
-	gone := s.inst(0, testUnit("Card Gone From Piles", 1, 1, ability.Keywords{}))
-	s.g.Players[0].Discard = []*engine.Instance{inPile}
-	s.g.Stack = []*engine.StackItem{{
+	src := s.Put(0, engine.ZoneMainTheater, testUnit("Pile Source", 1, 1, ability.Keywords{}))
+	victim := s.Put(1, engine.ZoneMainTheater, testUnit("Asset Target", 1, 1, ability.Keywords{}))
+	inPile := s.InDiscard(0, testUnit("Card In Pile", 1, 1, ability.Keywords{}))[0]
+	gone := loose(s, 0, testUnit("Card Gone From Piles", 1, 1, ability.Keywords{}))
+	s.G.Stack = []*engine.StackItem{{
 		Kind: engine.StackAbility, Controller: 0, Source: src.ID, Inst: src.Inst,
 		Chosen: [][]int{{victim.ID}, {inPile.ID, gone.ID}},
 	}}
-	s.g.Stack[0].Effect.Targets = []ability.Target{
+	s.G.Stack[0].Effect.Targets = []ability.Target{
 		{Filter: ability.Filter{Allegiance: ability.AllegianceOpposing, Kinds: ability.KindUnit}},
 		{Filter: ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit, Zone: ability.ZoneDiscard}},
 	}
 	for seat := engine.PlayerID(0); seat < 2; seat++ {
-		v := view.PlayerView(s.g, seat)
+		v := view.PlayerView(s.G, seat)
 		if len(v.Stack) != 1 {
 			t.Fatalf("seat %d: stack = %+v", seat, v.Stack)
 		}
@@ -760,7 +740,7 @@ func TestView_PileTargetShowsCardNamesNotInstanceIDs(t *testing.T) {
 			js = mustJSON(t, rest)
 		}
 		for _, id := range []int{inPile.ID, gone.ID} {
-			if regexp.MustCompile(fmt.Sprintf(`\b%d\b`, id)).MatchString(js) {
+			if hasNumber(js, id) {
 				t.Errorf("seat %d: the view carries a card instance ID %d outside its owner's own discard pile", seat, id)
 			}
 		}
@@ -773,9 +753,9 @@ func TestView_PileTargetShowsCardNamesNotInstanceIDs(t *testing.T) {
 // T-0122 Case 1: A Maneuver stack item shows its kind, card and asset targets.
 func TestView_ManeuverItemShowsItsCardAndTargets(t *testing.T) {
 	s := newScene(t)
-	opp := s.put(1, engine.ZoneMainTheater, testUnit("Opposing Unit", 1, 1, ability.Keywords{}))
-	volley := s.inst(0, &engine.Card{Name: "Alpha Volley", Type: engine.TypeManeuver})
-	s.g.Stack = []*engine.StackItem{{
+	opp := s.Put(1, engine.ZoneMainTheater, testUnit("Opposing Unit", 1, 1, ability.Keywords{}))
+	volley := loose(s, 0, &engine.Card{Name: "Alpha Volley", Type: engine.TypeManeuver})
+	s.G.Stack = []*engine.StackItem{{
 		Kind:       engine.StackManeuver,
 		Controller: 0,
 		Inst:       volley,
@@ -789,7 +769,7 @@ func TestView_ManeuverItemShowsItsCardAndTargets(t *testing.T) {
 	}}
 
 	for seat := engine.PlayerID(0); seat < 2; seat++ {
-		v := view.PlayerView(s.g, seat)
+		v := view.PlayerView(s.G, seat)
 		if len(v.Stack) != 1 {
 			t.Fatalf("seat %d: stack len = %d, want 1", seat, len(v.Stack))
 		}
@@ -824,12 +804,11 @@ func TestView_ManeuverItemShowsItsCardAndTargets(t *testing.T) {
 // T-0122 Case 2: A Maneuver's pile slot shows card names, as an Ability's does.
 func TestView_ManeuverPileTargetShowsCardNamesNotInstanceIDs(t *testing.T) {
 	s := newScene(t)
-	volley := s.inst(0, &engine.Card{Name: "Maneuver In Question", Type: engine.TypeManeuver})
-	victim := s.put(1, engine.ZoneMainTheater, testUnit("Asset Target", 1, 1, ability.Keywords{}))
-	inPile := s.inst(0, testUnit("Card In Pile", 1, 1, ability.Keywords{}))
-	gone := s.inst(0, testUnit("Card Gone From Piles", 1, 1, ability.Keywords{}))
-	s.g.Players[0].Discard = []*engine.Instance{inPile}
-	s.g.Stack = []*engine.StackItem{{
+	volley := loose(s, 0, &engine.Card{Name: "Maneuver In Question", Type: engine.TypeManeuver})
+	victim := s.Put(1, engine.ZoneMainTheater, testUnit("Asset Target", 1, 1, ability.Keywords{}))
+	inPile := s.InDiscard(0, testUnit("Card In Pile", 1, 1, ability.Keywords{}))[0]
+	gone := loose(s, 0, testUnit("Card Gone From Piles", 1, 1, ability.Keywords{}))
+	s.G.Stack = []*engine.StackItem{{
 		Kind:       engine.StackManeuver,
 		Controller: 0,
 		Source:     0,
@@ -844,7 +823,7 @@ func TestView_ManeuverPileTargetShowsCardNamesNotInstanceIDs(t *testing.T) {
 	}}
 
 	for seat := engine.PlayerID(0); seat < 2; seat++ {
-		v := view.PlayerView(s.g, seat)
+		v := view.PlayerView(s.G, seat)
 		if len(v.Stack) != 1 {
 			t.Fatalf("seat %d: stack = %+v", seat, v.Stack)
 		}
@@ -868,7 +847,7 @@ func TestView_ManeuverPileTargetShowsCardNamesNotInstanceIDs(t *testing.T) {
 			js = mustJSON(t, rest)
 		}
 		for _, id := range []int{inPile.ID, gone.ID} {
-			if regexp.MustCompile(fmt.Sprintf(`\b%d\b`, id)).MatchString(js) {
+			if hasNumber(js, id) {
 				t.Errorf("seat %d: the view carries a card instance ID %d outside its owner's own discard pile", seat, id)
 			}
 		}
@@ -881,26 +860,24 @@ func TestView_ManeuverPileTargetShowsCardNamesNotInstanceIDs(t *testing.T) {
 // T-0122 Case 5: After resolution, the card is in its owner's discard pile in both views, with no new event.
 func TestView_EnactedManeuverEndsInItsOwnersDiscard(t *testing.T) {
 	s := newScene(t)
-	s.g.Players[0].Req, s.g.Players[0].Tac = 2, 2
-	deckCard := s.inst(0, testUnit("Drawn Card", 1, 1, ability.Keywords{}))
-	s.g.Players[0].Deck = []*engine.Instance{deckCard}
+	s.G.Players[0].Req, s.G.Players[0].Tac = 2, 2
+	s.OnTop(0, testUnit("Drawn Card", 1, 1, ability.Keywords{}))
 	maneuverCard := &engine.Card{
 		Name: "Tactical Volley", Type: engine.TypeManeuver, ReqCost: 1, TacCost: 0,
 		Ability: &ability.Def{Effect: ability.Effect{Steps: []ability.Step{
 			{Op: ability.OpDraw, Amount: ability.Value{N: 1}},
 		}}},
 	}
-	mInst := s.inst(0, maneuverCard)
-	s.g.Players[0].Hand = []*engine.Instance{mInst}
-	initialHandCount := len(s.g.Players[0].Hand)
+	mInst := s.Give(0, maneuverCard)
+	initialHandCount := len(s.G.Players[0].Hand)
 
-	err := s.g.Apply(engine.Action{Kind: engine.ActEnact, Player: 0, Card: mInst.ID})
+	err := s.G.Apply(engine.Action{Kind: engine.ActEnact, Player: 0, Card: mInst.ID})
 	if err != nil {
 		t.Fatalf("apply ActEnact: %v", err)
 	}
 
-	v0 := view.PlayerView(s.g, 0)
-	v1 := view.PlayerView(s.g, 1)
+	v0 := view.PlayerView(s.G, 0)
+	v1 := view.PlayerView(s.G, 1)
 
 	if len(v0.You.Discard) == 0 || v0.You.Discard[len(v0.You.Discard)-1].Card != "Tactical Volley" {
 		t.Errorf("seat 0 You.Discard does not end with Tactical Volley: %+v", v0.You.Discard)
@@ -916,7 +893,7 @@ func TestView_EnactedManeuverEndsInItsOwnersDiscard(t *testing.T) {
 	}
 
 	for seat := engine.PlayerID(0); seat < 2; seat++ {
-		lines := view.LogLines(s.g.Log, seat)
+		lines := view.LogLines(s.G.Log, seat)
 		found := false
 		for _, l := range lines {
 			if strings.Contains(l, "Tactical Volley") {
@@ -933,15 +910,15 @@ func TestView_EnactedManeuverEndsInItsOwnersDiscard(t *testing.T) {
 // T-0122 Case 6: viewtest counts a Maneuver on the stack as public.
 func TestViewtest_ManeuverOnTheStackIsPublic(t *testing.T) {
 	s := newScene(t)
-	m := s.inst(0, &engine.Card{Name: "Alpha Volley", Type: engine.TypeManeuver})
-	s.g.Stack = []*engine.StackItem{{
+	m := loose(s, 0, &engine.Card{Name: "Alpha Volley", Type: engine.TypeManeuver})
+	s.G.Stack = []*engine.StackItem{{
 		Kind: engine.StackManeuver, Controller: 0, Inst: m,
 	}}
-	pub := viewtest.PublicNames(s.g)
+	pub := viewtest.PublicNames(s.G)
 	if !pub["Alpha Volley"] {
 		t.Errorf("PublicNames does not include Maneuver on stack Alpha Volley")
 	}
-	hid := viewtest.HiddenNames(s.g, 0)
+	hid := viewtest.HiddenNames(s.G, 0)
 	if hid["Alpha Volley"] {
 		t.Errorf("HiddenNames includes Maneuver on stack Alpha Volley")
 	}
@@ -990,10 +967,10 @@ func TestView_ActivatedAbilityItemShowsItsTargets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &scene{g: g, nextID: 100000}
-	a := s.put(0, engine.ZoneMainTheater, src)
-	s.put(1, engine.ZoneMainTheater, testUnit("Foe One", 1, 5, ability.Keywords{}))
-	s.put(1, engine.ZoneMainTheater, testUnit("Foe Two", 1, 5, ability.Keywords{}))
+	s := enginetest.SceneOf(t, g)
+	a := s.Put(0, engine.ZoneMainTheater, src)
+	s.Put(1, engine.ZoneMainTheater, testUnit("Foe One", 1, 5, ability.Keywords{}))
+	s.Put(1, engine.ZoneMainTheater, testUnit("Foe Two", 1, 5, ability.Keywords{}))
 	asked = 0
 	if err := g.Apply(engine.Action{Kind: engine.ActActivate, Player: 0, Asset: a.ID, Ability: 0}); err != nil {
 		t.Fatal(err)
@@ -1020,14 +997,14 @@ func TestView_ActivatedAbilityItemShowsItsTargets(t *testing.T) {
 // T-0161 Case 1: An asset's printed rules text is visible in view.AssetView.
 func TestView_AssetTextIsPrinted(t *testing.T) {
 	s := newScene(t)
-	g := s.g
+	g := s.G
 	c0 := testUnit("Unit Zero", 2, 2, ability.Keywords{})
 	c0.RulesText = "exhaust: test text"
-	a0 := s.put(0, engine.ZoneReserves, c0)
+	a0 := s.Put(0, engine.ZoneReserves, c0)
 
 	c1 := testUnit("Unit One", 3, 3, ability.Keywords{})
 	c1.RulesText = "T1: other text"
-	a1 := s.put(1, engine.ZoneMainTheater, c1)
+	a1 := s.Put(1, engine.ZoneMainTheater, c1)
 
 	for seat := range engine.PlayerID(2) {
 		v := view.PlayerView(g, seat)
@@ -1075,17 +1052,11 @@ func TestView_AssetTextIsPrinted(t *testing.T) {
 // T-0161 Case 2: A face-down asset hides its printed rules text.
 func TestView_FaceDownAssetHidesItsText(t *testing.T) {
 	s := newScene(t)
-	g := s.g
+	g := s.G
 	hidden := testUnit("Alpha Secret Agent", 2, 2, ability.Keywords{})
 	hidden.RulesText = "Alpha secret text"
-	fd := &engine.Asset{
-		ID:         s.id(),
-		Inst:       &engine.Instance{ID: s.id(), Card: hidden, Owner: 0},
-		Controller: 0,
-		Zone:       engine.ZoneMainTheater,
-		FaceDown:   true,
-	}
-	g.Theater = append(g.Theater, fd)
+	fd := s.Put(0, engine.ZoneMainTheater, hidden)
+	fd.FaceDown = true
 
 	for seat := range engine.PlayerID(2) {
 		v := view.PlayerView(g, seat)
@@ -1114,11 +1085,11 @@ func TestView_FaceDownAssetHidesItsText(t *testing.T) {
 // to both seats, and only while its controller is Cornered (SVY-R18).
 func TestView_KeywordBehindCorneredShowsOnlyWhileCornered(t *testing.T) {
 	s := newScene(t)
-	g := s.g
+	g := s.G
 	c := testUnit("Alpha Brawler", 2, 2, ability.Keywords{})
 	c.Ability = &ability.Def{Cornered: ability.WhileCornered{Keywords: ability.Keywords{Aggressive: 3}}}
-	brawler := s.put(0, engine.ZoneMainTheater, c)
-	s.put(1, engine.ZoneMainTheater, testUnit("Beta One", 1, 1, ability.Keywords{}))
+	brawler := s.Put(0, engine.ZoneMainTheater, c)
+	s.Put(1, engine.ZoneMainTheater, testUnit("Beta One", 1, 1, ability.Keywords{}))
 
 	keywords := func(seat engine.PlayerID) []string {
 		t.Helper()
@@ -1141,7 +1112,7 @@ func TestView_KeywordBehindCorneredShowsOnlyWhileCornered(t *testing.T) {
 	}
 
 	want("1 against 1, not Cornered", nil)
-	second := s.put(1, engine.ZoneMainTheater, testUnit("Beta Two", 1, 1, ability.Keywords{}))
+	second := s.Put(1, engine.ZoneMainTheater, testUnit("Beta Two", 1, 1, ability.Keywords{}))
 	want("1 against 2, Cornered", []string{"Aggressive 3"})
 	g.Theater = slices.DeleteFunc(g.Theater, func(a *engine.Asset) bool { return a == second })
 	want("back to 1 against 1, not Cornered", nil)
@@ -1153,7 +1124,7 @@ func TestView_KeywordBehindCorneredShowsOnlyWhileCornered(t *testing.T) {
 func TestView_HandCardCarriesItsCostNow(t *testing.T) {
 	s := newContentScene(t)
 	for seat := range engine.PlayerID(2) {
-		v := view.PlayerView(s.g, seat)
+		v := view.PlayerView(s.G, seat)
 		if len(v.You.Hand) == 0 || len(v.You.Discard) == 0 || len(v.Opponent.Discard) == 0 {
 			t.Fatalf("seat %d: hand %+v, discards %+v and %+v, want a card in each", seat, v.You.Hand, v.You.Discard, v.Opponent.Discard)
 		}
@@ -1179,12 +1150,9 @@ func TestView_HandCardShowsItsLowerCost(t *testing.T) {
 		t.Fatalf("load cards: %v", err)
 	}
 	s := newScene(t)
-	p0 := s.g.Players[0]
-	p0.Hand = []*engine.Instance{s.inst(0, cards["Boneyard Amalgam"])}
-	for range 3 {
-		p0.Discard = append(p0.Discard, s.inst(0, cards["Saboteur"]))
-	}
-	v := view.PlayerView(s.g, 0)
+	s.Give(0, cards["Boneyard Amalgam"])
+	s.InDiscard(0, cards["Saboteur"], cards["Saboteur"], cards["Saboteur"])
+	v := view.PlayerView(s.G, 0)
 	if len(v.You.Hand) != 1 {
 		t.Fatalf("hand %+v, want the one card", v.You.Hand)
 	}
@@ -1442,12 +1410,13 @@ func TestView_SearchInAGameStaysPrivate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &scene{g: g, nextID: 100000}
-	g.Players[0].Deck = []*engine.Instance{
-		s.inst(0, testUnit("Alpha Search One", 1, 1, ability.Keywords{})),
-		s.inst(0, testUnit("Alpha Search Two", 1, 1, ability.Keywords{})),
-		s.inst(0, testUnit("Alpha Search Three", 1, 1, ability.Keywords{})),
-	}
+	s := enginetest.SceneOf(t, g)
+	g.Players[0].Deck = nil
+	s.OnTop(0,
+		testUnit("Alpha Search One", 1, 1, ability.Keywords{}),
+		testUnit("Alpha Search Two", 1, 1, ability.Keywords{}),
+		testUnit("Alpha Search Three", 1, 1, ability.Keywords{}),
+	)
 	src := testUnit("Search Unit", 1, 5, ability.Keywords{})
 	src.Ability = &ability.Def{
 		Activated: []ability.Activated{
@@ -1457,7 +1426,7 @@ func TestView_SearchInAGameStaysPrivate(t *testing.T) {
 			},
 		},
 	}
-	a := s.put(0, engine.ZoneMainTheater, src)
+	a := s.Put(0, engine.ZoneMainTheater, src)
 
 	if err := g.Apply(engine.Action{Kind: engine.ActActivate, Player: 0, Asset: a.ID, Ability: 0}); err != nil {
 		t.Fatal(err)
@@ -1533,20 +1502,20 @@ func TestView_HealLineShowsToBothSeats(t *testing.T) {
 		Effect: ability.Effect{Steps: []ability.Step{{Op: ability.OpHeal, Amount: ability.Value{N: 2}, Subject: ability.SubjectAll,
 			Filter: ability.Filter{Allegiance: ability.AllegianceAllied, Kinds: ability.KindUnit}}}},
 	}}}
-	healer := s.put(0, engine.ZoneMainTheater, src)
+	healer := s.Put(0, engine.ZoneMainTheater, src)
 	healer.Damage = 3
-	hidden := s.put(0, engine.ZoneReserves, testUnit("Hidden Recruit", 1, 5, ability.Keywords{}))
+	hidden := s.Put(0, engine.ZoneReserves, testUnit("Hidden Recruit", 1, 5, ability.Keywords{}))
 	hidden.FaceDown, hidden.Damage = true, 1
-	if err := s.g.Apply(engine.Action{Kind: engine.ActActivate, Player: 0, Asset: healer.ID, Ability: 0}); err != nil {
+	if err := s.G.Apply(engine.Action{Kind: engine.ActActivate, Player: 0, Asset: healer.ID, Ability: 0}); err != nil {
 		t.Fatal(err)
 	}
 	want := map[int]string{
 		healer.ID: fmt.Sprintf("%s heals 2", healer),
 		hidden.ID: fmt.Sprintf("face-down Scratch Company#%d heals 1", hidden.ID),
 	}
-	lines := [2][]string{view.LogLines(s.g.Log, 0), view.LogLines(s.g.Log, 1)}
+	lines := [2][]string{view.LogLines(s.G.Log, 0), view.LogLines(s.G.Log, 1)}
 	seen := 0
-	for i, e := range s.g.Log {
+	for i, e := range s.G.Log {
 		if e.Kind != engine.EventHeal {
 			continue
 		}
@@ -1569,8 +1538,8 @@ func TestView_HealLineShowsToBothSeats(t *testing.T) {
 func TestView_OwnDiscardCardsCarryInstanceIDs(t *testing.T) {
 	s := newContentScene(t)
 	for seat := range engine.PlayerID(2) {
-		v := view.PlayerView(s.g, seat)
-		own, opp := s.g.Players[seat].Discard, s.g.Players[1-seat].Discard
+		v := view.PlayerView(s.G, seat)
+		own, opp := s.G.Players[seat].Discard, s.G.Players[1-seat].Discard
 		if len(own) == 0 || len(opp) == 0 || len(v.You.Discard) != len(own) || len(v.Opponent.Discard) != len(opp) {
 			t.Fatalf("seat %d: discards %+v and %+v, want one entry per card in %d and %d", seat, v.You.Discard, v.Opponent.Discard, len(own), len(opp))
 		}

@@ -89,6 +89,12 @@ func sceneWith(t *testing.T, hq0, hq1 *engine.Card) *Scene {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return SceneOf(t, g)
+}
+
+// SceneOf wraps g, a match the test started itself with engine.NewGame, in a
+// Scene. NewScene and HqScene are for a test that needs no match of its own.
+func SceneOf(t *testing.T, g *engine.Game) *Scene {
 	return &Scene{T: t, G: g, Fx: g.Fixture(access.Key{})}
 }
 

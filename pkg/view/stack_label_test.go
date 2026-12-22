@@ -16,17 +16,17 @@ import (
 
 func TestView_StackItemLabel(t *testing.T) {
 	s := newScene(t)
-	up := s.put(0, engine.ZoneMainTheater, testUnit("Open Source", 1, 1, ability.Keywords{}))
-	down := s.put(1, engine.ZoneMainTheater, testUnit("Secret Source", 1, 1, ability.Keywords{}))
+	up := s.Put(0, engine.ZoneMainTheater, testUnit("Open Source", 1, 1, ability.Keywords{}))
+	down := s.Put(1, engine.ZoneMainTheater, testUnit("Secret Source", 1, 1, ability.Keywords{}))
 	down.FaceDown = true
-	s.g.Stack = []*engine.StackItem{
+	s.G.Stack = []*engine.StackItem{
 		{Kind: engine.StackAbility, Controller: 0, Source: up.ID, Inst: up.Inst, FromKeyword: ability.KeywordTriggerAggressive},
 		{Kind: engine.StackAbility, Controller: 1, Source: down.ID, Inst: down.Inst},
 		{Kind: engine.StackMarch, Controller: 0, Source: up.ID, Zone: engine.ZoneMainTheater},
 	}
 	want := []string{"Aggressive trigger of Open Source", "ability of Scratch Company", "March"}
 	for seat := engine.PlayerID(0); seat < 2; seat++ {
-		v := view.PlayerView(s.g, seat)
+		v := view.PlayerView(s.G, seat)
 		var got []string
 		for _, it := range v.Stack {
 			got = append(got, it.Label)
