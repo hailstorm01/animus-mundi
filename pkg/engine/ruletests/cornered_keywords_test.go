@@ -20,29 +20,6 @@ import (
 // This file does not compile until ability.WhileCornered and
 // ability.Def.Cornered exist.
 
-// aggressiveItems counts the Aggressive keyword items among placed.
-func aggressiveItems(items []StackItem) int {
-	n := 0
-	for _, it := range items {
-		if it.Kind == StackAbility && it.FromKeyword == ability.KeywordTriggerAggressive {
-			n++
-		}
-	}
-	return n
-}
-
-// snapKeywords returns the Snapshot's Keywords for the asset.
-func snapKeywords(t *testing.T, s *Scene, a *Asset) ability.Keywords {
-	t.Helper()
-	for _, as := range s.G.Snapshot().Theater {
-		if as.ID == a.ID {
-			return as.Keywords
-		}
-	}
-	t.Fatalf("asset %d is not in the Snapshot's Theater", a.ID)
-	return ability.Keywords{}
-}
-
 // pickTarget installs a chooser for seat p that answers a DecideTarget with the
 // option referring to victim, and a DecideOrder with the Aggressive keyword
 // item first (placed first, so it resolves last), then the rest.
@@ -71,78 +48,6 @@ func pickTarget(s *Scene, p PlayerID, victim *Asset) {
 		}
 		s.T.Errorf("unexpected decision %q", d.Prompt)
 		return Answer{Timeout: true}
-	})
-}
-
-// --- Allshan, Chainbreaker Revenant (SVY-R18) ---
-
-func TestCard_Allshan_HasAggressiveOnlyWhileCornered(t *testing.T) {
-	// Covers: FR-KWD-002e, FR-LAY-001
-	s := NewScene(t)
-	al := s.Put(0, ZoneMainTheater, s.Card("Allshan, Chainbreaker Revenant"))
-	s.Put(1, ZoneMainTheater, Unit("Enemy", 0, 5, ability.Keywords{}))
-	if got := s.G.Keywords(al).Aggressive; got != 0 {
-		t.Errorf("1 against 1 is not Cornered, so Allshan has no Aggressive: got %d (SVY-R18)", got)
-	}
-	if got := snapKeywords(t, s, al).Aggressive; got != 0 {
-		t.Errorf("Snapshot keywords agree: not Cornered, Aggressive 0, got %d", got)
-	}
-	extra := s.Put(1, ZoneMainTheater, Unit("Second Enemy", 0, 5, ability.Keywords{}))
-	if got := s.G.Keywords(al).Aggressive; got != 3 {
-		t.Errorf("Cornered (1 against 2): Allshan has Aggressive 3, got %d (SVY-R18)", got)
-	}
-	if got := snapKeywords(t, s, al).Aggressive; got != 3 {
-		t.Errorf("Snapshot keywords agree: Cornered, Aggressive 3, got %d", got)
-	}
-	s.MoveTo(extra, ZoneReserves)
-	if got := s.G.Keywords(al).Aggressive; got != 0 {
-		t.Errorf("no longer Cornered once the extra enemy leaves the Main Theater: Aggressive 0, got %d (SVY-R18)", got)
-	}
-}
-
-func TestCard_Allshan_InReservesHasAggressiveWhileItsControllerIsCornered(t *testing.T) {
-	// Covers: FR-KWD-002e
-	s := NewScene(t)
-	al := s.Put(0, ZoneReserves, s.Card("Allshan, Chainbreaker Revenant"))
-	s.Put(1, ZoneMainTheater, Unit("Enemy", 0, 5, ability.Keywords{}))
-	if got := s.G.Keywords(al).Aggressive; got != 3 {
-		t.Errorf("Cornered belongs to the controller and counts the Main Theater only (0 against 1): Aggressive 3 in Reserves, got %d", got)
-	}
-	s.Put(0, ZoneMainTheater, Unit("Ally", 0, 5, ability.Keywords{}))
-	if got := s.G.Keywords(al).Aggressive; got != 0 {
-		t.Errorf("1 against 1 is not Cornered: Aggressive 0, got %d", got)
-	}
-}
-
-func TestCard_Allshan_AggressiveComesFromTheKeyword(t *testing.T) {
-	// Covers: FR-KWD-002e, SVY-R18
-	t.Run("cornered", func(t *testing.T) {
-		s := NewScene(t)
-		al := s.Put(0, ZoneMainTheater, s.Card("Allshan, Chainbreaker Revenant"))
-		def := s.Put(1, ZoneMainTheater, Unit("Wall", 0, 20, ability.Keywords{}))
-		s.Put(1, ZoneMainTheater, Unit("Second Wall", 0, 20, ability.Keywords{}))
-		items := RecordPlaced(s)
-		s.Do(s.Attack(al, def))
-		if n := aggressiveItems(*items); n != 1 {
-			t.Fatalf("Cornered attack places one Aggressive keyword item: got %d in %+v (FR-KWD-002f)", n, *items)
-		}
-		for _, it := range *items {
-			if it.FromKeyword == ability.KeywordTriggerAggressive && it.Source != al.ID {
-				t.Errorf("the Aggressive item's source is Allshan: %+v", it)
-			}
-		}
-		s.WantDamage(def, 8)
-	})
-	t.Run("not cornered", func(t *testing.T) {
-		s := NewScene(t)
-		al := s.Put(0, ZoneMainTheater, s.Card("Allshan, Chainbreaker Revenant"))
-		def := s.Put(1, ZoneMainTheater, Unit("Wall", 0, 20, ability.Keywords{}))
-		items := RecordPlaced(s)
-		s.Do(s.Attack(al, def))
-		if n := aggressiveItems(*items); n != 0 {
-			t.Errorf("not Cornered, no Aggressive item: got %d in %+v", n, *items)
-		}
-		s.WantDamage(def, 5)
 	})
 }
 
@@ -192,7 +97,7 @@ func TestFR_LAY_003_CorneredAggressiveIsCheckedWhenTheAttackHappens(t *testing.T
 		if s.Alive(victim) {
 			t.Fatalf("precondition: the printed trigger resolves first and kills the victim")
 		}
-		if n := aggressiveItems(*items); n != 1 {
+		if n := AggressiveItems(*items); n != 1 {
 			t.Errorf("Cornered when the attack happened: one Aggressive item placed, got %d", n)
 		}
 		s.WantDamage(def, 5) // power 2 + Aggressive 3; the item was already placed (FR-LAY-003)
@@ -211,7 +116,7 @@ func TestFR_LAY_003_CorneredAggressiveIsCheckedWhenTheAttackHappens(t *testing.T
 		if s.Alive(ally) {
 			t.Fatalf("precondition: the printed trigger kills the allied asset")
 		}
-		if n := aggressiveItems(*items); n != 0 {
+		if n := AggressiveItems(*items); n != 0 {
 			t.Errorf("not Cornered when the attack happened: no Aggressive item, got %d", n)
 		}
 		s.WantDamage(def, 2) // printed power only
@@ -313,7 +218,7 @@ func TestFR_ZON_005_FaceDownAssetHasNoCorneredKeyword(t *testing.T) {
 		}
 		items := RecordPlaced(s)
 		s.Do(s.Attack(f, def))
-		if n := aggressiveItems(*items); n != 0 {
+		if n := AggressiveItems(*items); n != 0 {
 			t.Errorf("face-down, no Aggressive item: got %d", n)
 		}
 	})

@@ -239,6 +239,25 @@ func OffersEnact(g *engine.Game, inst *engine.Instance) bool {
 	return false
 }
 
+// EnactFor gives player 0 the named real Maneuver and enough resources, and
+// returns the card instance. Req is 3 and Tac is 5 beforehand.
+func EnactFor(s *Scene, name string) *engine.Instance {
+	inst := s.Give(0, s.Card(name))
+	p := s.G.Players[0]
+	p.Req, p.Tac = 3, 5
+	return inst
+}
+
+// WantRequisitionCost fails unless inst's effective cost is wantReq Requisition and
+// no Tactics.
+func WantRequisitionCost(t *testing.T, s *Scene, inst *engine.Instance, wantReq int, why string) {
+	t.Helper()
+	req, tac := s.G.EffectiveCost(inst)
+	if req != wantReq || tac != 0 {
+		t.Errorf("%s: effective cost R%d T%d, want R%d T0 (FR-CST-001)", why, req, tac, wantReq)
+	}
+}
+
 // LastDiscard returns the instance last put on p's discard pile, or nil if it is empty.
 func LastDiscard(p *engine.Player) *engine.Instance {
 	if len(p.Discard) == 0 {

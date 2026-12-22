@@ -225,8 +225,7 @@ func TestFR_MNV_001_FizzledManeuverStillGoesToDiscard(t *testing.T) {
 	}
 }
 
-func TestCard_SupportedManeuverNeedsAnEffect(t *testing.T) {
-	// Covers: FR-MNV-001
+func TestFR_MNV_001_SupportedManeuverNeedsAnEffect(t *testing.T) {
 	eff := Steps(DrawN(1))
 	modal := ability.Effect{Modes: []ability.Effect{Mode(nil, DrawN(1))}, ChooseN: 1}
 	cases := []struct {

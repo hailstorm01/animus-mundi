@@ -13,8 +13,8 @@ import (
 // additional cost is "kill an allied unit". The cost is paid on declaration,
 // its triggers go on the stack above the Maneuver, a replaced kill still pays
 // it, and a Maneuver whose cost cannot be paid cannot be enacted. Maneuvers are
-// synthetic; the real cards are tested in cardtests/animus_maneuvers_test.go.
-// Player 0 is the active player and enacts.
+// synthetic, except in the last two tests, which enact the real cards. Player 0
+// is the active player and enacts.
 
 // killCostManeuver is maneuver(...) with the printed cost "As an additional
 // cost to enact this maneuver, kill an allied unit."
@@ -220,4 +220,102 @@ func TestFR_MOD_001_KillCostSingleOptionNotAsked(t *testing.T) {
 	if LastDiscard(s.G.Players[0]) != inst {
 		t.Errorf("the Maneuver resolves and is discarded (FR-TRN-003a)")
 	}
+}
+
+// Rhapsody's Embrace (T-0128): "As an additional cost to enact this maneuver,
+// kill an allied unit." / "Kill chosen opposing unit." Costs 0 Requisition, 3
+// Tactics. Feed the Despoiler: the same cost / "Draw 2 cards." Costs 1 Tactics.
+
+func TestFR_TRN_003a_RhapsodysEmbrace(t *testing.T) {
+	// Covers: SVY-R29, FR-TGT-001
+	s := NewScene(t)
+	a1 := s.Put(0, ZoneMainTheater, Unit("Ally One", 1, 5, ability.Keywords{}))
+	a2 := s.Put(0, ZoneMainTheater, Unit("Ally Two", 1, 5, ability.Keywords{}))
+	f1 := s.Put(1, ZoneMainTheater, Unit("Foe One", 1, 5, ability.Keywords{}))
+	f2 := s.Put(1, ZoneMainTheater, Unit("Foe Two", 1, 5, ability.Keywords{}))
+	inst := EnactFor(s, "Rhapsody's Embrace")
+	ScriptTargetAndPayer(s, f2, a2)
+	s.Do(EnactAction(inst))
+	p0, p1 := s.G.Players[0], s.G.Players[1]
+	if s.Alive(a2) || !InDiscardPile(p0, a2.Inst) || !s.Alive(a1) {
+		t.Errorf("the chosen allied unit is killed as the cost and no other (FR-TRN-003a)")
+	}
+	if s.Alive(f2) || !InDiscardPile(p1, f2.Inst) || !s.Alive(f1) {
+		t.Errorf("the chosen opposing unit is killed and no other (printed effect)")
+	}
+	if LastDiscard(p0) != inst {
+		t.Errorf("the Maneuver is in its owner's discard pile")
+	}
+	if p0.Req != 3 || p0.Tac != 2 {
+		t.Errorf("it costs 3 Tactics and no Requisition: pool R%d T%d, want R3 T2", p0.Req, p0.Tac)
+	}
+
+	t.Run("no opposing unit", func(t *testing.T) {
+		s := NewScene(t)
+		s.Put(0, ZoneMainTheater, Unit("Ally", 1, 5, ability.Keywords{}))
+		inst := EnactFor(s, "Rhapsody's Embrace")
+		if OffersEnact(s.G, inst) {
+			t.Errorf("without an opposing unit to kill the Maneuver is not offered, though an allied unit could pay (SVY-R29)")
+		}
+		s.Reject(EnactAction(inst))
+		if !InHand(s.G.Players[0], inst) {
+			t.Errorf("the card stays in hand (SVY-R29)")
+		}
+	})
+	t.Run("no allied unit", func(t *testing.T) {
+		s := NewScene(t)
+		s.Put(1, ZoneMainTheater, Unit("Foe", 1, 5, ability.Keywords{}))
+		inst := EnactFor(s, "Rhapsody's Embrace")
+		if OffersEnact(s.G, inst) {
+			t.Errorf("without an allied unit to kill the Maneuver is not offered (SVY-R29, FR-TRN-003a)")
+		}
+		s.Reject(EnactAction(inst))
+		if !InHand(s.G.Players[0], inst) {
+			t.Errorf("the card stays in hand (SVY-R29)")
+		}
+	})
+}
+
+func TestFR_TRN_003a_FeedTheDespoiler(t *testing.T) {
+	// Covers: SVY-R29
+	s := NewScene(t)
+	a1 := s.Put(0, ZoneMainTheater, Unit("Ally One", 1, 5, ability.Keywords{}))
+	a2 := s.Put(0, ZoneReserves, Unit("Ally Two", 1, 5, ability.Keywords{}))
+	inst := EnactFor(s, "Feed the Despoiler")
+	p := s.G.Players[0]
+	hand, deck := len(p.Hand), len(p.Deck)
+	ScriptTargetAndPayer(s, nil, a1)
+	s.Do(EnactAction(inst))
+	if s.Alive(a1) || !InDiscardPile(p, a1.Inst) || !s.Alive(a2) {
+		t.Errorf("the chosen allied unit is killed as the cost and no other (FR-TRN-003a)")
+	}
+	if got := len(p.Hand) - (hand - 1); got != 2 {
+		t.Errorf("its controller draws 2 cards: hand grew by %d beyond the Maneuver leaving, want 2", got)
+	}
+	if got := deck - len(p.Deck); got != 2 {
+		t.Errorf("2 cards left the deck, got %d", got)
+	}
+	if p.Req != 3 || p.Tac != 4 {
+		t.Errorf("it costs 1 Tactics: pool R%d T%d, want R3 T4", p.Req, p.Tac)
+	}
+
+	t.Run("a Scratch Company can pay", func(t *testing.T) {
+		s := NewScene(t)
+		sc := s.PutScratch(0)
+		inst := EnactFor(s, "Feed the Despoiler")
+		if !OffersEnact(s.G, inst) {
+			t.Fatalf("a face-down Scratch Company is an allied unit, so the cost is payable (FR-TRN-003a)")
+		}
+		s.Do(EnactAction(inst))
+		if s.Alive(sc) || !InDiscardPile(s.G.Players[0], sc.Inst) {
+			t.Errorf("the Scratch Company is killed as the cost (FR-TRN-003a)")
+		}
+	})
+	t.Run("no allied unit", func(t *testing.T) {
+		s := NewScene(t)
+		inst := EnactFor(s, "Feed the Despoiler")
+		if OffersEnact(s.G, inst) {
+			t.Errorf("without an allied unit to kill the Maneuver is not offered (SVY-R29)")
+		}
+	})
 }
