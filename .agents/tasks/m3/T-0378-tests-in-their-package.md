@@ -4,7 +4,7 @@ title: "Rule tests in ruletests, card tests in cardtests (#223, harness, sonnet)
 kind: harness
 tier: sonnet
 wave: D.2
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-d.2/T-0378-tests-in-their-package
 depends_on: [T-0377]
 claims: [file:pkg/engine/ruletests/cornered_keywords_test.go, file:pkg/engine/cardtests/path_allshan_test.go, helper:enginetest.AggressiveItems, helper:enginetest.EnactFor, helper:enginetest.WantRequisitionCost]
