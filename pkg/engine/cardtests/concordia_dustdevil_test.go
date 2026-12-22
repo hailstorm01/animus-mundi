@@ -11,7 +11,7 @@ import (
 // Tests for T-0305: Swirling Dustdevil, "This unit costs R1 less to deploy for each
 // maneuver card in your discard pile." (FR-CST-001). The real cards are loaded from
 // data/cards. Printed cost is R8 T0. Player 0 is the active player. It reuses
-// AmalgamCost and AmalgamDeployLegal (helpers_test.go).
+// AmalgamDeployLegal (helpers_test.go).
 
 // dustScene is a scene with a Swirling Dustdevil in player 0's hand.
 func dustScene(t *testing.T) (*Scene, *Instance) {
@@ -42,29 +42,29 @@ func dustAssetOf(s *Scene, inst *Instance) *Asset {
 
 func TestCard_SwirlingDustdevil_PrintedCostWithNoManeuverCards(t *testing.T) {
 	s, inst := dustScene(t)
-	AmalgamCost(t, s, inst, 8, "an empty discard pile")
+	WantRequisitionCost(t, s, inst, 8, "an empty discard pile")
 	s.InDiscard(0, s.Card("Saboteur"), s.Card("Hammerhand Bivouac"), s.Card("Swirling Dustdevil"))
-	AmalgamCost(t, s, inst, 8, "only unit and structure cards in the pile, a second Swirling Dustdevil included")
+	WantRequisitionCost(t, s, inst, 8, "only unit and structure cards in the pile, a second Swirling Dustdevil included")
 }
 
 func TestCard_SwirlingDustdevil_OneLessPerManeuverCard(t *testing.T) {
 	s, inst := dustScene(t)
 	s.InDiscard(0, dustManeuvers(s, 3)...)
 	s.InDiscard(0, s.Card("Saboteur"), s.Card("Hammerhand Bivouac"))
-	AmalgamCost(t, s, inst, 5, "3 Maneuver cards of different factions in the pile")
+	WantRequisitionCost(t, s, inst, 5, "3 Maneuver cards of different factions in the pile")
 	s.InDiscard(0, s.Card("Fortify"))
-	AmalgamCost(t, s, inst, 4, "a fourth Maneuver card put in the pile afterwards")
+	WantRequisitionCost(t, s, inst, 4, "a fourth Maneuver card put in the pile afterwards")
 	s.InDiscard(0, s.Card("Fortify"), s.Card("Fortify"))
-	AmalgamCost(t, s, inst, 2, "copies of one name count each")
+	WantRequisitionCost(t, s, inst, 2, "copies of one name count each")
 }
 
 func TestCard_SwirlingDustdevil_OpponentsPileNotCounted(t *testing.T) {
 	s, inst := dustScene(t)
 	s.InDiscard(1, dustManeuvers(s, 3)...)
-	AmalgamCost(t, s, inst, 8, "Maneuver cards only in the opposing pile")
+	WantRequisitionCost(t, s, inst, 8, "Maneuver cards only in the opposing pile")
 	s.InDiscard(0, dustManeuvers(s, 2)...)
 	s.InDiscard(1, dustManeuvers(s, 2)...)
-	AmalgamCost(t, s, inst, 6, "2 Maneuver cards in each pile count only player 0's")
+	WantRequisitionCost(t, s, inst, 6, "2 Maneuver cards in each pile count only player 0's")
 }
 
 func TestCard_SwirlingDustdevil_ManeuverCardsElsewhereNotCounted(t *testing.T) {
@@ -75,7 +75,7 @@ func TestCard_SwirlingDustdevil_ManeuverCardsElsewhereNotCounted(t *testing.T) {
 	s.OnTop(0, dustManeuvers(s, 2)...)
 	fd := s.PutScratch(0)
 	fd.Inst.Card = s.Card("Steel Rain")
-	AmalgamCost(t, s, inst, 8, "Maneuver cards in hand, in the deck and as a face-down Scratch Company are not in the discard pile")
+	WantRequisitionCost(t, s, inst, 8, "Maneuver cards in hand, in the deck and as a face-down Scratch Company are not in the discard pile")
 }
 
 func TestCard_SwirlingDustdevil_KilledScratchCompanyManeuverCounts(t *testing.T) {
@@ -94,20 +94,20 @@ func TestCard_SwirlingDustdevil_KilledScratchCompanyManeuverCounts(t *testing.T)
 	if !InDiscardPile(p, down.Inst) || down.Inst.Card.Type != TypeManeuver || down.Inst.Card.Name != "Steel Rain" {
 		t.Fatalf("a destroyed Scratch Company's card goes to the pile with its printed characteristics, a Maneuver (FR-ZON-005)")
 	}
-	AmalgamCost(t, s, inst, 7, "the destroyed Scratch Company's Maneuver card is in the pile")
+	WantRequisitionCost(t, s, inst, 7, "the destroyed Scratch Company's Maneuver card is in the pile")
 }
 
 func TestCard_SwirlingDustdevil_EnactedManeuverCounts(t *testing.T) {
 	// Covers: FR-MNV-001
 	s, inst := dustScene(t)
-	AmalgamCost(t, s, inst, 8, "before enacting")
+	WantRequisitionCost(t, s, inst, 8, "before enacting")
 	m := s.Give(0, s.Card("Growing Legion"))
 	s.SetPool(0, 0, 1)
 	s.Do(EnactAction(m))
 	if len(s.G.Stack) != 0 || !InDiscardPile(s.G.Players[0], m) {
 		t.Fatalf("the resolved Maneuver is in its owner's discard pile (FR-MNV-001)")
 	}
-	AmalgamCost(t, s, inst, 7, "an enacted Growing Legion, once resolved, is a Maneuver card in the pile")
+	WantRequisitionCost(t, s, inst, 7, "an enacted Growing Legion, once resolved, is a Maneuver card in the pile")
 }
 
 func TestCard_SwirlingDustdevil_CostRisesWhenAManeuverLeavesThePile(t *testing.T) {
@@ -115,17 +115,17 @@ func TestCard_SwirlingDustdevil_CostRisesWhenAManeuverLeavesThePile(t *testing.T
 	scav := s.Put(0, ZoneMainTheater, s.Card("Boneyard Scavenger"))
 	s.SetPool(0, 0, 1)
 	s.InDiscard(0, dustManeuvers(s, 3)...)
-	AmalgamCost(t, s, inst, 5, "3 Maneuver cards in the pile")
+	WantRequisitionCost(t, s, inst, 5, "3 Maneuver cards in the pile")
 	s.Script(0, Answer{Picks: []int{0}})
 	s.Do(Activate(scav, 0))
-	AmalgamCost(t, s, inst, 6, "one Maneuver card returned to hand leaves 2 in the pile")
+	WantRequisitionCost(t, s, inst, 6, "one Maneuver card returned to hand leaves 2 in the pile")
 }
 
 func TestCard_SwirlingDustdevil_CostClampsAtZero(t *testing.T) {
 	for _, n := range []int{8, 10} {
 		s, inst := dustScene(t)
 		s.InDiscard(0, dustManeuvers(s, n)...)
-		AmalgamCost(t, s, inst, 0, "Maneuver cards in the pile, never negative")
+		WantRequisitionCost(t, s, inst, 0, "Maneuver cards in the pile, never negative")
 		s.SetPool(0, 0, 0)
 		if !AmalgamDeployLegal(s, inst) {
 			t.Fatalf("%d Maneuver cards: a Deploy costing R0 is legal with an empty pool (FR-CST-001)", n)
@@ -216,7 +216,7 @@ func TestCard_SwirlingDustdevil_ReducesOnlyItself(t *testing.T) {
 	s, _ := dustScene(t)
 	s.InDiscard(0, dustManeuvers(s, 3)...)
 	second := s.Give(0, s.Card("Swirling Dustdevil"))
-	AmalgamCost(t, s, second, 5, "a second Dustdevil in hand reads its own text")
+	WantRequisitionCost(t, s, second, 5, "a second Dustdevil in hand reads its own text")
 	check(t, s, "a Dustdevil in hand")
 	s2 := NewScene(t)
 	s2.Put(0, ZoneMainTheater, s2.Card("Swirling Dustdevil"))
@@ -229,5 +229,5 @@ func TestCard_SwirlingDustdevil_PrintedCostInTheDiscardPile(t *testing.T) {
 	s := NewScene(t)
 	insts := s.InDiscard(0, s.Card("Swirling Dustdevil"))
 	s.InDiscard(0, dustManeuvers(s, 3)...)
-	AmalgamCost(t, s, insts[0], 8, "a Dustdevil in the discard pile reads its printed cost, the reduction is hand-active")
+	WantRequisitionCost(t, s, insts[0], 8, "a Dustdevil in the discard pile reads its printed cost, the reduction is hand-active")
 }

@@ -11,16 +11,6 @@ import (
 // Tests for T-0318 (Hellfire Armorers): "Ward" / "Allied units in the same zone have Aggressive 1."
 // Player 0 controls the Armorers and is the active player. Every defender has power 0 and enough health to survive.
 
-func hfAggressiveItems(items []StackItem) int {
-	n := 0
-	for _, it := range items {
-		if it.FromKeyword == ability.KeywordTriggerAggressive {
-			n++
-		}
-	}
-	return n
-}
-
 func hfFoe(s *Scene) *Asset {
 	return s.Put(1, ZoneMainTheater, Unit("Dummy", 0, 20, ability.Keywords{}))
 }
@@ -79,7 +69,7 @@ func TestCard_HellfireArmorers_AlliedAttackerGetsOneMorePower(t *testing.T) {
 	def := hfFoe(s)
 	items := RecordPlaced(s)
 	s.Do(s.Attack(att, def))
-	if n := hfAggressiveItems(*items); n != 1 {
+	if n := AggressiveItems(*items); n != 1 {
 		t.Errorf("one Aggressive item is placed for the granted Aggressive 1: %d (FR-KWD-002f)", n)
 	}
 	s.WantDamage(def, 3)
@@ -159,7 +149,7 @@ func TestCard_HellfireArmorers_GoneBeforeTheAttackGrantsNothing(t *testing.T) {
 	}
 	items := RecordPlaced(s)
 	s.Do(s.Attack(att, def))
-	if n := hfAggressiveItems(*items); n != 0 {
+	if n := AggressiveItems(*items); n != 0 {
 		t.Errorf("no Aggressive item is placed: %d (FR-KWD-002f)", n)
 	}
 	s.WantDamage(def, 2)

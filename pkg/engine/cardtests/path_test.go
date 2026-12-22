@@ -147,30 +147,6 @@ func TestCard_Saboteur_ItselfIsALegalAlliedTarget(t *testing.T) {
 	s.WantDamage(e, 2)
 }
 
-// FR-TGT-003 "Deployment Triggers Without Legal Targets" names Saboteur: with
-// no opposing non-Scratch unit, the opposing clause does nothing, the Saboteur
-// still deploys, and the allied clause still resolves (on the only allied
-// unit, the Saboteur itself, chosen without a question).
-// Covers: FR-TGT-001, FR-MOD-001
-func TestFR_TGT_003_SaboteurWithNoOpposingNonScratchUnitStillDeploysAndAlliedClauseResolves(t *testing.T) {
-	s := NewScene(t)
-	sc := s.PutScratch(1) // an opposing Scratch Company is not a legal target of the opposing clause
-	s.Script(0)
-	c := DeployPath(s, "Saboteur", 3)
-	a := AssetOf(s.G, c)
-	if a == nil {
-		t.Fatalf("Saboteur still enters the battlefield (FR-TGT-003)")
-	}
-	if n := len(s.Asked(0)); n != 0 {
-		t.Errorf("no legal opposing target and one legal allied target: no question (FR-MOD-001), asked %d times", n)
-	}
-	s.WantDamage(a, 1)
-	s.WantDamage(sc, 0)
-	if got := TotalDamage(s.G); got != 1 {
-		t.Errorf("only the allied clause resolves: total damage %d, want 1 (FR-TGT-003)", got)
-	}
-}
-
 // Covers: FR-TGT-003
 func TestCard_Saboteur_NoOpposingUnitStillResolvesAlliedClauseOnChosenUnit(t *testing.T) {
 	s := NewScene(t)

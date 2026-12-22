@@ -24,6 +24,17 @@ func RecordPlaced(s *Scene) *[]engine.StackItem {
 	return &items
 }
 
+// AggressiveItems counts the Aggressive keyword items among the placed items (RecordPlaced).
+func AggressiveItems(items []engine.StackItem) int {
+	n := 0
+	for _, it := range items {
+		if it.Kind == engine.StackAbility && it.FromKeyword == ability.KeywordTriggerAggressive {
+			n++
+		}
+	}
+	return n
+}
+
 // The rules-text lines FixtureDir prints on its cards.
 const (
 	// LineA is a line with an apostrophe in it, printed once by "Test Unit" and twice by "Twin Unit".

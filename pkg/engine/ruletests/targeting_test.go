@@ -13,8 +13,9 @@ import (
 // Tests for chosen targets on triggered abilities (T-0017): conjunction
 // filters (FR-TGT-001), two-stage verification (FR-TGT-003), Ward
 // (FR-KWD-002h), non-combat damage mitigation (FR-REP-004) and cascading
-// triggers (FR-TRG-004). Cards here are synthetic: a unit deploys from hand
-// into Reserves and its deploy trigger deals damage to chosen entities.
+// triggers (FR-TRG-004). Cards here are synthetic, except the Saboteur: a unit
+// deploys from hand into Reserves and its deploy trigger deals damage to chosen
+// entities.
 // Choices are observed through the scripted chooser's recorded Decisions.
 // Scene.PutScratch(p) is a requested helper (see the task's Helpers Needed).
 
@@ -314,6 +315,30 @@ func TestFR_TGT_003_NoLegalTargetAsksNothingDamagesNothingAndDeploys(t *testing.
 	}
 	if len(s.G.Stack) != 0 {
 		t.Errorf("the stack is empty after resolution: %d items", len(s.G.Stack))
+	}
+}
+
+// FR-TGT-003 "Deployment Triggers Without Legal Targets" names Saboteur: with
+// no opposing non-Scratch unit, the opposing clause does nothing, the Saboteur
+// still deploys, and the allied clause still resolves (on the only allied
+// unit, the Saboteur itself, chosen without a question).
+// Covers: FR-TGT-001, FR-MOD-001
+func TestFR_TGT_003_SaboteurWithNoOpposingNonScratchUnitStillDeploysAndAlliedClauseResolves(t *testing.T) {
+	s := NewScene(t)
+	sc := s.PutScratch(1) // an opposing Scratch Company is not a legal target of the opposing clause
+	s.Script(0)
+	c := DeployPath(s, "Saboteur", 3)
+	a := AssetOf(s.G, c)
+	if a == nil {
+		t.Fatalf("Saboteur still enters the battlefield (FR-TGT-003)")
+	}
+	if n := len(s.Asked(0)); n != 0 {
+		t.Errorf("no legal opposing target and one legal allied target: no question (FR-MOD-001), asked %d times", n)
+	}
+	s.WantDamage(a, 1)
+	s.WantDamage(sc, 0)
+	if got := TotalDamage(s.G); got != 1 {
+		t.Errorf("only the allied clause resolves: total damage %d, want 1 (FR-TGT-003)", got)
 	}
 }
 

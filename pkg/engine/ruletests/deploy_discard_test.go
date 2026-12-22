@@ -15,7 +15,8 @@ import (
 // with Action.From = ZoneDiscard. The stack must be empty, the card moves from
 // the pile onto the stack, its effective cost is paid and the permission's
 // additional costs are paid after the push, their triggers going on top.
-// Cards are synthetic. Player 0 is the active player and deploys.
+// Cards are synthetic, except in TestFR_CST_001_ReductionOnlyFromHand. Player 0
+// is the active player and deploys.
 
 func TestFR_TRN_003_DiscardDeployPaysItsKillCostAfterThePush(t *testing.T) {
 	// Covers: FR-TRN-003a
@@ -224,6 +225,14 @@ func TestFR_CST_001_HandReductionDoesNotApplyInThePile(t *testing.T) {
 	if p.Req != 0 || p.Tac != 0 {
 		t.Errorf("the pile deploy pays the printed cost: pool R%d T%d, want R0 T0 (FR-CST-001)", p.Req, p.Tac)
 	}
+}
+
+func TestFR_CST_001_ReductionOnlyFromHand(t *testing.T) {
+	// Covers: FR-CST-001
+	s := NewScene(t)
+	insts := s.InDiscard(0, s.Card("Boneyard Amalgam"))
+	s.InDiscard(0, s.Card("Saboteur"), s.Card("Saboteur"), s.Card("Saboteur"))
+	WantRequisitionCost(t, s, insts[0], 10, "a Boneyard Amalgam in the discard pile reads its printed cost (activeZone HAND)")
 }
 
 func TestFR_TRN_003_HandDeployIgnoresThePermission(t *testing.T) {

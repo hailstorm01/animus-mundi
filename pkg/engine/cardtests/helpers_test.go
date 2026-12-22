@@ -28,14 +28,6 @@ const (
 
 func deploySappers(s *Scene) *Card { return DeployPath(s, "Chainbreaker Sappers", 2) }
 
-func AmalgamCost(t *testing.T, s *Scene, inst *Instance, wantReq int, why string) {
-	t.Helper()
-	req, tac := s.G.EffectiveCost(inst)
-	if req != wantReq || tac != 0 {
-		t.Errorf("%s: effective cost R%d T%d, want R%d T0 (FR-CST-001)", why, req, tac, wantReq)
-	}
-}
-
 func AmalgamDeployLegal(s *Scene, inst *Instance) bool {
 	for _, a := range s.G.LegalActions() {
 		if a.Kind == ActDeploy && a.Card == inst.ID && a.Zone == ZoneReserves {
@@ -143,15 +135,6 @@ func ColossusCycle(s *Scene, a *Asset) {
 	}
 	s.EndTurn()
 	s.EndTurn()
-}
-
-// EnactFor gives player 0 the named real Maneuver and enough resources, and
-// returns the card instance. Req is 3 and Tac is 5 beforehand.
-func EnactFor(s *Scene, name string) *Instance {
-	inst := s.Give(0, s.Card(name))
-	p := s.G.Players[0]
-	p.Req, p.Tac = 3, 5
-	return inst
 }
 
 // DamageEventsOn returns how many damage events in the log hit asset a.

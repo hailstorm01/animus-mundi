@@ -29,34 +29,34 @@ func amalgamUnits(s *Scene, n int) []*Card {
 func TestCard_BoneyardAmalgam_PrintedCostWithNoUnitCards(t *testing.T) {
 	s, inst := amalgamScene(t)
 	s.InDiscard(0, s.Card("Steel Rain"), s.Card("Hammerhand Bivouac"))
-	AmalgamCost(t, s, inst, 10, "only a Maneuver and a Structure in the pile")
+	WantRequisitionCost(t, s, inst, 10, "only a Maneuver and a Structure in the pile")
 }
 
 func TestCard_BoneyardAmalgam_OneLessPerUnitCard(t *testing.T) {
 	s, inst := amalgamScene(t)
 	s.InDiscard(0, amalgamUnits(s, 3)...)
 	s.InDiscard(0, s.Card("Steel Rain"), s.Card("Hammerhand Bivouac"))
-	AmalgamCost(t, s, inst, 7, "3 unit cards in the pile")
+	WantRequisitionCost(t, s, inst, 7, "3 unit cards in the pile")
 	s.InDiscard(0, s.Card("Saboteur"))
-	AmalgamCost(t, s, inst, 6, "a fourth unit card put in the pile afterwards")
+	WantRequisitionCost(t, s, inst, 6, "a fourth unit card put in the pile afterwards")
 }
 
 func TestCard_BoneyardAmalgam_OpponentsPileNotCounted(t *testing.T) {
 	s, inst := amalgamScene(t)
 	s.InDiscard(1, amalgamUnits(s, 3)...)
-	AmalgamCost(t, s, inst, 10, "unit cards only in the opponent's pile")
+	WantRequisitionCost(t, s, inst, 10, "unit cards only in the opponent's pile")
 }
 
 func TestCard_BoneyardAmalgam_CountsAnotherAmalgamInThePile(t *testing.T) {
 	s, inst := amalgamScene(t)
 	s.InDiscard(0, s.Card("Boneyard Amalgam"))
-	AmalgamCost(t, s, inst, 9, "a second Boneyard Amalgam (a unit card) in the pile")
+	WantRequisitionCost(t, s, inst, 9, "a second Boneyard Amalgam (a unit card) in the pile")
 }
 
 func TestCard_BoneyardAmalgam_CostClampsAtZero(t *testing.T) {
 	s, inst := amalgamScene(t)
 	s.InDiscard(0, amalgamUnits(s, 12)...)
-	AmalgamCost(t, s, inst, 0, "12 unit cards in the pile, never negative")
+	WantRequisitionCost(t, s, inst, 0, "12 unit cards in the pile, never negative")
 	s.SetPool(0, 0, 0)
 	if !AmalgamDeployLegal(s, inst) {
 		t.Fatalf("a Deploy costing R0 is legal with an empty pool (FR-CST-001)")
@@ -89,12 +89,4 @@ func TestCard_BoneyardAmalgam_DeployPaysTheLowerCost(t *testing.T) {
 		}
 		s.Reject(DeployToReservesAction(inst))
 	})
-}
-
-func TestFR_CST_001_ReductionOnlyFromHand(t *testing.T) {
-	// Covers: FR-CST-001
-	s := NewScene(t)
-	insts := s.InDiscard(0, s.Card("Boneyard Amalgam"))
-	s.InDiscard(0, amalgamUnits(s, 3)...)
-	AmalgamCost(t, s, insts[0], 10, "a Boneyard Amalgam in the discard pile reads its printed cost (activeZone HAND)")
 }
