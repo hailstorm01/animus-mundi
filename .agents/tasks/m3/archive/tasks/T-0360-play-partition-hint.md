@@ -4,7 +4,7 @@ title: "cardtown play says what a partition answer is: one option per card, the 
 kind: harness
 tier: flash
 wave: D.2
-status: review
+status: done
 branch: m3/autoloop-wave-d.2/T-0360-play-partition-hint
 depends_on: [T-0358]
 claims: [harness:terminalChooser partition prompt]
@@ -13,7 +13,7 @@ requirements: [FR-MOD-001]
 ---
 
 ## Goal
-`cardtown play`'s terminal chooser handles a partitioned decision (`Decision.Parts`, [ADR 0010](../../../docs/architecture/decisions/0010-partitioned-looks-are-one-decision.md), T-0358) with its existing multi-pick prompt, which says only *"Choose 3-3 options"* and, on a wrong answer, *"pick 3 to 3 option(s), no repeats"*. The stakeholder plays the Concordia deck at the playtest checkpoint (design note Deliverable 5), and *Hourglass Diviner*, *Samsara* and *Light of the World Soul* all ask one. When this is done, the prompt says where cards may go, how many each place takes and what the order means, and a wrong answer is told what is wrong with it.
+`cardtown play`'s terminal chooser handles a partitioned decision (`Decision.Parts`, [ADR 0010](../../../../../docs/architecture/decisions/0010-partitioned-looks-are-one-decision.md), T-0358) with its existing multi-pick prompt, which says only *"Choose 3-3 options"* and, on a wrong answer, *"pick 3 to 3 option(s), no repeats"*. The stakeholder plays the Concordia deck at the playtest checkpoint (design note Deliverable 5), and *Hourglass Diviner*, *Samsara* and *Light of the World Soul* all ask one. When this is done, the prompt says where cards may go, how many each place takes and what the order means, and a wrong answer is told what is wrong with it.
 
 ## Inputs
 - `cmd/cardtown/play_input.go`: `terminalChooser` (line 44) and `shownOptions` (line 143).
@@ -77,12 +77,13 @@ A wrong answer prints one `Invalid choice: …` line and then the question again
 - This task file (status and Log)
 
 ## Done When
-- [ ] `go test ./cmd/cardtown -run TestPlay_ChooserExplainsAPartition` passes, and failed before the implementation commit
-- [ ] `go test ./cmd/cardtown` passes, with every other test file unchanged
-- [ ] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
+- [x] `go test ./cmd/cardtown -run TestPlay_ChooserExplainsAPartition` passes, and failed before the implementation commit
+- [x] `go test ./cmd/cardtown` passes, with every other test file unchanged
+- [x] `go tool task check` passes (gofmt, `go vet`, every test, `cardtown lint --all`)
 
 ## Log
 - 2026-12-02 lead-architect (wave D run, session 3): Queued by T-0358's plan (D2.4). Acceptance Cases and Allowed Files (`cmd/cardtown/play_input.go` and its test) are written against the code of the day once T-0358 is `done`.
 - 2026-12-16 lead-architect: Moved to wave D.2 (design note Deliverable 5c), after directives #216 to #223, which block it. Still `queued`.
 - 2026-12-21 lead-architect (wave D.2 run, session 9): Acceptance Cases and Allowed Files written against the code of the day; `ready` (a harness task skips `tests`). The lead dry-ran the eight cases in a scratch worktree (not committed), and every existing `cmd/cardtown` test passes unchanged. Nothing equivalent exists: no code outside the kernel reads `Decision.Parts`, and `validPartition` answers only yes or no.
 - 2026-12-21 kernel-engineer: Added `TestPlay_ChooserExplainsAPartition` in `cmd/cardtown/play_partition_test.go` covering all eight acceptance cases (`108798be`, verified failing before implementation). Updated `cmd/cardtown/play_input.go` (`bae57b12`): `shownOptions` (and its doc comment) now keeps every option on a partition (`len(d.Parts) > 0`), so listed option numbers are always `index + 1` even when `d.Max == 1`; `terminalChooser` prints the destination limits and ordering sentence once after the options on a partition, prompts with `Choose one option per card, N in all (space-separated): `, and calls `explainPartition` after `d.Valid(picks)` refuses an answer; added `partLimit` (shared by the listing and invalid-choice message) and `explainPartition` (reading only `Option.Ref`, `Option.Part` and `Part`, reporting repeated cards in answer order, left-out cards in listed order, or out-of-bounds parts in part order when every card is named once). Reuse search (`git grep "\.Parts"`): confirmed nothing outside `pkg/engine` reads `Decision.Parts` and `Decision.Valid` remains the sole answer validity check. Verification: `go test ./cmd/cardtown -run TestPlay_ChooserExplainsAPartition` failed before `bae57b12` and passed after (`0.540s`); `go test ./cmd/cardtown` passed (`0.814s`) with all other test files unchanged; `go tool task check` passed (`gofmt`, `go vet`, all Go tests, `cardtown lint --all`). Note for reviewer: when a left-out card has only one listed option, `explainPartition` writes singular `(option N)` vs `(options ...)`.
+- 2026-12-21 lead-architect (D5, round 1): Approved, merged into `autoloop/m3-wave-d.2` as a276cd13. Verified against the diff, not the Log. Scope: only Allowed Files changed, and the test file is unchanged since 108798be, where all eight cases fail. Reuse: `partLimit` writes the limits for both the listing and the message, and `Decision.Valid` stays the one check. The singular `(option N)` for a card with one option is an improvement on the task's wording, which no case covered. The lead's own eight cases pass against this code. In 40 trial games (Concordia against Path, a temporary test, not committed), all 145 partitions the kernel asked, from *Devilhorn Scouting Party*, *Hourglass Diviner*, *Samsara* and *Light of the World Soul*, took a wrong answer, explained it, and then took the right one unchanged. Re-run on the task branch, whose tree the merge matches: `go tool task check` exit 0; `lint rules` 59 of 62, unchanged; the starter sim (P0 61.0%, P1 38.0%, draws 1.0%, no monitor violation) and both `sim-matrix` commands exit 0.

@@ -89,3 +89,4 @@ Completed task rows moved from [`../../BOARD.md`](../../BOARD.md). Each task's f
 | T-0377 | Harness names say what they do, with a doc comment each (#221; wave D.2 harness, sonnet) | done |
 | T-0378 | Rule tests in `ruletests`, card tests in `cardtests` (#223; wave D.2 harness, sonnet) | done |
 | T-0379 | `pkg/view`'s tests use `enginetest`'s scene, and their copy of it goes (#224; wave D.2 harness, flash) | done |
+| T-0360 | `cardtown play` says what a partition answer is (wave D.2 harness, flash) | done |
