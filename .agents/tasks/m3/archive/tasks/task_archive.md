@@ -87,3 +87,4 @@ Completed task rows moved from [`../../BOARD.md`](../../BOARD.md). Each task's f
 | T-0375 | Card-only helpers leave `enginetest`, `path.go` and `factions.go` split by topic, and the package doc says what is true (#219, #222; wave D.2 harness, sonnet) | done |
 | T-0376 | One name for each harness helper written twice (#220; wave D.2 harness, sonnet) | done |
 | T-0377 | Harness names say what they do, with a doc comment each (#221; wave D.2 harness, sonnet) | done |
+| T-0378 | Rule tests in `ruletests`, card tests in `cardtests` (#223; wave D.2 harness, sonnet) | done |
