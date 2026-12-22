@@ -4,7 +4,7 @@ title: "pkg/view's tests use enginetest's scene, and their copy of it goes (#224
 kind: harness
 tier: flash
 wave: D.2
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-d.2/T-0379-view-tests-use-enginetest
 depends_on: [T-0372, T-0378]
 claims: [file:pkg/view/view_test.go, helper:enginetest.SceneOf]
