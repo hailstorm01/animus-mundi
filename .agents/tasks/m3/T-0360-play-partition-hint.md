@@ -4,7 +4,7 @@ title: "cardtown play says what a partition answer is: one option per card, the 
 kind: harness
 tier: flash
 wave: D.2
-status: ready
+status: in-progress
 branch: m3/autoloop-wave-d.2/T-0360-play-partition-hint
 depends_on: [T-0358]
 claims: [harness:terminalChooser partition prompt]
