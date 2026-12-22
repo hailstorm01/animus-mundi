@@ -4,7 +4,7 @@ title: "cardtown play says what a partition answer is: one option per card, the 
 kind: harness
 tier: flash
 wave: D.2
-status: ready
+status: review
 branch: m3/autoloop-wave-d.2/T-0360-play-partition-hint
 depends_on: [T-0358]
 claims: [harness:terminalChooser partition prompt]
@@ -85,3 +85,4 @@ A wrong answer prints one `Invalid choice: …` line and then the question again
 - 2026-12-02 lead-architect (wave D run, session 3): Queued by T-0358's plan (D2.4). Acceptance Cases and Allowed Files (`cmd/cardtown/play_input.go` and its test) are written against the code of the day once T-0358 is `done`.
 - 2026-12-16 lead-architect: Moved to wave D.2 (design note Deliverable 5c), after directives #216 to #223, which block it. Still `queued`.
 - 2026-12-21 lead-architect (wave D.2 run, session 9): Acceptance Cases and Allowed Files written against the code of the day; `ready` (a harness task skips `tests`). The lead dry-ran the eight cases in a scratch worktree (not committed), and every existing `cmd/cardtown` test passes unchanged. Nothing equivalent exists: no code outside the kernel reads `Decision.Parts`, and `validPartition` answers only yes or no.
+- 2026-12-21 kernel-engineer: Added `TestPlay_ChooserExplainsAPartition` in `cmd/cardtown/play_partition_test.go` covering all eight acceptance cases (`108798be`, verified failing before implementation). Updated `cmd/cardtown/play_input.go` (`bae57b12`): `shownOptions` (and its doc comment) now keeps every option on a partition (`len(d.Parts) > 0`), so listed option numbers are always `index + 1` even when `d.Max == 1`; `terminalChooser` prints the destination limits and ordering sentence once after the options on a partition, prompts with `Choose one option per card, N in all (space-separated): `, and calls `explainPartition` after `d.Valid(picks)` refuses an answer; added `partLimit` (shared by the listing and invalid-choice message) and `explainPartition` (reading only `Option.Ref`, `Option.Part` and `Part`, reporting repeated cards in answer order, left-out cards in listed order, or out-of-bounds parts in part order when every card is named once). Reuse search (`git grep "\.Parts"`): confirmed nothing outside `pkg/engine` reads `Decision.Parts` and `Decision.Valid` remains the sole answer validity check. Verification: `go test ./cmd/cardtown -run TestPlay_ChooserExplainsAPartition` failed before `bae57b12` and passed after (`0.540s`); `go test ./cmd/cardtown` passed (`0.814s`) with all other test files unchanged; `go tool task check` passed (`gofmt`, `go vet`, all Go tests, `cardtown lint --all`). Note for reviewer: when a left-out card has only one listed option, `explainPartition` writes singular `(option N)` vs `(options ...)`.
